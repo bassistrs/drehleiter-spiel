@@ -8,9 +8,15 @@ Einsatz-Simulation rund um die Drehleiter: Aufstellung planen, abstützen, anlei
 ## Spieltest 1: Aufstellen
 [`prototypes/st1-aufstellen/index.html`](prototypes/st1-aufstellen/index.html) ist eine einzelne HTML-Datei ohne Build-Schritt und läuft am PC und auf dem iPhone.
 
-- Drei Szenarien: Neubau mit freier Straße, Altbau mit Rauch und Parkstreifen, Allee mit Vorgarten im 4. OG
-- Modi: Ausbildung (mit Messhilfen) und Einsatz (nur Schritte zählen, jedes Umsetzen kostet 2:30 min)
-- Auswertung: Reichweite, Lastmoment, automatische Abstützung (voll oder schmal), 3D-Kollision mit Bäumen, Laternen und Rauch, Heatmap der Ideallösung
+Version 2 (nach dem ersten Feedback):
+- Szenarien: Neubau, Altbau mit Rauch, Allee mit Vorgarten, Eckhaus mit Giebelseite (2 Personen), lange Front (3 Personen), Zufallseinsatz (Seed per `#seed-N`)
+- Mehrere Personen werden nacheinander angefahren. Die Gesamtzeit setzt sich aus Anfahrt, Abstützen, Leiterbewegung, Rettung und Umsetzen zusammen.
+- Freie Ausrichtung in 15°-Schritten. Gegen die Fahrtrichtung kostet Wenden +1:00.
+- Abstützung pro Stütze: voll, halb oder eng. Der zulässige Arbeitsbereich schrumpft zur schmalen Seite. Dazu kommt eine Prüfung, ob das Leiterheck beim Drehen frei schwenkt.
+- Stützteller auf dem Gehweg sind ein Fehler.
+- Anleiterarten frontal, seitlich und schräg werden unterschiedlich bewertet. Klassische Arten bekommen mehr Punkte.
+- Gesamtwertung: Qualität 50 %, Planung 25 %, Zeit 25 %, jeweils im Vergleich zum Referenzplan
+- Modi: Ausbildung (mit Messhilfen) und Einsatz (nur Schritte zählen)
 - Steuerung: WASD/Pfeiltasten, Touch-Joystick (links ziehen); im Ausbildungsmodus versetzt ein Klick auf die Karte die Figur direkt
 
 **Feedback nach dem Spieltest:** Bitte „Ergebnis kopieren“ und dazu drei Antworten in den Chat:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Drehleiter Spieltest 1: Aufstellen</title>
-<meta name="claude:search" content="Browser-Prototyp für ein Drehleiter-Einsatzspiel: Der Spieler erkundet als Drehleiterführer eine Straße in der Draufsicht, schreitet Abstände ab, schätzt die Höhe an der Fassade und markiert die Drehkranzmitte. Danach wertet das Spiel Reichweite, Abstützung und Kollisionen aus und zeigt eine Heatmap der besten Aufstellpositionen. Top-down-Simulation mit Touch- und Tastatursteuerung.">
+<meta name="claude:search" content="Browser-Prototyp für ein Drehleiter-Einsatzspiel: Als Drehleiterführer erkundet man Straßen, Eckhäuser und Giebelseiten in der Draufsicht, schreitet Abstände ab, schätzt Höhen an der Fassade und legt Drehkranzmitte, Ausrichtung und Abstützung fest. Danach wertet das Spiel Reichweite, Lastmoment, Drehbereich, Kollisionen und Anleiterart aus, rettet mehrere Personen nacheinander und zeigt eine Heatmap der Ideallösung. Mit Zufallseinsätzen, Touch- und Tastatursteuerung.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -17,66 +17,81 @@ button.pri{background:var(--red);border-color:#ff5148}
 button.pri:active{background:var(--red2)}
 button:disabled{opacity:.45}
 h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1.05}
-#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{position:fixed;inset:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .hud{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
 .hud>*{pointer-events:auto}
-.chip{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:8px;min-height:44px}
+.chip{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:10px;min-height:44px}
 .chip small{color:var(--mut);font-size:12px;display:block;line-height:1.1}
 .chip b{font:700 19px "Barlow Condensed",sans-serif;line-height:1.1}
 .chip.train b{color:#8fc8ff}
 .actions{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .actions button{min-width:190px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
-.hint{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));max-width:330px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--mut);font-size:13px}
+.hint{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));max-width:340px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--mut);font-size:13px}
 .hint b{color:var(--ink)}
 .ovl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,11,.72);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-.ovl[hidden],.sheet[hidden],.hud[hidden],.actions[hidden],.hint[hidden]{display:none}
-.box{background:#15181c;border:1px solid var(--line);border-radius:16px;max-width:880px;width:100%;max-height:100%;overflow:auto;padding:20px}
+[hidden]{display:none!important}
+.box{background:#15181c;border:1px solid var(--line);border-radius:16px;max-width:920px;width:100%;max-height:100%;overflow:auto;padding:20px}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .brand svg{flex:none}
 .brand h1{font-size:34px}
 .brand h1 span{color:var(--red)}
-.lead{color:var(--mut);margin:4px 0 16px;max-width:640px}
-.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.lead{color:var(--mut);margin:4px 0 16px;max-width:680px}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
 .scen button{display:block;text-align:left;height:auto;padding:12px 14px;border-radius:12px;background:#1d2228}
 .scen button[aria-pressed=true]{border-color:var(--red);background:#2a1918}
 .scen b{font:700 20px "Barlow Condensed",sans-serif;display:block}
 .scen span{color:var(--mut);font-weight:400;font-size:13px;display:block;margin-top:2px}
-.scen i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2b3138;color:var(--mut);margin-top:8px;display:inline-block}
+.scen i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2b3138;color:var(--mut);margin:8px 4px 0 0;display:inline-block}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;border-radius:0;background:#1d2228}
 .seg button[aria-pressed=true]{background:#3a4552;color:#fff}
 label.rng{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}
 label.rng input{accent-color:var(--red);width:150px}
-.sheet{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));width:min(400px,calc(100% - 20px));background:#15181c;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));width:min(410px,calc(100% - 20px));background:#15181c;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .sheet h2{font-size:24px}
-.sheet canvas{width:100%;height:180px;background:#0c0f12;border-radius:10px;border:1px solid var(--line);display:block}
+.sheet h3{font-size:17px;color:var(--mut);margin-top:2px}
+.sheet canvas{width:100%;height:170px;background:#0c0f12;border-radius:10px;border:1px solid var(--line);display:block;flex:none}
 .st{font-size:14px;padding:7px 10px;border-radius:8px;background:#1d2228;border-left:3px solid var(--line)}
 .st.ok{border-left-color:var(--ok)}.st.warn{border-left-color:var(--warn)}.st.bad{border-left-color:var(--bad)}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .kv div{background:#1d2228;border-radius:8px;padding:6px 8px}
 .kv small{display:block;color:var(--mut);font-size:12px}
 .kv b{font:700 18px "Barlow Condensed",sans-serif}
-.score{display:flex;align-items:baseline;gap:10px}
+.score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .score b{font:700 44px "Barlow Condensed",sans-serif}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btns button{flex:1 1 140px}
 .note{font-size:12px;color:var(--mut)}
+.sup{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sup button{font-size:14px;padding:0 8px}
+.sup button.man{border-color:var(--blue)}
+.sup button.blk{border-color:var(--bad);color:#ffb3ad}
+.pers{display:flex;flex-direction:column;gap:6px}
+.pers button{display:grid;grid-template-columns:34px 1fr;gap:8px;text-align:left;height:auto;padding:8px 10px;align-items:center;background:#1d2228}
+.pers button[aria-pressed=true]{border-color:var(--blue)}
+.pers .id{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif;background:#3a2f1e;color:#f2a531}
+.pers .id.ok{background:#1d3b2c;color:#7fe0b2}.pers .id.bad{background:#3b1d1b;color:#ff8a82}
+.pers small{display:block;color:var(--mut);font-weight:400}
+.tl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.tl div{display:flex;justify-content:space-between;gap:8px}
+.tl b{color:var(--ink);font-weight:600}
 #elev{position:absolute;inset:0;background:#0c0f12}
 #elev canvas{width:100%;height:100%;display:block}
-#elev .close{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+#elev .eb{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #elev .cap{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:440px;font-size:13px;color:var(--mut)}
 #elev .cap b{color:var(--ink)}
 .brief{border-left:4px solid var(--red);padding:4px 0 4px 14px;margin:10px 0 14px}
 .brief .alarm{font:700 14px "Barlow Condensed",sans-serif;color:var(--red);letter-spacing:.5px}
 .brief p{margin:4px 0 0;font-size:18px}
 ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
-.toast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#222830;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;pointer-events:none;transition:opacity .3s}
+.toast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#222830;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;pointer-events:none;transition:opacity .3s;z-index:5}
+.rot{display:none}
+.busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,9,11,.6);font:700 22px "Barlow Condensed",sans-serif}
 @media (max-width:700px),(max-height:500px){.actions button{min-width:150px}.brand h1{font-size:26px}.hint{display:none}.sheet{top:calc(58px + env(safe-area-inset-top))}}
-@media (max-height:500px){.sheet canvas{height:130px}}
-@media (max-width:760px){.sheet{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;height:52%}}
-.rot{display:none}.rot[hidden]{display:none!important}
+@media (max-height:500px){.sheet canvas{height:120px}}
+@media (max-width:760px){.sheet{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;height:54%}}
 @media (orientation:portrait) and (max-width:600px){.rot{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mut);white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -88,13 +103,13 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
   <div class="hud" id="hud" hidden>
     <button id="bMenu" aria-label="Menü">☰</button>
     <div class="chip"><div><small>Einsatz</small><b id="hScen">–</b></div></div>
-    <div class="chip"><div><small>Einsatzzeit</small><b id="hTime">0:00</b></div></div>
+    <div class="chip"><div><small>Einsatzzeit</small><b id="hTime">0:00</b></div><div><small>Gerettet</small><b id="hPers">0/1</b></div></div>
     <div class="chip"><div><small>Schritte</small><b id="hSteps">0</b></div><button id="bReset" style="min-height:34px;padding:0 10px" aria-label="Schrittzähler zurücksetzen">↺ 0</button></div>
     <div class="chip train" id="hTrain"><div><small>Abstand Fassade</small><b id="hDist">–</b></div><div><small>Schritte in m</small><b id="hStepM">–</b></div></div>
   </div>
 
   <div class="hint" id="hint" hidden>
-    <b>Gehen:</b> WASD/Pfeiltasten oder links auf den Bildschirm tippen und ziehen. <b>Fassade ansehen</b> zum Schätzen der Höhe. Stelle dich auf die gewünschte Drehkranzmitte und markiere sie.
+    <b>Gehen:</b> WASD/Pfeiltasten oder links tippen und ziehen. <b>Fassade ansehen</b> zum Höhe schätzen. Auf die gewünschte Drehkranzmitte stellen und markieren.
   </div>
 
   <div class="actions" id="actions" hidden>
@@ -104,12 +119,15 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
 
   <div class="sheet" id="placeSheet" hidden>
     <h2>Aufstellung festlegen</h2>
-    <p class="note" style="margin:0">Die Markierung ist die Drehkranzmitte. Wähle die Fahrtrichtung. Der Umriss zeigt Fahrzeug und Abstützung (voll, wo Platz ist, sonst schmal).</p>
-    <div class="seg" role="group" aria-label="Fahrtrichtung">
-      <button id="bDirL" aria-pressed="false">◀ nach links</button>
-      <button id="bDirR" aria-pressed="true">nach rechts ▶</button>
+    <h3>Ausrichtung <span id="thV" style="color:var(--ink)"></span></h3>
+    <div class="btns">
+      <button id="bRotL" aria-label="15 Grad gegen den Uhrzeigersinn">⟲ 15°</button>
+      <button id="bRotR" aria-label="15 Grad im Uhrzeigersinn">⟳ 15°</button>
+      <button id="bFlip">Wenden 180°</button>
     </div>
-    <div id="placeInfo"></div>
+    <h3>Abstützung <span class="note">(antippen: auto → voll → halb → eng)</span></h3>
+    <div class="sup" id="supGrid"></div>
+    <div id="placeInfo" style="display:flex;flex-direction:column;gap:6px"></div>
     <div class="btns">
       <button id="bCancel">Zurück</button>
       <button id="bConfirm" class="pri">Maschinist einweisen</button>
@@ -118,9 +136,11 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
 
   <div class="sheet" id="resSheet" hidden>
     <h2 id="rTitle">Ergebnis</h2>
+    <div class="pers" id="rPers"></div>
     <canvas id="side"></canvas>
     <div class="kv" id="rKv"></div>
     <div id="rStatus" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="tl" id="rTl"></div>
     <div id="rScore"></div>
     <div class="btns" id="rBtns"></div>
     <p class="note" id="rNote"></p>
@@ -129,16 +149,16 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
   <div id="elev" hidden>
     <canvas id="ecv"></canvas>
     <div class="cap" id="eCap"></div>
-    <button class="close pri" id="bElevClose">Zurück zur Karte</button>
+    <div class="eb"><button id="bElevNext">Andere Fassade</button><button class="pri" id="bElevClose">Zurück zur Karte</button></div>
   </div>
 
   <div class="ovl" id="menu">
     <div class="box">
       <div class="brand">
-        <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="30" width="38" height="14" rx="3" fill="#d7261e"/><rect x="36" y="25" width="14" height="19" rx="3" fill="#a51c15"/><circle cx="12" cy="45" r="5" fill="#111"/><circle cx="42" cy="45" r="5" fill="#111"/><g stroke="#e9e6df" stroke-width="3" stroke-linecap="round"><line x1="14" y1="29" x2="44" y2="6"/></g><rect x="40" y="2" width="10" height="7" rx="1.5" fill="#46b97f"/></svg>
-        <div><div class="note">Spieltest 1 von 6</div><h1>Drehleiter<span>.</span>Sim · Aufstellen</h1></div>
+        <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="30" width="38" height="14" rx="3" fill="#d7261e"/><rect x="36" y="25" width="14" height="19" rx="3" fill="#a51c15"/><circle cx="12" cy="45" r="5" fill="#111"/><circle cx="42" cy="45" r="5" fill="#111"/><line x1="14" y1="29" x2="44" y2="6" stroke="#e9e6df" stroke-width="3" stroke-linecap="round"/><rect x="40" y="2" width="10" height="7" rx="1.5" fill="#46b97f"/></svg>
+        <div><div class="note">Spieltest 1 · Version 2</div><h1>Drehleiter<span>.</span>Sim · Aufstellen</h1></div>
       </div>
-      <p class="lead">Du bist Drehleiterführer. Erkunde die Lage, schreite Abstände ab, schätze die Höhe und bestimme die Drehkranzmitte. Der erste Versuch zählt am meisten.</p>
+      <p class="lead">Du bist Drehleiterführer. Erkunde die Lage, schreite Abstände ab, schätze die Höhen und lege Drehkranzmitte, Ausrichtung und Abstützung fest. Bei mehreren Personen zählt die Gesamtzeit bis zur letzten Rettung.</p>
       <div class="scen" id="scenList"></div>
       <div class="row">
         <div class="seg" role="group" aria-label="Modus">
@@ -154,14 +174,15 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
   </div>
 
   <div class="ovl" id="briefOvl" hidden>
-    <div class="box" style="max-width:560px">
+    <div class="box" style="max-width:580px">
       <h2 style="font-size:28px" id="bTitle">–</h2>
-      <div class="brief"><div class="alarm">ALARM · H-RETTUNG</div><p id="bText">–</p></div>
+      <div class="brief"><div class="alarm" id="bAlarm">ALARM · MENSCHENRETTUNG</div><p id="bText">–</p></div>
       <ul class="tips" id="bTips"></ul>
       <div class="row"><button class="pri" id="bGo" style="min-width:180px">Aussteigen und erkunden</button></div>
     </div>
   </div>
 
+  <div class="busy" id="busy" hidden>Einsatz wird vorbereitet …</div>
   <div class="rot" id="rot">Tipp: Querformat spielt sich besser</div>
   <div class="toast" id="toast" style="opacity:0"></div>
 </div>
@@ -169,216 +190,420 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
 <script>
 {
 // =====================================================================
-//  SIM-CORE: Fahrzeug, Platzierung, Reichweite, Kollision, Bewertung
+//  WERKZEUGE
+// =====================================================================
+const PI = Math.PI, rad = d => d * PI / 180, deg = r => r * 180 / PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function angDiff(a, b) { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; }
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const axesOf = o => { const c = Math.cos(o.ang), s = Math.sin(o.ang); return [[c, s], [-s, c]]; };
+function corners(o) { const [u, v] = axesOf(o); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => [o.cx + u[0] * o.hl * i + v[0] * o.hw * j, o.cy + u[1] * o.hl * i + v[1] * o.hw * j]); }
+function obbOverlap(a, b) {
+  const ca = corners(a), cb = corners(b);
+  for (const ax of [...axesOf(a), ...axesOf(b)]) {
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const p of ca) { const d = p[0] * ax[0] + p[1] * ax[1]; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+    for (const p of cb) { const d = p[0] * ax[0] + p[1] * ax[1]; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    if (a1 < b0 || b1 < a0) return false;
+  }
+  return true;
+}
+function inOBB(o, x, y, m = 0) { const [u, v] = axesOf(o), dx = x - o.cx, dy = y - o.cy; return Math.abs(dx * u[0] + dy * u[1]) <= o.hl + m && Math.abs(dx * v[0] + dy * v[1]) <= o.hw + m; }
+function obbCircle(o, x, y, r) { const [u, v] = axesOf(o), dx = x - o.cx, dy = y - o.cy, lu = dx * u[0] + dy * u[1], lv = dx * v[0] + dy * v[1]; const qu = clamp(lu, -o.hl, o.hl), qv = clamp(lv, -o.hw, o.hw); return (lu - qu) ** 2 + (lv - qv) ** 2 < r * r; }
+function segInOBB(o, ax, ay, bx, by) { for (let i = 0; i <= 16; i++) { const t = i / 16; if (inOBB(o, ax + (bx - ax) * t, ay + (by - ay) * t)) return true; } return false; }
+function segSeg(a, b, c, d) {
+  const cr = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function distSeg(px, py, s) { const [ax, ay, bx, by] = s, dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(ax + t * dx - px, ay + t * dy - py); }
+function obbSeg(o, s) { const c = corners(o); for (let i = 0; i < 4; i++) if (segSeg(c[i], c[(i + 1) % 4], [s[0], s[1]], [s[2], s[3]])) return true; return inOBB(o, s[0], s[1]) || inOBB(o, s[2], s[3]); }
+
+// =====================================================================
+//  FAHRZEUG (fiktiv-plausible Werte, Klasse 23/12)
 // =====================================================================
 const VEH = {
-  len: 10.0, wid: 2.5, rear: 2.3,      // Fahrzeuglänge, -breite, Drehkranz ab Heck [m]
-  pivotH: 3.0, Lmin: 9.0, Lmax: 30.0, aMin: -15, aMax: 75,
+  len: 10.0, wid: 2.5, rear: 2.3, pivotH: 3.0, Lmin: 9.0, Lmax: 30.0, aMax: 75,
   korbDrop: 0.9, korbFwd: 1.2, korbW: 1.8,
-  outLong: [-1.4, 3.4],                 // Abstützungen längs, relativ zum Drehkranz
-  supFull: 2.75, supNarrow: 1.6,        // seitlich, Mitte bis Tellermitte
-  teller: 0.25,
-  RmaxFull: 16.5, RmaxNarrow: 10.0, perPerson: 1.2, persons: 2
+  outA: { V: 3.6, H: -2.0 }, ext: { voll: 2.75, halb: 2.15, eng: 1.6 }, teller: 0.25,
+  Rcap: 16.5, perPerson: 1.2, persons: 2, mass: 1.0,
+  swingR: 2.4, swingZ: 2.6,
+  rot: 7, up: 4, extSp: 0.9 // °/s, °/s, m/s
 };
-const STEP_PENALTY = 150; // Sekunden fürs Umsetzen
+const SUPS = ['VL', 'VR', 'HL', 'HR'], SUPNAME = { VL: 'vorne links', VR: 'vorne rechts', HL: 'hinten links', HR: 'hinten rechts' };
+const LEVELS = ['voll', 'halb', 'eng'];
+const TIME = { drive: 4, setup: 75, abbau: 60, wenden: 60, plate: 15, approach: 15, take: 30, drop: 20 };
+const OFFS = [0, -1.8, 1.8];
 
-const SCEN = [
-  {
-    id: 'neubau', name: 'Neubau, freie Straße', diff: 'leicht',
-    text: 'Zimmerbrand in Mehrfamilienhaus. Person am Fenster im 3. OG, Treppenraum verraucht.',
-    tips: ['Wie hoch liegt die Brüstung im 3. OG? Schau dir die Fassade an.', 'Achte auf parkende Autos gegenüber: Die Abstützung braucht Platz.', 'Zu nah ist auch falsch: Die eingefahrene Leiter hat eine Mindestlänge.'],
-    W: 50, H: 24, F: 10, type: 'Neubau', floors: 5, floorH: 2.8, sockel: 0.4, bx: [4, 46], axis0: 5.5, axisSp: 3.0,
-    target: { x: 23.5, floor: 3 }, smoke: [],
-    sidewalks: [[10, 13], [20, 23]], curbs: [13, 20], road: [13, 20], garden: null,
-    cars: [[8, 19.1, 0], [13.2, 19.1, 1], [31, 19.1, 2], [36.3, 19.1, 3], [43, 19.1, 0]],
-    trees: [], lamps: [[19.5, 12.6], [37, 12.6]], manholes: [[23.5, 16.6]],
-    start: [3, 15.5]
-  },
-  {
-    id: 'altbau', name: 'Altbau mit Rauch, Parkstreifen', diff: 'mittel',
-    text: 'Wohnungsbrand im 2. OG, Rauch aus dem Fenster. Person ruft am Fenster im 3. OG daneben.',
-    tips: ['Altbau: hohe Geschosse und Hochparterre. Höhe nicht unterschätzen.', 'Nicht durch die Rauchfahne anleitern.', 'Parkende Autos auf der Hausseite: Wo passen die Stützteller hin?'],
-    W: 50, H: 24, F: 10, type: 'Altbau', floors: 4, floorH: 3.5, sockel: 1.0, bx: [3, 47], axis0: 5, axisSp: 3.0,
-    target: { x: 20, floor: 3 }, smoke: [{ x: 23, floor: 2, fire: false }],
-    sidewalks: [[10, 12.5], [20.5, 23]], curbs: [12.5, 20.5], road: [12.5, 20.5], garden: null,
-    cars: [[3.5, 13.6, 1], [8.8, 13.6, 2], [14, 13.6, 0], [26.5, 13.6, 3], [31.8, 13.6, 1], [37, 13.6, 2], [42.5, 13.6, 0], [19, 19.4, 3], [30, 19.4, 0]],
-    trees: [], lamps: [[11.5, 11], [29, 11]], manholes: [[20.5, 17.2], [36, 16]],
-    start: [3, 17]
-  },
-  {
-    id: 'allee', name: 'Allee mit Vorgarten, 4. OG', diff: 'schwer',
-    text: 'Kellerbrand, Treppenraum unpassierbar. Person am Fenster im 4. OG. Vorgärten und Straßenbäume.',
-    tips: ['Die Baumkronen hängen über Gehweg und Straße. Wo ist die Lücke?', 'Großer Abstand zur Fassade: Lastmoment beachten.', 'Stützteller nicht auf Bordsteinkante oder Schachtdeckel.'],
-    W: 50, H: 25, F: 6, type: 'Neubau', floors: 6, floorH: 3.0, sockel: 0.5, bx: [3, 47], axis0: 5, axisSp: 3.0,
-    target: { x: 26, floor: 4 }, smoke: [{ x: 29, floor: 0, fire: false }],
-    sidewalks: [[12, 15], [22, 25]], curbs: [15, 22], road: [15, 22], garden: { y0: 6, y1: 12, gate: [27.5, 29.5] },
-    cars: [[9, 21, 1], [40, 21, 2]],
-    trees: [[6, 14.2], [14, 14.2], [22, 14.2], [30, 14.2], [38, 14.2], [46, 14.2]].map(([x, y]) => ({ x, y, r: 3.2, hc: 7.5, rv: 3.0 })),
-    lamps: [[10, 12.4], [34, 12.4]], manholes: [[26, 18.6], [18, 17]],
-    start: [2, 18.5]
-  }
+// =====================================================================
+//  WELT: Bau-Helfer
+// =====================================================================
+const ZT = {
+  grass: { drive: 'no', tel: 'warn', col: '#4c6b43' }, garden: { drive: 'no', tel: 'warn', col: '#4f7a43' },
+  sidewalk: { drive: 'warn', tel: 'no', col: '#9b9890', why: 'Teller auf dem Gehweg' }, road: { drive: 'ok', tel: 'ok', col: '#3a3e44' },
+  building: { drive: 'no', tel: 'no', col: '#2b2f35', why: 'Gebäude im Weg' }, path: { drive: 'warn', tel: 'no', col: '#8a8378', why: 'Teller auf dem Gehweg' }
+};
+const CAR_COL = ['#3b6fb6', '#c9c9c4', '#2f2f33', '#8a3a2e', '#5b7a3c', '#d9c25a'];
+
+function makeStreet(o) {
+  const { W, F, g = 0, sw1 = 3, rw = 7, sw2 = 3 } = o;
+  const y1 = F + g, y2 = y1 + sw1, y3 = y2 + rw, y4 = y3 + sw2, H = y4 + 1;
+  const S = { W, H, zones: [{ x0: 0, y0: 0, x1: W, y1: H, t: 'grass' }], curbs: [], roads: [], fences: [], buildings: [], cars: [], trees: [], lamps: [], manholes: [], pSpec: [], sSpec: [], y: { F, y1, y2, y3, y4 } };
+  if (g) S.zones.push({ x0: 0, y0: F, x1: W, y1: y1, t: 'garden' });
+  S.zones.push({ x0: 0, y0: y1, x1: W, y1: y2, t: 'sidewalk' }, { x0: 0, y0: y2, x1: W, y1: y3, t: 'road' }, { x0: 0, y0: y3, x1: W, y1: y4, t: 'sidewalk' });
+  S.roads.push({ x0: 0, y0: y2, x1: W, y1: y3, h: 0, axis: 'x', c: y2 + rw / 2 });
+  S.curbs.push([0, y3, W, y3]);
+  if (o.side) {
+    const { x: xs, rw: r2, sw: s2 } = o.side;
+    S.zones.push({ x0: xs - s2, y0: 0, x1: xs + r2 + s2, y1: y2, t: 'sidewalk' }, { x0: xs, y0: 0, x1: xs + r2, y1: y2, t: 'road' });
+    S.roads.push({ x0: xs, y0: 0, x1: xs + r2, y1: y2, h: -PI / 2, axis: 'y', c: xs + r2 / 2 });
+    S.curbs.push([0, y2, xs, y2], [xs + r2, y2, W, y2], [xs, 0, xs, y2], [xs + r2, 0, xs + r2, y2]);
+    S.side = o.side;
+  } else S.curbs.push([0, y2, W, y2]);
+  if (g) { const gt = o.gate || [W / 2, W / 2 + 2]; S.fences.push([0, y1, gt[0], y1], [gt[1], y1, W, y1]); S.zones.push({ x0: gt[0], y0: F, x1: gt[1], y1: y1, t: 'path' }); S.gate = gt; }
+  S.entry = { x: -5.5, y: y2 + rw * 0.72, h: 0 };
+  S.start = [2, y2 + rw * 0.4];
+  return S;
+}
+const car = (x, y, ang = 0, c = 0) => ({ cx: x, cy: y, hl: 2.2, hw: 0.9, ang, col: CAR_COL[c % CAR_COL.length] });
+const tree = (x, y, r = 3, hc = 7.5, rv = 2.8) => ({ x, y, r, hc, rv });
+
+function finalize(S) {
+  S.buildings.forEach((b, i) => { b.i = i; b.ang = 0; b.cx = (b.x0 + b.x1) / 2; b.cy = (b.y0 + b.y1) / 2; b.hl = (b.x1 - b.x0) / 2; b.hw = (b.y1 - b.y0) / 2; b.axisSp = b.axisSp || 3; S.zones.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, t: 'building' }); });
+  S.facades = [];
+  const EDGES = { S: [0, 1], N: [0, -1], E: [1, 0], W: [-1, 0] };
+  S.buildings.forEach(b => {
+    for (const [e, n] of Object.entries(EDGES)) {
+      if (e === 'N' && b.y0 <= 0.01) continue; if (e === 'W' && b.x0 <= 0.01) continue; if (e === 'E' && b.x1 >= S.W - 0.01) continue; if (e === 'S' && b.y1 >= S.H - 0.01) continue;
+      const td = [n[1], -n[0]];
+      const p0 = { S: [b.x0, b.y1], N: [b.x1, b.y0], E: [b.x1, b.y1], W: [b.x0, b.y0] }[e];
+      const len = (e === 'S' || e === 'N') ? b.x1 - b.x0 : b.y1 - b.y0;
+      const touching = S.buildings.some(o => o !== b && (e === 'E' ? Math.abs(o.x0 - b.x1) < 0.05 : e === 'W' ? Math.abs(o.x1 - b.x0) < 0.05 : false));
+      if (touching) continue;
+      const axes = []; for (let t = 1.5; t <= len - 1.0; t += b.axisSp) axes.push(t);
+      S.facades.push({ i: S.facades.length, b: b.i, e, n, td, p0, len, axes, name: e === 'S' ? 'Straßenseite' : e === 'N' ? 'Rückseite' : (e === 'E' ? 'Giebelseite Ost' : 'Giebelseite West') });
+    }
+  });
+  const fIdx = (b, e) => S.facades.findIndex(f => f.b === b && f.e === e);
+  const snap = (f, at) => { const t0 = (f.e === 'S' || f.e === 'N') ? (at - f.p0[0]) * f.td[0] : (at - f.p0[1]) * f.td[1]; return f.axes.reduce((a, t) => Math.abs(t - t0) < Math.abs(a - t0) ? t : a, f.axes[0]); };
+  const pt = (f, t) => [f.p0[0] + f.td[0] * t, f.p0[1] + f.td[1] * t];
+  S.persons = S.pSpec.map((p, k) => { const fi = fIdx(p.b || 0, p.edge || 'S'), f = S.facades[fi], t = snap(f, p.at); return { id: 'ABCDE'[k], fi, b: f.b, t, floor: p.floor, W: pt(f, t) }; });
+  S.smoke = S.sSpec.map(s => { const fi = fIdx(s.b || 0, s.edge || 'S'), f = S.facades[fi], t = snap(f, s.at); return { fi, b: f.b, t, floor: s.floor, fire: !!s.fire, W: pt(f, t) }; });
+  return S;
+}
+const B = (S, i) => S.buildings[i];
+const brZ = (b, n) => b.sockel + n * b.floorH + 0.9;
+const winTop = (b, n) => b.sockel + n * b.floorH + (b.type === 'Altbau' ? 2.9 : 2.3);
+const roofZ = b => b.sockel + b.floors * b.floorH;
+function zoneAt(S, x, y) { for (let i = S.zones.length - 1; i >= 0; i--) { const z = S.zones[i]; if (x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1) return z.t; } return 'grass'; }
+
+// =====================================================================
+//  SZENARIEN
+// =====================================================================
+const SCEN_DEFS = [
+  () => { const S = makeStreet({ W: 50, F: 10, sw1: 3, rw: 7, sw2: 3 });
+    Object.assign(S, { id: 'neubau', name: 'Neubau, freie Straße', diff: 'leicht', tags: ['1 Person'], text: 'Zimmerbrand in Mehrfamilienhaus. Person am Fenster im 3. OG, Treppenraum verraucht.',
+      tips: ['Wie hoch liegt die Brüstung im 3. OG? Schau dir die Fassade an.', 'Stützteller nur auf der Fahrbahn. Parkende Autos gegenüber: notfalls einzelne Stützen kürzer.', 'Zu nah ist auch falsch: Die eingefahrene Leiter hat eine Mindestlänge.'] });
+    S.buildings.push({ x0: 4, y0: 0, x1: 46, y1: 10, floors: 5, floorH: 2.8, sockel: 0.4, type: 'Neubau' });
+    S.pSpec.push({ at: 23.5, floor: 3 });
+    S.cars.push(...[8, 13.2, 31, 36.3, 43].map((x, i) => car(x, 18.9, 0, i)));
+    S.lamps.push([19.5, 12.6], [37, 12.6]); S.manholes.push([23.5, 16.6]);
+    return finalize(S); },
+  () => { const S = makeStreet({ W: 50, F: 10, sw1: 2.5, rw: 8, sw2: 2.5 });
+    Object.assign(S, { id: 'altbau', name: 'Altbau mit Rauch, Parkstreifen', diff: 'mittel', tags: ['1 Person'], text: 'Wohnungsbrand im 2. OG, Rauch aus dem Fenster. Person ruft am Fenster im 3. OG daneben.',
+      tips: ['Altbau: hohe Geschosse und Hochparterre. Höhe nicht unterschätzen.', 'Nicht durch die Rauchfahne anleitern, seitliches Anleitern kann helfen.', 'Parkende Autos auf der Hausseite: Wo passen die Stützteller hin? Diagonal aufstellen ist erlaubt.'] });
+    S.buildings.push({ x0: 3, y0: 0, x1: 47, y1: 10, floors: 4, floorH: 3.5, sockel: 1.0, type: 'Altbau' });
+    S.pSpec.push({ at: 19.5, floor: 3 }); S.sSpec.push({ at: 22.5, floor: 2 });
+    S.cars.push(...[3.5, 8.8, 14, 26.5, 31.8, 37, 42.5].map((x, i) => car(x, 13.6, 0, i)), car(19, 19.4, 0, 3), car(30, 19.4, 0, 1));
+    S.lamps.push([11.5, 11], [29, 11]); S.manholes.push([20.5, 17.2], [36, 16]);
+    return finalize(S); },
+  () => { const S = makeStreet({ W: 50, F: 6, g: 6, gate: [27.5, 29.5], sw1: 3, rw: 7, sw2: 3 });
+    Object.assign(S, { id: 'allee', name: 'Allee mit Vorgarten, 4. OG', diff: 'schwer', tags: ['1 Person'], text: 'Kellerbrand, Treppenraum unpassierbar. Person am Fenster im 4. OG. Vorgärten und Straßenbäume.',
+      tips: ['Die Baumkronen hängen über Gehweg und Straße. Wo ist die Lücke?', 'Großer Abstand zur Fassade: Lastmoment beachten.', 'Stützteller nicht auf Bordsteinkante oder Schachtdeckel.'] });
+    S.buildings.push({ x0: 3, y0: 0, x1: 47, y1: 6, floors: 6, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
+    S.pSpec.push({ at: 25.5, floor: 4 }); S.sSpec.push({ at: 28.5, floor: 0 });
+    S.trees.push(...[6, 14, 22, 30, 38, 46].map(x => tree(x, 14.2, 3.2, 7.5, 3.0)));
+    S.lamps.push([10, 12.4], [34, 12.4]); S.manholes.push([25.5, 18.6], [18, 17]);
+    S.cars.push(car(9, 20.9, 0, 1), car(40, 20.9, 0, 2));
+    return finalize(S); },
+  () => { const S = makeStreet({ W: 50, F: 12, sw1: 3, rw: 7, sw2: 3, side: { x: 34, rw: 6, sw: 2.5 } });
+    Object.assign(S, { id: 'eckhaus', name: 'Eckhaus mit Giebelseite', diff: 'mittel', tags: ['2 Personen', 'Giebelseite'], text: 'Brand im Eckhaus. Eine Person an der Straßenseite im 2. OG, eine an der Giebelseite zur Seitenstraße im 4. OG.',
+      tips: ['Schaffst du beide Personen von einer Position, etwa diagonal an der Ecke?', 'In der Seitenstraße stehen Autos. Das Leiterheck schwenkt beim Drehen über die Fahrzeugkontur hinaus.', 'Gegen die Fahrtrichtung aufstellen heißt wenden und kostet Zeit.'] });
+    S.buildings.push({ x0: 3, y0: 0, x1: 31.5, y1: 12, floors: 5, floorH: 3.0, sockel: 0.6, type: 'Neubau' }, { x0: 42.5, y0: 0, x1: 50, y1: 12, floors: 3, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
+    S.pSpec.push({ at: 13.5, floor: 2 }, { edge: 'E', at: 4.5, floor: 4 });
+    S.sSpec.push({ at: 16.5, floor: 2 }, { edge: 'E', at: 7.5, floor: 3 });
+    S.cars.push(car(6, 20.9, 0, 0), car(12, 20.9, 0, 3), car(26, 20.9, 0, 1), car(46, 20.9, 0, 2), car(5, 16.1, 0, 4), car(22.5, 16.1, 0, 5), car(38.9, 3, PI / 2, 2), car(38.9, 8.5, PI / 2, 0));
+    S.lamps.push([29, 12.6], [41.5, 6]); S.trees.push(tree(20, 13.8, 2.8, 7, 2.6)); S.manholes.push([37, 10], [14, 18]);
+    return finalize(S); },
+  () => { const S = makeStreet({ W: 50, F: 8, sw1: 3.5, rw: 7, sw2: 3 });
+    Object.assign(S, { id: 'drei', name: 'Drei Personen, lange Front', diff: 'schwer', tags: ['3 Personen', 'Reihenfolge'], text: 'Brand im 2. OG eines langen Wohnblocks. Drei Personen an verschiedenen Fenstern und Geschossen.',
+      tips: ['Reicht eine Position für mehrere Personen? Umsetzen kostet Abbau, Fahrt und erneutes Abstützen.', 'Personen nahe am Rauch werden zuerst gerettet.', 'Klassische Anleiterarten (frontal, seitlich) bringen mehr Punkte als schräges Anleitern.'] });
+    S.buildings.push({ x0: 2, y0: 0, x1: 48, y1: 8, floors: 6, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
+    S.pSpec.push({ at: 6.5, floor: 5 }, { at: 24.5, floor: 2 }, { at: 39.5, floor: 4 });
+    S.sSpec.push({ at: 27.5, floor: 2 });
+    S.trees.push(tree(16, 10.3, 2.8, 7, 2.6), tree(33, 10.3, 2.8, 7, 2.6));
+    S.cars.push(...[4, 12, 30, 37.5, 45].map((x, i) => car(x, 12.6, 0, i)), ...[9, 20, 28, 43].map((x, i) => car(x, 17.4, 0, i + 2)));
+    S.lamps.push([21, 9], [45, 9]); S.manholes.push([24.5, 15], [40, 14]);
+    return finalize(S); }
 ];
-const CAR_L = 4.4, CAR_W = 1.8, CAR_COL = ['#3b6fb6', '#c9c9c4', '#2f2f33', '#8a3a2e'];
 
-const brZ = (S, n) => S.sockel + n * S.floorH + 0.9;          // Brüstung n. OG
-const winTop = (S, n) => S.sockel + n * S.floorH + 2.3;
-const roofZ = S => S.sockel + S.floors * S.floorH;
-
-function vehFrame(px, py, dir) { // Längsachse u = (dir,0); Hausseite = -y
-  return { L: (a, lat) => [px + dir * a, py + lat] }; // lat negativ = Richtung Haus
-}
-function inRect(x, y, cx, cy, hw, hh) { return Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh; }
-function segHitsRect(ax, ay, bx, by, cx, cy, hw, hh) {
-  for (let i = 0; i <= 12; i++) { const t = i / 12; if (inRect(ax + (bx - ax) * t, ay + (by - ay) * t, cx, cy, hw, hh)) return true; }
-  return false;
-}
-
-// Platzierung prüfen: Fahrzeug + Abstützung (automatisch voll/schmal)
-function place(S, px, py, dir) {
-  const issues = [];
-  const f = vehFrame(px, py, dir);
-  const a0 = -VEH.rear, a1 = VEH.len - VEH.rear, hw = VEH.wid / 2;
-  const top = S.garden ? S.garden.y1 : S.F;
-  // Fahrzeugfläche
-  const corners = [[a0, -hw], [a1, -hw], [a0, hw], [a1, hw]].map(([a, l]) => f.L(a, l));
-  const minX = Math.min(...corners.map(c => c[0])), maxX = Math.max(...corners.map(c => c[0]));
-  if (minX < 0 || maxX > S.W) return { ok: false, why: 'Fahrzeug ragt aus dem Einsatzbereich.' };
-  if (py - hw < top || py + hw > S.sidewalks[1][1]) return { ok: false, why: 'Fahrzeug steht nicht auf befahrbarer Fläche.' };
-  const cx = (minX + maxX) / 2;
-  for (const c of S.cars) if (Math.abs(c[0] - cx) < (maxX - minX) / 2 + CAR_L / 2 && Math.abs(c[1] - py) < hw + CAR_W / 2) return { ok: false, why: 'Fahrzeug kollidiert mit parkendem Auto.' };
-  for (const t of S.trees) if (Math.abs(t.x - cx) < (maxX - minX) / 2 + 0.7 && Math.abs(t.y - py) < hw + 0.7) return { ok: false, why: 'Fahrzeug steht auf einer Baumscheibe.' };
-  for (const l of S.lamps) if (Math.abs(l[0] - cx) < (maxX - minX) / 2 + 0.25 && Math.abs(l[1] - py) < hw + 0.25) return { ok: false, why: 'Fahrzeug kollidiert mit einer Laterne.' };
-  if (S.sidewalks.some(([y0, y1]) => py - hw < y1 && py + hw > y0) && !(py - hw >= S.road[0] && py + hw <= S.road[1])) issues.push(['warn', 'Fahrzeug steht teilweise auf dem Gehweg (Tragfähigkeit prüfen).']);
-  // Abstützungen je Seite
-  const sides = {};
-  for (const [side, sgn] of [['haus', -1], ['strasse', 1]]) {
-    let chosen = null;
-    for (const [mode, dist] of [['voll', VEH.supFull], ['schmal', VEH.supNarrow]]) {
-      const res = tellerCheck(S, f, sgn, dist, top);
-      if (res.bad.length === 0) { chosen = { mode, dist, warns: res.warns, pts: res.pts }; break; }
-      if (mode === 'schmal') chosen = { mode: 'blockiert', dist, bad: res.bad, pts: res.pts };
+function genScenario(seed) {
+  const r = mulberry(seed), uni = (a, b) => a + (b - a) * r(), rd = v => Math.round(v * 2) / 2;
+  const corner = r() < 0.45, type = r() < 0.45 ? 'Altbau' : 'Neubau';
+  const floorH = Math.round((type === 'Altbau' ? uni(3.3, 3.7) : uni(2.7, 3.0)) * 10) / 10, sockel = type === 'Altbau' ? uni(0.8, 1.3) : uni(0.3, 0.6);
+  let floors = 3 + Math.floor(r() * 4); while (sockel + (floors - 1) * floorH + 0.9 > 21) floors--;
+  const g = corner ? 0 : (r() < 0.35 ? Math.round(uni(3, 6)) : 0);
+  const sw1 = rd(uni(2.5, 3.5)), rw = rd(uni(6, 8.5)), sw2 = rd(uni(2.5, 3));
+  const F = corner ? 12 : (g ? 6 : Math.round(uni(8, 11)));
+  const side = corner ? { x: Math.round(uni(28, 36)), rw: rd(uni(5.5, 7)), sw: 2.5 } : null;
+  const gate = g ? [Math.round(uni(6, 40)), 0] : null; if (gate) gate[1] = gate[0] + 2;
+  const S = makeStreet({ W: 50, F, g, gate, sw1, rw, sw2, side });
+  const { y1, y2, y3 } = S.y;
+  const x0 = Math.round(uni(1, 4)), x1 = corner ? side.x - side.sw : 50 - Math.round(uni(1, 4));
+  S.buildings.push({ x0, y0: 0, x1, y1: F, floors, floorH, sockel, type });
+  if (corner) S.buildings.push({ x0: side.x + side.rw + side.sw, y0: 0, x1: 50, y1: F, floors: 2 + Math.floor(r() * 3), floorH: 3, sockel: 0.5, type: 'Neubau' });
+  const opening = x => corner && x > side.x - 1.5 && x < side.x + side.rw + 1.5;
+  const row = (y, prob) => { if (r() > prob) return; let x = uni(1, 6); while (x < 48) { if (!opening(x)) S.cars.push(car(x, y, 0, Math.floor(r() * 6))); x += 4.4 + (r() < 0.3 ? uni(6, 12) : uni(0.6, 2.5)); } };
+  row(y2 + 1.1, 0.55); row(y3 - 1.1, 0.8);
+  if (corner && r() < 0.8) { let y = uni(1.5, 3.5); while (y < y2 - 3) { S.cars.push(car(side.x + side.rw - 1.1, y, PI / 2, Math.floor(r() * 6))); y += 4.4 + uni(0.6, 4); } }
+  if (r() < 0.5) { const ty = g ? F + g * 0.6 : y1 + sw1 * 0.55, rr = uni(2.4, 3.4), hc = uni(6, 8); let x = uni(3, 8); while (x < 48) { if (!opening(x) && !(g && x > gate[0] - 1 && x < gate[1] + 1)) S.trees.push(tree(x, ty, rr, hc, 2.6)); x += uni(7, 10); } }
+  let lx = uni(5, 12); while (lx < 48) { if (!opening(lx) && !S.trees.some(t => Math.abs(t.x - lx) < 2)) S.lamps.push([lx, y2 - 0.4]); lx += uni(14, 22); }
+  if (corner) S.lamps.push([side.x - 0.4, uni(3, 9)]);
+  const nm = 1 + Math.floor(r() * 3); for (let k = 0; k < nm; k++) S.manholes.push([uni(4, 46), uni(y2 + 1.5, y3 - 1.5)]);
+  const facs = corner ? ['S', 'S', 'E'] : ['S'];
+  const n = 1 + Math.floor(r() * 3), used = new Set();
+  for (let k = 0; k < n; k++) {
+    for (let tries = 0; tries < 20; tries++) {
+      const edge = facs[Math.floor(r() * facs.length)];
+      const at = edge === 'S' ? uni(x0 + 2, x1 - 2) : uni(1.5, F - 1.5);
+      const floor = 1 + Math.floor(r() * (floors - 1));
+      const key = edge + Math.round(at / 3) + '-' + floor;
+      if (used.has(key)) continue; used.add(key);
+      S.pSpec.push({ edge, at, floor }); break;
     }
-    sides[side] = chosen;
-    if (chosen.mode === 'blockiert') return { ok: false, why: `Abstützung ${side === 'haus' ? 'Hausseite' : 'Straßenseite'} nicht möglich: ${chosen.bad[0]}`, sides, px, py, dir };
-    chosen.warns.forEach(w => issues.push(['warn', w]));
   }
-  return { ok: true, issues, sides, px, py, dir };
-}
-function tellerCheck(S, f, sgn, dist, top) {
-  const bad = [], warns = [], pts = [];
-  for (const a of VEH.outLong) {
-    const [tx, ty] = f.L(a, sgn * dist); pts.push([tx, ty]);
-    const [bx, by] = f.L(a, sgn * VEH.wid / 2);
-    const r = VEH.teller;
-    for (const c of S.cars) {
-      if (inRect(tx, ty, c[0], c[1], CAR_L / 2 + r, CAR_W / 2 + r) || segHitsRect(bx, by, tx, ty, c[0], c[1], CAR_L / 2, CAR_W / 2)) { bad.push('parkendes Auto im Weg'); }
-    }
-    for (const t of S.trees) if (Math.hypot(tx - t.x, ty - t.y) < 0.8 + r) bad.push('Teller auf Baumscheibe');
-    for (const l of S.lamps) if (Math.hypot(tx - l[0], ty - l[1]) < 0.3 + r) bad.push('Laterne im Weg');
-    for (const m of S.manholes) if (Math.hypot(tx - m[0], ty - m[1]) < 0.45 + r) bad.push('Teller auf Schachtdeckel');
-    if (ty < top + 0.2 || ty > S.H - 0.2) bad.push('kein Platz bis zur Grundstücksgrenze');
-    for (const cy of S.curbs) if (Math.abs(ty - cy) < 0.3) { warns.push('Stützteller auf Bordsteinkante: Unterlegplatte und Ausrichtung prüfen.'); break; }
-  }
-  return { bad: [...new Set(bad)], warns: [...new Set(warns)], pts };
+  const ns = Math.floor(r() * 3);
+  for (let k = 0; k < ns && S.pSpec.length; k++) { const p = S.pSpec[Math.floor(r() * S.pSpec.length)]; const dd = [-3, 3, 0][Math.floor(r() * 3)]; const fl = dd === 0 ? p.floor - 1 : p.floor - (r() < 0.5 ? 1 : 0); if (fl >= 0) S.sSpec.push({ edge: p.edge, at: p.at + dd, floor: fl, fire: r() < 0.25 }); }
+  const np = S.pSpec.length;
+  Object.assign(S, { id: 'zufall-' + seed, seed, name: 'Zufallseinsatz #' + seed, diff: 'zufällig', tags: [np + (np > 1 ? ' Personen' : ' Person'), corner ? 'Eckhaus' : 'Straße'],
+    text: `${type} mit ${floors} Geschossen${corner ? ' an einer Straßenecke' : ''}${g ? ' mit Vorgarten' : ''}. ${np} ${np > 1 ? 'Personen an Fenstern' : 'Person am Fenster'}${S.sSpec.length ? ', Rauchentwicklung' : ''}.`, tips: ['Zufällig erzeugtes Layout. Die Seed-Nummer steht im kopierten Ergebnis.'] });
+  return finalize(S);
 }
 
-// Reichweite und Kollisionen für eine gültige Platzierung
-function reach(S, P) {
-  const st = [];
-  const tx = S.target.x, F = S.F, px = P.px, py = P.py;
-  const dxh = tx - px, dyh = F - py; // dyh negativ
-  const D = Math.hypot(dxh, dyh);
-  const cosPhi = (py - F) / D, phi = Math.acos(Math.max(-1, Math.min(1, cosPhi))) * 180 / Math.PI;
-  const az = Math.atan2(dyh, dxh);
-  const oblique = (VEH.korbW / 2) * Math.tan(Math.min(phi, 70) * Math.PI / 180);
-  const h = D - 0.3 - VEH.korbFwd - oblique;
-  const korbZ = brZ(S, S.target.floor) - 0.15;
-  const tipZ = korbZ + VEH.korbDrop, dz = tipZ - VEH.pivotH;
-  const L = Math.hypot(h, dz), a = Math.atan2(dz, h) * 180 / Math.PI;
-  const R = h + VEH.korbFwd;
-  // zulässige Ausladung je nach Abstützung in Ausfahrrichtung
-  const rel = az - (P.dir > 0 ? 0 : Math.PI);
-  const sLat = Math.abs(Math.sin(rel));
-  const sideUsed = Math.sin(az) < 0 ? 'haus' : 'strasse';
-  const narrow = P.sides[sideUsed].mode === 'schmal';
-  const full = VEH.RmaxFull - (VEH.persons - 1) * VEH.perPerson;
-  const nar = VEH.RmaxNarrow - (VEH.persons - 1) * VEH.perPerson;
-  const Rm = narrow ? full - (full - nar) * sLat * sLat : full;
+// =====================================================================
+//  SIM-CORE
+// =====================================================================
+function frame(px, py, th) { const u = [Math.cos(th), Math.sin(th)], v = [-u[1], u[0]]; return { u, v, W: (a, l) => [px + u[0] * a + v[0] * l, py + u[1] * a + v[1] * l] }; }
+function roadAt(S, x, y) { for (let i = S.roads.length - 1; i >= 0; i--) { const r = S.roads[i]; if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r; } return S.roads[0]; }
+
+function place(S, px, py, th, req = {}) {
+  const f = frame(px, py, th), issues = [];
+  const ac = VEH.len / 2 - VEH.rear, [bcx, bcy] = f.W(ac, 0);
+  const body = { cx: bcx, cy: bcy, hl: VEH.len / 2, hw: VEH.wid / 2, ang: th };
+  const cs = corners(body);
+  if (cs.some(([x, y]) => x < 0 || x > S.W || y < 0 || y > S.H)) return { ok: false, why: 'Fahrzeug ragt aus dem Einsatzbereich.' };
+  let onWalk = false;
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) {
+    const [x, y] = f.W(-VEH.rear + VEH.len * i / 4, -VEH.wid / 2 + VEH.wid * j / 2), z = ZT[zoneAt(S, x, y)];
+    if (z.drive === 'no') return { ok: false, why: 'Fahrzeug steht nicht auf befahrbarer Fläche.' };
+    if (z.drive === 'warn') onWalk = true;
+  }
+  for (const c of S.cars) if (obbOverlap(body, c)) return { ok: false, why: 'Fahrzeug kollidiert mit parkendem Auto.' };
+  for (const t of S.trees) if (obbCircle(body, t.x, t.y, 0.8)) return { ok: false, why: 'Fahrzeug steht auf einer Baumscheibe.' };
+  for (const l of S.lamps) if (obbCircle(body, l[0], l[1], 0.25)) return { ok: false, why: 'Fahrzeug kollidiert mit einer Laterne.' };
+  for (const fs of S.fences) if (obbSeg(body, fs)) return { ok: false, why: 'Fahrzeug kollidiert mit einem Zaun.' };
+  if (onWalk) issues.push(['warn', 'Fahrzeug steht teilweise auf dem Gehweg (Tragfähigkeit prüfen).']);
+  const sup = {};
+  for (const k of SUPS) {
+    const a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1, base = f.W(a, sg * VEH.wid / 2);
+    const levels = req[k] ? [req[k]] : LEVELS;
+    let chosen = null, lastBad = null;
+    for (const lv of levels) {
+      const pt = f.W(a, sg * VEH.ext[lv]), res = tellerCheck(S, base, pt);
+      if (!res.bad.length) { chosen = { lv, ext: VEH.ext[lv], pt, base, warns: res.warns, manual: !!req[k] }; break; }
+      lastBad = { lv, pt, base, bad: res.bad };
+    }
+    if (!chosen) return { ok: false, why: `Stütze ${SUPNAME[k]} (${lastBad.lv}): ${lastBad.bad[0]}.`, blocked: k, sup, px, py, th, body };
+    sup[k] = chosen;
+    chosen.warns.forEach(w => issues.push(['warn', `Stütze ${SUPNAME[k]}: ${w}`]));
+  }
+  const road = roadAt(S, px, py), wenden = Math.abs(angDiff(th, road.h)) > rad(100);
+  return { ok: true, px, py, th, f, body, sup, issues, onWalk, wenden, road };
+}
+function tellerCheck(S, base, pt) {
+  const bad = [], warns = [], [tx, ty] = pt, r = VEH.teller;
+  for (const c of S.cars) if (inOBB(c, tx, ty, r) || segInOBB(c, base[0], base[1], tx, ty)) { bad.push('parkendes Auto im Weg'); break; }
+  for (const t of S.trees) if (Math.hypot(tx - t.x, ty - t.y) < 0.8 + r) bad.push('Teller auf Baumscheibe');
+  for (const l of S.lamps) if (Math.hypot(tx - l[0], ty - l[1]) < 0.3 + r) bad.push('Laterne im Weg');
+  for (const m of S.manholes) if (Math.hypot(tx - m[0], ty - m[1]) < 0.45 + r) bad.push('Teller auf Schachtdeckel');
+  for (const fs of S.fences) if (segSeg(base, pt, [fs[0], fs[1]], [fs[2], fs[3]]) || distSeg(tx, ty, fs) < r) bad.push('Zaun im Weg');
+  if (tx < 0.2 || ty < 0.2 || tx > S.W - 0.2 || ty > S.H - 0.2) bad.push('kein Platz');
+  const z = ZT[zoneAt(S, tx, ty)];
+  if (z.tel === 'no') bad.push(z.why || 'kein tragfähiger Untergrund');
+  else if (z.tel === 'warn') warns.push('weicher Untergrund, Unterlegplatte nötig');
+  for (const c of S.curbs) if (distSeg(tx, ty, c) < 0.3) { warns.push('Teller auf Bordsteinkante'); break; }
+  return { bad: [...new Set(bad)], warns: [...new Set(warns)] };
+}
+// Zulässige Ausladung in Richtung az: Abstand Drehkranz → Kippkante des Stützpolygons
+function rmax(P, az) {
+  const b = angDiff(az, P.th), d = [Math.cos(b), Math.sin(b)];
+  const s = P.sup, poly = [[VEH.outA.V, -s.VL.ext], [VEH.outA.V, s.VR.ext], [VEH.outA.H, s.HR.ext], [VEH.outA.H, -s.HL.ext]];
+  let best = 1e9;
+  for (let i = 0; i < 4; i++) {
+    const p = poly[i], q = poly[(i + 1) % 4], e = [q[0] - p[0], q[1] - p[1]];
+    const den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) continue;
+    const t = (p[0] * e[1] - p[1] * e[0]) / den, u = (p[0] * d[1] - p[1] * d[0]) / den;
+    if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) best = Math.min(best, t);
+  }
+  const cap = VEH.Rcap - (VEH.persons - 1) * VEH.perPerson;
+  return cap * Math.min(1, (best + VEH.mass) / (VEH.ext.voll + VEH.mass));
+}
+// Drehbereich: Leiterheck schwenkt von Ruhelage (nach vorn) bis zur Arbeitsrichtung
+function swingCheck(S, P, az) {
+  const hitAt = ang => {
+    for (const rr of [1.3, VEH.swingR]) {
+      const x = P.px + Math.cos(ang) * rr, y = P.py + Math.sin(ang) * rr;
+      for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.45 || (((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((VEH.swingZ - t.hc) ** 2) / (t.rv * t.rv) < 1)) return 'Baum';
+      for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35) return 'Laterne';
+      for (const b of S.buildings) if (inOBB(b, x, y)) return 'Gebäude';
+    }
+    return null;
+  };
+  const d = angDiff(az, P.th), dirs = [d, d - Math.sign(d || 1) * 2 * PI];
+  let firstHit = null;
+  for (const dd of dirs) {
+    const n = Math.max(2, Math.ceil(Math.abs(deg(dd)) / 6)); let hit = null;
+    for (let i = 0; i <= n; i++) { hit = hitAt(P.th + PI + dd * i / n); if (hit) break; }
+    if (!hit) return { ok: true, dir: dd > 0 ? 'rechts' : 'links', delta: Math.abs(deg(dd)) };
+    firstHit = firstHit || hit;
+  }
+  return { ok: false, hit: firstHit };
+}
+
+function reach(S, P, person, off) {
+  const st = [], fa = S.facades[person.fi], b = B(S, person.b), n = fa.n, td = fa.td;
+  const Kf = [person.W[0] + td[0] * off + n[0] * 0.3, person.W[1] + td[1] * off + n[1] * 0.3];
+  const az = Math.atan2(Kf[1] - P.py, Kf[0] - P.px), u = [Math.cos(az), Math.sin(az)], v = [-u[1], u[0]];
+  const un = u[0] * n[0] + u[1] * n[1];
+  const dP = (P.px - fa.p0[0]) * n[0] + (P.py - fa.p0[1]) * n[1];
+  const base = { ok: false, st, az, off, dP, kind: '–' };
+  if (dP < 0.5 || un > -0.08) { st.push(['bad', 'Fassade ist von hier aus nicht anleiterbar.']); return base; }
+  const phi = deg(Math.acos(clamp(-un, -1, 1))), vn = Math.abs(v[0] * n[0] + v[1] * n[1]);
+  const h = (dP - 0.3 - (VEH.korbW / 2) * vn) / (-un) - VEH.korbFwd;
+  const korbZ = brZ(b, person.floor) - 0.15, tipZ = korbZ + VEH.korbDrop, dz = tipZ - VEH.pivotH;
+  const L = Math.hypot(h, dz), a = deg(Math.atan2(dz, h)), R = h + VEH.korbFwd, Rm = rmax(P, az);
+  const kind = off === 0 ? (phi <= 15 ? 'frontal' : 'schräg') : (phi <= 30 ? 'seitlich' : 'schräg');
+  Object.assign(base, { phi, h, L, a, R, Rm, korbZ, kind, tipX: P.px + u[0] * h, tipY: P.py + u[1] * h });
   let ok = true;
   if (h <= 0.3) { st.push(['bad', 'Zu nah: Korb passt nicht vor die Fassade.']); ok = false; }
   else {
     if (a > VEH.aMax) { st.push(['bad', `Aufrichtwinkel ${a.toFixed(0)}° über ${VEH.aMax}°: zu nah aufgestellt.`]); ok = false; }
-    if (L < VEH.Lmin) { st.push(['bad', `Unter Mindestreichweite: Die eingefahrene Leiter (${VEH.Lmin} m) schießt über das Ziel hinaus. Weiter weg aufstellen.`]); ok = false; }
+    if (L < VEH.Lmin) { st.push(['bad', `Unter Mindestreichweite: Die eingefahrene Leiter (${VEH.Lmin} m) schießt über das Ziel hinaus.`]); ok = false; }
     if (L > VEH.Lmax) { st.push(['bad', `Leiterlänge ${L.toFixed(1)} m reicht nicht (max. ${VEH.Lmax} m).`]); ok = false; }
-    if (R > Rm) { st.push(['bad', `Lastmomentbegrenzung: Ausladung ${R.toFixed(1)} m über zulässigen ${Rm.toFixed(1)} m${narrow ? ' (schmale Abstützung auf dieser Seite)' : ''}.`]); ok = false; }
+    if (R > Rm) { st.push(['bad', `Lastmomentbegrenzung: Ausladung ${R.toFixed(1)} m über zulässigen ${Rm.toFixed(1)} m in dieser Richtung.`]); ok = false; }
   }
-  if (phi > 65) { st.push(['bad', `Anleiterwinkel zur Fassade ${phi.toFixed(0)}°: Korb kommt nicht sinnvoll ans Fenster.`]); ok = false; }
-  else if (phi > 45) st.push(['warn', `Sehr schräges Anleitern (${phi.toFixed(0)}° zur Fassade): Übersteigen für die Person schwierig.`]);
-  // 3D-Kollision entlang Leiter und Korb
-  const ux = Math.cos(az), uy = Math.sin(az);
-  const tipX = px + ux * h, tipY = py + uy * h;
+  if (phi > 65) { st.push(['bad', `Anleiterwinkel ${phi.toFixed(0)}° zur Fassade: Korb kommt nicht sinnvoll ans Fenster.`]); ok = false; }
+  if (!ok) return base;
   const pts = [];
-  if (h > 0.3) {
-    for (let i = 0; i <= 50; i++) { const t = i / 50; pts.push([px + (tipX - px) * t, py + (tipY - py) * t, VEH.pivotH + dz * t, 'leiter']); }
-    const vx = -uy, vy = ux; // quer
-    for (const fw of [0, VEH.korbFwd * 0.5, VEH.korbFwd]) for (const q of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const zz of [korbZ, korbZ + 1.1])
-      pts.push([tipX + ux * fw + vx * q, tipY + uy * fw + vy * q, zz, 'korb']);
-  }
-  let hitTree = false, hitLamp = false, hitBuild = false, inSmoke = null;
-  for (const [x, y, z, part] of pts) {
-    for (const t of S.trees) {
-      const e = ((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv);
-      if (e < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) hitTree = true;
-    }
-    for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) hitLamp = true;
-    if (y < F - 0.05 && z < roofZ(S) + 1) hitBuild = true;
+  for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([P.px + u[0] * h * t, P.py + u[1] * h * t, VEH.pivotH + dz * t]); }
+  for (const fw of [0, VEH.korbFwd / 2, VEH.korbFwd]) for (const q of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const zz of [korbZ, korbZ + 1.1]) pts.push([base.tipX + u[0] * fw + v[0] * q, base.tipY + u[1] * fw + v[1] * q, zz]);
+  let hit = null, smoke = null;
+  outer: for (const [x, y, z] of pts) {
+    for (const t of S.trees) if (((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv) < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) { hit = 'Baumkrone'; break outer; }
+    for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) { hit = 'Laterne'; break outer; }
+    for (const bb of S.buildings) if (inOBB(bb, x, y, -0.05) && z < roofZ(bb) + 1.5) { hit = 'Gebäude'; break outer; }
     for (const sm of S.smoke) {
-      const z0 = winTop(S, sm.floor) - 0.6, z1 = z0 + 2.2 * S.floorH;
-      const wdt = 1.4 + (z - z0) * 0.25;
-      if (z > z0 && z < z1 && Math.abs(x - sm.x) < wdt && y > F && y < F + 2.2) inSmoke = inSmoke === 'fire' ? 'fire' : (sm.fire ? 'fire' : 'smoke');
+      const fs = S.facades[sm.fi], bs = B(S, sm.b), lt = (x - fs.p0[0]) * fs.td[0] + (y - fs.p0[1]) * fs.td[1], ld = (x - fs.p0[0]) * fs.n[0] + (y - fs.p0[1]) * fs.n[1];
+      const z0 = winTop(bs, sm.floor) - 0.6, z1 = z0 + 2.2 * bs.floorH, wd = 1.0 + (z - z0) * 0.2;
+      if (z > z0 && z < z1 && ld > 0 && ld < 2.2 && Math.abs(lt - sm.t) < wd) smoke = sm.fire || smoke === 'fire' ? 'fire' : 'smoke';
     }
   }
-  if (hitTree) { st.push(['bad', 'Kollision mit Baumkrone: Leiterpark oder Korb läuft durch den Baum.']); ok = false; }
-  if (hitLamp) { st.push(['bad', 'Kollision mit Laterne.']); ok = false; }
-  if (hitBuild) { st.push(['bad', 'Kollision mit dem Gebäude.']); ok = false; }
-  if (inSmoke === 'fire') { st.push(['bad', 'Leiter oder Korb im Flammenbereich: Hitzeschaden, Rückzug.']); ok = false; }
-  else if (inSmoke === 'smoke') st.push(['warn', 'Leiter oder Korb durchquert die Rauchfahne: keine Sicht, Atemschutz nötig.']);
-  return { ok, st, D, phi, h, L, a, R, Rm, korbZ, tipX, tipY, az, narrow, sideUsed, horiz: py - F };
+  if (hit) { st.push(['bad', `Kollision: Leiterpark oder Korb trifft ${hit}.`]); ok = false; }
+  if (smoke === 'fire') { st.push(['bad', 'Leiter oder Korb im Flammenbereich.']); ok = false; }
+  else if (smoke) st.push(['warn', 'Leiter oder Korb in der Rauchfahne: keine Sicht.']);
+  const sw = swingCheck(S, P, az); base.swing = sw;
+  if (!sw.ok) { st.push(['bad', `Drehbereich: Das Leiterheck schlägt beim Drehen an ${sw.hit} an.`]); ok = false; }
+  base.smoke = smoke; base.ok = ok;
+  return base;
 }
-
-function evaluate(S, px, py, dir) {
-  const P = place(S, px, py, dir);
-  if (!P.ok) return { P, R: null, ok: false, score: 0, st: [['bad', P.why]] };
-  const R = reach(S, P);
-  const st = [...R.st, ...P.issues];
-  let score = 0;
-  if (R.ok) {
-    score = 100;
-    for (const [c, t] of P.issues) score -= /Bordstein/.test(t) ? 10 : 6;
-    if (P.sides.haus.mode === 'schmal') score -= 8;
-    if (P.sides.strasse.mode === 'schmal') score -= 8;
-    if (R.st.some(s => /Rauch/.test(s[1]))) score -= 25;
-    if (R.phi > 20) score -= (R.phi - 20) * 0.7;
-    const res = R.Rm - R.R; if (res < 2) score -= (2 - res) * 10;
-    if (R.a > 70) score -= (R.a - 70) * 2;
-    score = Math.max(5, Math.round(score));
+function placeScore(P) {
+  let s = 0;
+  for (const k of SUPS) { s -= P.sup[k].warns.reduce((a, w) => a + (/Bordstein/.test(w) ? 8 : 6), 0); if (P.sup[k].lv !== 'voll') s -= 2; }
+  if (P.onWalk) s -= 5;
+  return s;
+}
+function personScore(r, ps) {
+  let s = 100 + ps;
+  if (r.smoke) s -= 25;
+  if (r.kind === 'frontal') s -= Math.max(0, r.phi - 8) * 0.6;
+  else if (r.kind === 'seitlich') s -= Math.max(0, r.phi - 15) * 0.6;
+  else s -= 12 + Math.max(0, r.phi - 20) * 0.7;
+  const res = r.Rm - r.R; if (res < 2) s -= (2 - res) * 8;
+  if (r.a > 70) s -= (r.a - 70) * 2;
+  return Math.max(5, Math.round(s));
+}
+function evalPerson(S, P, person, ps) {
+  let best = null, fallback = null;
+  for (const off of OFFS) {
+    const r = reach(S, P, person, off);
+    if (!fallback) fallback = r;
+    if (r.ok) { r.score = personScore(r, ps); if (!best || r.score > best.score) best = r; }
   }
-  if (R.ok) st.unshift(['ok', `Person im ${S.target.floor}. OG erreichbar. Reserve Ausladung ${(R.Rm - R.R).toFixed(1)} m.`]);
-  return { P, R, ok: R.ok, score, st };
+  return best || Object.assign(fallback, { score: 0 });
+}
+function evaluate(S, px, py, th, req) {
+  const P = place(S, px, py, th, req);
+  if (!P.ok) return { P, ok: false, res: [] };
+  const ps = placeScore(P);
+  const res = S.persons.map(p => evalPerson(S, P, p, ps));
+  return { P, ok: res.some(r => r.ok), res };
+}
+function priority(S, p) { return S.smoke.some(s => s.fi === p.fi && Math.abs(s.t - p.t) <= 4.5 && s.floor <= p.floor) ? 0 : 1; }
+function rescuePlan(S, E, from, todo) {
+  const P = E.P;
+  const drive = (Math.abs(P.px - from[0]) + Math.abs(P.py - from[1])) / TIME.drive + 10;
+  const plates = SUPS.reduce((a, k) => a + (P.sup[k].warns.length ? 1 : 0), 0);
+  const setup = TIME.setup + plates * TIME.plate + (P.wenden ? TIME.wenden : 0);
+  const list = S.persons.map((p, i) => ({ p, i, r: E.res[i] })).filter(o => o.r && o.r.ok && todo.includes(o.i));
+  list.sort((a, b) => priority(S, a.p) - priority(S, b.p) || Math.abs(angDiff(a.r.az, P.th)) - Math.abs(angDiff(b.r.az, P.th)));
+  let t = drive + setup; const trips = [];
+  for (const o of list) {
+    const tr = Math.abs(deg(angDiff(o.r.az, P.th))) / VEH.rot, tu = Math.max(0, o.r.a) / VEH.up, te = (o.r.L - VEH.Lmin) / VEH.extSp;
+    const mv = Math.max(tr, tu, te) + 0.25 * (tr + tu + te - Math.max(tr, tu, te));
+    const dur = mv + TIME.approach + TIME.take + mv + TIME.drop;
+    trips.push({ i: o.i, id: o.p.id, t0: t, t1: t + mv + TIME.approach + TIME.take, dur }); t += dur;
+  }
+  return { drive, setup, plates, wenden: P.wenden, trips, total: t };
 }
 
-const bestCache = {};
+const solveCache = {};
 function solve(S) {
-  if (bestCache[S.id]) return bestCache[S.id];
-  const cells = []; let best = null;
-  const top = (S.garden ? S.garden.y1 : S.F) + 1.25, bot = S.sidewalks[1][1] - 1.25;
-  for (let x = 0.25; x < S.W; x += 0.5) for (let y = top; y <= bot; y += 0.5) {
-    let bs = 0, bd = 1;
-    for (const dir of [1, -1]) { const e = evaluate(S, x, y, dir); if (e.score > bs) { bs = e.score; bd = dir; } }
-    cells.push([x, y, bs, bd]);
-    if (!best || bs > best[2]) best = [x, y, bs, bd];
+  if (solveCache[S.id]) return solveCache[S.id];
+  const cells = [], pBest = S.persons.map(() => 0), np = S.persons.length;
+  for (let x = 0.5; x < S.W; x += 1) for (let y = 0.5; y < S.H; y += 1) {
+    if (ZT[zoneAt(S, x, y)].drive === 'no') continue;
+    let bc = null;
+    for (let k = 0; k < 12; k++) {
+      const th = k * PI / 6, E = evaluate(S, x, y, th);
+      if (!E.P.ok) continue;
+      const sc = E.res.map(r => r.ok ? r.score : 0), cov = sc.filter(v => v > 0).length, sum = sc.reduce((a, b) => a + b, 0);
+      sc.forEach((v, i) => pBest[i] = Math.max(pBest[i], v));
+      if (cov && (!bc || cov > bc.cov || (cov === bc.cov && sum > bc.sum))) bc = { x, y, th, cov, sum, sc };
+    }
+    if (bc) cells.push(bc);
   }
-  return (bestCache[S.id] = { cells, best });
+  let todo = S.persons.map((_, i) => i), from = [S.entry.x, S.entry.y], ref = [], total = 60;
+  while (todo.length) {
+    let best = null;
+    for (const c of cells) { const cov = todo.filter(i => c.sc[i] > 0).length; if (!cov) continue; const sum = todo.reduce((a, i) => a + c.sc[i], 0); if (!best || cov > best.cov || (cov === best.cov && sum > best.sum)) best = { c, cov, sum }; }
+    if (!best) break;
+    const E = evaluate(S, best.c.x, best.c.y, best.c.th), plan = rescuePlan(S, E, from, todo);
+    total += plan.total + (ref.length ? TIME.abbau : 0); ref.push(best.c);
+    const done = plan.trips.map(t => t.i); todo = todo.filter(i => !done.includes(i)); from = [best.c.x, best.c.y];
+    if (!done.length) break;
+  }
+  const bestCell = cells.reduce((a, c) => !a || c.cov > a.cov || (c.cov === a.cov && c.sum > a.sum) ? c : a, null);
+  return (solveCache[S.id] = { cells, pBest, ref, refTotal: total, refN: ref.length, best: bestCell, solvable: pBest.every(v => v > 0) && np > 0 });
 }
 
 // =====================================================================
@@ -386,43 +611,50 @@ function solve(S) {
 // =====================================================================
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
-const G = {
-  scen: 0, mode: 'train', stepLen: 0.8,
-  phase: 'menu', // menu | brief | explore | place | result | debrief
-  S: null, pl: { x: 0, y: 0, a: 0 }, walked: 0, stepBase: 0, t0: 0, penalty: 0, moves: 0,
-  mark: null, dir: 1, attempts: [], last: null, showHeat: false, wait: null
-};
+const G = { scen: 0, mode: 'train', stepLen: 0.8, seed: 0, phase: 'menu', S: null, pl: { x: 0, y: 0, a: 0 }, walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0 };
 let keys = {}, joy = null, view = { s: 10, ox: 0, oy: 0 };
-
-function fmtT(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 const nf = (v, d = 1) => v.toFixed(d).replace('.', ',');
-function gameTime() { return (G.t1 ?? performance.now()) / 1000 - G.t0 / 1000 + G.penalty; }
-function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2200); }
+function fmtT(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+const gameTime = () => G.explore + G.sim;
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2400); }
+const nRescued = () => Object.keys(G.rescued).length;
+const MENU = [...SCEN_DEFS.map(f => f()), { id: 'zufall', name: 'Zufallseinsatz', diff: 'neu', tags: ['1–3 Personen', 'Straße oder Eckhaus'], text: 'Jedes Mal ein neues Layout: Gebäude, Parken, Bäume, Personen und Rauch werden zufällig erzeugt.' }];
 
-// ---------- Menü ----------
 function renderMenu() {
-  $('scenList').innerHTML = SCEN.map((s, i) => `<button data-i="${i}" aria-pressed="${i === G.scen}"><b>${i + 1} · ${s.name}</b><span>${s.text}</span><i>${s.diff}</i></button>`).join('');
+  $('scenList').innerHTML = MENU.map((s, i) => `<button data-i="${i}" aria-pressed="${i === G.scen}"><b>${i + 1} · ${s.name}</b><span>${s.text}</span><i>${s.diff}</i>${(s.tags || []).map(t => `<i>${t}</i>`).join('')}</button>`).join('');
   $('mTrain').setAttribute('aria-pressed', G.mode === 'train'); $('mOps').setAttribute('aria-pressed', G.mode === 'ops');
-  $('modeNote').textContent = G.mode === 'train' ? 'Ausbildung: Abstand zur Fassade und Schritte in Metern werden angezeigt, Höhenmaßstab an der Fassade, Klick/Tipp auf die Karte versetzt dich direkt.' : 'Einsatz: keine Messhilfen. Nur Schritte zählen und schätzen. Jedes Umsetzen kostet 2:30 min.';
+  $('modeNote').textContent = G.mode === 'train' ? 'Ausbildung: Abstand zur Fassade, Schritte in Metern, Höhenmaßstab, Arbeitsbereich und Reichweitenvorschau. Klick/Tipp rechts auf die Karte versetzt dich direkt.' : 'Einsatz: keine Messhilfen, keine Vorschau. Nur Schritte zählen und schätzen. Fehlversuche kosten Abstützen, Abbau und Fahrt.';
   $('stepLen').value = G.stepLen; $('stepLenV').textContent = nf(G.stepLen, 2) + ' m';
 }
-$('scenList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { G.scen = +b.dataset.i; renderMenu(); save(); } });
-$('mTrain').onclick = () => { G.mode = 'train'; renderMenu(); save(); };
-$('mOps').onclick = () => { G.mode = 'ops'; renderMenu(); save(); };
-$('stepLen').oninput = e => { G.stepLen = +e.target.value; $('stepLenV').textContent = nf(G.stepLen, 2) + ' m'; save(); };
+$('scenList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { G.scen = +b.dataset.i; renderMenu(); } });
+$('mTrain').onclick = () => { G.mode = 'train'; renderMenu(); };
+$('mOps').onclick = () => { G.mode = 'ops'; renderMenu(); };
+$('stepLen').oninput = e => { G.stepLen = +e.target.value; $('stepLenV').textContent = nf(G.stepLen, 2) + ' m'; };
 $('bStart').onclick = () => startScenario(G.scen);
 $('bMenu').onclick = () => setPhase('menu');
 
-function startScenario(i) {
-  G.scen = i; G.S = SCEN[i];
-  Object.assign(G, { walked: 0, stepBase: 0, penalty: 0, moves: 0, mark: null, dir: 1, attempts: [], last: null, showHeat: false, t1: null });
-  G.pl = { x: G.S.start[0], y: G.S.start[1], a: -Math.PI / 2 };
-  $('bTitle').textContent = G.S.name; $('bText').textContent = G.S.text;
-  $('bTips').innerHTML = (G.mode === 'train' ? G.S.tips : ['Einsatzmodus: keine Hilfen. Viel Erfolg.']).map(t => `<li>${t}</li>`).join('');
-  setPhase('brief');
-  setTimeout(() => solve(G.S), 30); // Ideallösung im Hintergrund vorberechnen
+function startScenario(i, seed) {
+  G.scen = i;
+  $('busy').hidden = false;
+  setTimeout(() => {
+    let S;
+    if (MENU[i].id === 'zufall') {
+      let sd = seed || (Math.floor(Math.random() * 90000) + 10000);
+      for (let k = 0; k < 25; k++) { S = genScenario(sd); if (solve(S).solvable) break; sd++; }
+      G.seed = S.seed;
+    } else S = MENU[i];
+    solve(S);
+    G.S = S;
+    Object.assign(G, { walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0, done: false, ended: false, result: null });
+    G.pl = { x: S.start[0], y: S.start[1], a: -PI / 2 };
+    $('bTitle').textContent = S.name; $('bText').textContent = S.text;
+    $('bAlarm').textContent = `ALARM · MENSCHENRETTUNG · ${S.persons.length} ${S.persons.length > 1 ? 'Personen' : 'Person'}`;
+    $('bTips').innerHTML = (G.mode === 'train' ? S.tips : ['Einsatzmodus: keine Hilfen. Viel Erfolg.']).map(t => `<li>${t}</li>`).join('');
+    $('busy').hidden = true;
+    setPhase('brief');
+  }, 30);
 }
-$('bGo').onclick = () => { G.t0 = performance.now(); setPhase('explore'); };
+$('bGo').onclick = () => setPhase('explore');
 
 function setPhase(p) {
   G.phase = p;
@@ -432,90 +664,136 @@ function setPhase(p) {
   $('hud').hidden = !inGame;
   $('actions').hidden = p !== 'explore';
   $('hint').hidden = p !== 'explore';
-  $('placeSheet').hidden = p !== 'place';
-  $('resSheet').hidden = !['result', 'debrief'].includes(p);
-  $('hTrain').hidden = G.mode !== 'train';
   $('rot').hidden = p !== 'explore';
+  $('placeSheet').hidden = p !== 'place';
+  $('resSheet').hidden = p !== 'result';
+  $('hTrain').hidden = G.mode !== 'train';
   if (p === 'menu') renderMenu();
   if (G.S) $('hScen').textContent = G.S.name;
   if (p === 'place') updatePlace();
 }
 
-// ---------- Erkunden ----------
+// ---------- Aufstellen ----------
 $('bReset').onclick = () => { G.stepBase = G.walked; };
-$('bMark').onclick = () => { G.mark = { x: G.pl.x, y: G.pl.y }; setPhase('place'); };
+$('bMark').onclick = () => { G.mark = { x: G.pl.x, y: G.pl.y }; G.th = roadAt(G.S, G.mark.x, G.mark.y).h; G.req = {}; setPhase('place'); };
 $('bElev').onclick = () => openElev();
 $('bElevClose').onclick = () => { $('elev').hidden = true; };
-$('bDirL').onclick = () => { G.dir = -1; updatePlace(); };
-$('bDirR').onclick = () => { G.dir = 1; updatePlace(); };
+$('bElevNext').onclick = () => { G.elevIdx++; openElev(true); };
+$('bRotL').onclick = () => { G.th -= rad(15); G.req = {}; updatePlace(); };
+$('bRotR').onclick = () => { G.th += rad(15); G.req = {}; updatePlace(); };
+$('bFlip').onclick = () => { G.th += PI; G.req = {}; updatePlace(); };
 $('bCancel').onclick = () => { G.mark = null; setPhase('explore'); };
 $('bConfirm').onclick = () => confirmPlacement();
+$('supGrid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k, cur = G.req[k], seq = [undefined, 'voll', 'halb', 'eng'];
+  G.req[k] = seq[(seq.indexOf(cur) + 1) % seq.length]; if (!G.req[k]) delete G.req[k];
+  updatePlace();
+});
 
+function thLabel(th, S, x, y) {
+  const r = roadAt(S, x, y), d = deg(angDiff(th, r.h));
+  return `${Math.round(((deg(th) % 360) + 360) % 360)}° · ${Math.abs(d) < 1 ? 'in Fahrtrichtung' : Math.abs(d) > 100 ? 'gegen Fahrtrichtung (wenden +1:00)' : 'diagonal ' + Math.round(Math.abs(d)) + '°'}`;
+}
 function updatePlace() {
-  $('bDirL').setAttribute('aria-pressed', G.dir < 0); $('bDirR').setAttribute('aria-pressed', G.dir > 0);
-  const P = place(G.S, G.mark.x, G.mark.y, G.dir);
+  const S = G.S, P = place(S, G.mark.x, G.mark.y, G.th, G.req);
+  G.preview = P;
+  G.previewE = P.ok && G.mode === 'train' ? evaluate(S, G.mark.x, G.mark.y, G.th, G.req) : null;
+  $('thV').textContent = thLabel(G.th, S, G.mark.x, G.mark.y);
+  $('supGrid').innerHTML = SUPS.map(k => {
+    const sd = P.sup && P.sup[k], man = G.req[k], blk = P.blocked === k;
+    const txt = blk ? `${man || 'auto'}: blockiert` : sd ? `${sd.lv}${man ? '' : ' (auto)'}` : (man || 'auto');
+    return `<button data-k="${k}" class="${man ? 'man' : ''} ${blk ? 'blk' : ''}">${SUPNAME[k]}: ${txt}</button>`;
+  }).join('');
   const html = [];
   if (!P.ok) html.push(`<div class="st bad">${P.why}</div>`);
   else {
-    html.push(`<div class="st ok">Abstützung Hausseite: <b>${P.sides.haus.mode}</b> · Straßenseite: <b>${P.sides.strasse.mode}</b></div>`);
+    if (P.wenden) html.push(`<div class="st warn">Gegen die Fahrtrichtung: Wenden kostet 1:00.</div>`);
     P.issues.forEach(([c, t]) => html.push(`<div class="st ${c}">${t}</div>`));
+    if (G.previewE) G.previewE.res.forEach((r, i) => html.push(`<div class="st ${r.ok ? 'ok' : 'bad'}">Person ${S.persons[i].id}: ${r.ok ? r.kind + ', erreichbar' : 'nicht erreichbar'}</div>`));
+    else html.push(`<div class="st">Abstützung steht. Reichweite zeigt sich nach dem Einweisen.</div>`);
   }
   $('placeInfo').innerHTML = html.join('');
   $('bConfirm').disabled = !P.ok;
-  G.preview = P;
 }
 
 function confirmPlacement() {
-  const e = evaluate(G.S, G.mark.x, G.mark.y, G.dir);
-  if (G.attempts.length) { G.penalty += STEP_PENALTY; G.moves++; }
-  G.attempts.push({ x: G.mark.x, y: G.mark.y, dir: G.dir, ok: e.ok, score: e.score, t: gameTime() });
-  G.last = e;
-  if (e.ok || G.mode === 'train') G.t1 = e.ok ? performance.now() : null;
+  const S = G.S, E = evaluate(S, G.mark.x, G.mark.y, G.th, G.req);
+  const todo = S.persons.map((_, i) => i).filter(i => !G.rescued[i]);
+  const from = G.truckAt ? [G.truckAt.x, G.truckAt.y] : [S.entry.x, S.entry.y];
+  const plan = rescuePlan(S, E, from, todo), t0 = gameTime();
+  plan.trips.forEach(t => { G.rescued[t.i] = { at: t0 + t.t1, kind: E.res[t.i].kind, score: E.res[t.i].score, n: G.attempts.length + 1 }; });
+  G.sim += plan.total;
+  G.attempts.push({ x: G.mark.x, y: G.mark.y, th: G.th, sup: SUPS.map(k => E.P.sup[k].lv), ok: E.ok, rescued: plan.trips.map(t => t.id), t: gameTime() });
+  G.last = { E, plan, t0 };
+  G.truckAt = { x: G.mark.x, y: G.mark.y, th: G.th };
+  const firstOk = E.res.findIndex((r, i) => r.ok && todo.includes(i));
+  G.sel = firstOk >= 0 ? firstOk : (todo[0] ?? 0);
+  G.done = nRescued() === S.persons.length;
   setPhase('result'); renderResult();
 }
 
+function finalScore() {
+  const S = G.S, sol = solve(S);
+  const q = Math.round(S.persons.reduce((a, _, i) => a + (G.rescued[i] ? 100 * G.rescued[i].score / sol.pBest[i] : 0), 0) / S.persons.length);
+  const extra = Math.max(0, G.attempts.length - sol.refN), failed = G.attempts.filter(a => !a.rescued.length).length;
+  const plan = Math.max(0, 100 - 25 * extra - 10 * failed);
+  const zeit = Math.round(Math.min(100, 100 * sol.refTotal / Math.max(1, gameTime())));
+  return { q, plan, zeit, total: Math.round(q * 0.5 + plan * 0.25 + zeit * 0.25) };
+}
+
 function renderResult() {
-  const e = G.last, S = G.S, R = e.R;
-  $('rTitle').textContent = e.ok ? 'Person erreichbar' : 'So kommst du nicht hin';
-  $('rTitle').style.color = e.ok ? 'var(--ok)' : 'var(--bad)';
-  $('rKv').innerHTML = R ? [
-    ['Abstand Fassade', nf(R.horiz) + ' m'], ['Aufrichtwinkel', R.a.toFixed(0) + '°'], ['Leiterlänge', nf(R.L) + ' m'],
-    ['Ausladung', nf(R.R) + ' m'], ['zulässig', nf(R.Rm) + ' m'], ['Korbboden', nf(R.korbZ) + ' m']
+  const S = G.S, { E, plan } = G.last, n = S.persons.length, nr = nRescued();
+  const newly = plan.trips.length;
+  $('rTitle').textContent = G.done ? (n > 1 ? 'Alle Personen gerettet' : 'Person gerettet') : newly ? `${newly} von ${n - (nr - newly)} erreichbar` : 'So kommst du nicht hin';
+  $('rTitle').style.color = G.done ? 'var(--ok)' : newly ? 'var(--warn)' : 'var(--bad)';
+  $('rPers').innerHTML = S.persons.map((p, i) => {
+    const r = E.res[i], resc = G.rescued[i], now = plan.trips.find(t => t.i === i);
+    const cls = resc ? 'ok' : (r && r.ok ? '' : 'bad');
+    const line = resc ? `gerettet nach ${fmtT(resc.at)} · ${resc.kind}${resc.n !== G.attempts.length ? ' (frühere Position)' : ''}` : r && r.ok ? r.kind + ', erreichbar' : 'von hier nicht erreichbar';
+    return `<button data-i="${i}" aria-pressed="${i === G.sel}"><span class="id ${cls}">${p.id}</span><span>${p.floor}. OG · ${S.facades[p.fi].name}<small>${now ? 'jetzt: ' : ''}${line}</small></span></button>`;
+  }).join('');
+  $('rPers').querySelectorAll('button').forEach(b => b.onclick = () => { G.sel = +b.dataset.i; renderResult(); });
+  const r = E.res[G.sel];
+  $('rKv').innerHTML = r && r.h != null ? [
+    ['Abstand Fassade', nf(r.dP) + ' m'], ['Aufrichtwinkel', r.a.toFixed(0) + '°'], ['Leiterlänge', nf(r.L) + ' m'],
+    ['Ausladung', nf(r.R) + ' m'], ['zulässig', nf(r.Rm) + ' m'], ['Anleitern', r.kind + ' ' + r.phi.toFixed(0) + '°']
   ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') : '';
-  $('rStatus').innerHTML = e.st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
-  const sol = solve(S);
+  const st = E.P.ok ? [...(r ? r.st : []), ...E.P.issues] : [['bad', E.P.why]];
+  if (r && r.ok) st.unshift(['ok', `Person ${S.persons[G.sel].id}: ${r.kind} anleiterbar, Reserve Ausladung ${nf(r.Rm - r.R)} m, Drehen ${r.swing.dir} ${Math.round(r.swing.delta)}°.`]);
+  $('rStatus').innerHTML = st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
+  $('rTl').innerHTML = [
+    ['Anfahrt / Rangieren', plan.drive], ['Abstützen' + (plan.plates ? ` (+${plan.plates} Unterlegplatten)` : '') + (plan.wenden ? ' + Wenden' : ''), plan.setup],
+    ...plan.trips.map(t => [`Rettung Person ${t.id}`, t.dur])
+  ].map(([k, v]) => `<div><span>${k}</span><b>${fmtT(v)}</b></div>`).join('') + `<div><span>Einsatzzeit gesamt</span><b>${fmtT(gameTime())}</b></div>`;
   let sc = '';
-  if (e.ok) {
-    const q = Math.round(100 * e.score / sol.best[2]);
-    const plan = Math.max(0, 100 - G.moves * 30);
-    const total = Math.round(q * 0.6 + plan * 0.4);
-    G.result = { q, plan, total };
-    sc = `<div class="score"><b>${total}</b><span class="note">Punkte · Qualität ${q} % · Planung ${plan} % (${G.moves}× umgesetzt) · Zeit ${fmtT(gameTime())}</span></div>`;
-  } else if (G.mode === 'ops') sc = `<p class="note">Umsetzen kostet ${fmtT(STEP_PENALTY)} Einsatzzeit.</p>`;
+  if (G.done || G.ended) { const f = finalScore(); G.result = f; sc = `<div class="score"><b>${f.total}</b><span class="note">Punkte · Qualität ${f.q} % · Planung ${f.plan} % (${G.attempts.length} Aufstellung${G.attempts.length > 1 ? 'en' : ''}, ideal ${solve(S).refN}) · Zeit ${f.zeit} % (Referenz ${fmtT(solve(S).refTotal)})</span></div>`; }
   $('rScore').innerHTML = sc;
   const b = [];
-  if (!e.ok || G.phase === 'result') b.push(['bMove', e.ok ? 'Nochmal aufstellen' : 'Umsetzen', !e.ok]);
+  if (!G.done && !G.ended) b.push(['bMove', 'Umsetzen (Abbau +1:00)', true]);
   b.push(['bSolve', G.showHeat ? 'Auflösung ausblenden' : 'Auflösung zeigen', false]);
+  if (!G.done && !G.ended && nr > 0) b.push(['bEnd', 'Einsatz beenden', false]);
   b.push(['bCopy', 'Ergebnis kopieren', false]);
-  b.push(['bNext', G.scen < SCEN.length - 1 ? 'Nächstes Szenario' : 'Zum Menü', e.ok]);
+  if (G.done || G.ended) b.push(['bNext', MENU[G.scen].id === 'zufall' ? 'Neuer Zufallseinsatz' : G.scen < MENU.length - 1 ? 'Nächstes Szenario' : 'Zum Menü', true]);
   $('rBtns').innerHTML = b.map(([id, t, pri]) => `<button id="${id}" class="${pri ? 'pri' : ''}">${t}</button>`).join('');
-  $('bMove').onclick = () => { G.mark = null; G.showHeat = false; G.t1 = null; setPhase('explore'); };
+  if ($('bMove')) $('bMove').onclick = () => { G.sim += TIME.abbau; G.mark = null; G.showHeat = false; setPhase('explore'); };
   $('bSolve').onclick = () => { G.showHeat = !G.showHeat; renderResult(); };
+  if ($('bEnd')) $('bEnd').onclick = () => { G.ended = true; renderResult(); };
   $('bCopy').onclick = copyResult;
-  $('bNext').onclick = () => G.scen < SCEN.length - 1 ? startScenario(G.scen + 1) : setPhase('menu');
-  $('rNote').textContent = G.showHeat ? 'Heatmap: grün = gute Drehkranzpositionen (heller = besser), Stern = beste Position. Rot umrandet: deine Versuche.' : '';
+  if ($('bNext')) $('bNext').onclick = () => MENU[G.scen].id === 'zufall' ? startScenario(G.scen) : G.scen < MENU.length - 1 ? startScenario(G.scen + 1) : setPhase('menu');
+  $('rNote').textContent = G.showHeat ? 'Heatmap: Drehkranzpositionen, grün = alle Personen erreichbar (heller = besser), gelb = nur ein Teil. Sterne mit Nummer = Referenzplan. Kreise = deine Aufstellungen.' : '';
   drawSide();
 }
 
 function copyResult() {
-  const S = G.S, e = G.last, sol = solve(S);
+  const S = G.S, sol = solve(S), f = G.result;
   const lines = [
-    `Drehleiter.Sim Spieltest 1 · ${S.name} · Modus ${G.mode === 'train' ? 'Ausbildung' : 'Einsatz'}`,
-    `Zeit ${fmtT(gameTime())} · Versuche ${G.attempts.length} · Schrittlänge ${nf(G.stepLen, 2)} m · gegangen ${nf(G.walked)} m`,
-    ...G.attempts.map((a, i) => `Versuch ${i + 1}: Drehkranz x=${nf(a.x)} y=${nf(a.y - S.F)} m vor Fassade, Richtung ${a.dir > 0 ? 'rechts' : 'links'}, ${a.ok ? 'erreichbar' : 'nicht erreichbar'}, Score ${a.score}`),
-    `Optimum: x=${nf(sol.best[0])}, ${nf(sol.best[1] - S.F)} m vor Fassade, Score ${sol.best[2]}`,
-    ...e.st.map(([c, t]) => `- [${c}] ${t}`),
-    G.result && e.ok ? `Punkte ${G.result.total} (Qualität ${G.result.q} %, Planung ${G.result.plan} %)` : ''
+    `Drehleiter.Sim Spieltest 1 v2 · ${S.name}${S.seed ? ' (Seed ' + S.seed + ')' : ''} · Modus ${G.mode === 'train' ? 'Ausbildung' : 'Einsatz'}`,
+    `Einsatzzeit ${fmtT(gameTime())} (Referenz ${fmtT(sol.refTotal)}) · gerettet ${nRescued()}/${S.persons.length} · Schrittlänge ${nf(G.stepLen, 2)} m · gegangen ${nf(G.walked)} m`,
+    ...G.attempts.map((a, i) => `Aufstellung ${i + 1}: x=${nf(a.x)} y=${nf(a.y)}, Ausrichtung ${Math.round(((deg(a.th) % 360) + 360) % 360)}°, Stützen VL/VR/HL/HR ${a.sup.join('/')}, gerettet: ${a.rescued.join(', ') || 'niemand'}`),
+    ...S.persons.map((p, i) => `Person ${p.id} (${p.floor}. OG, ${S.facades[p.fi].name}): ${G.rescued[i] ? 'gerettet ' + fmtT(G.rescued[i].at) + ', ' + G.rescued[i].kind + ', Score ' + G.rescued[i].score + '/' + sol.pBest[i] : 'nicht gerettet'}`),
+    `Referenz: ${sol.ref.map((c, i) => `${i + 1}) x=${nf(c.x)} y=${nf(c.y)} ${Math.round(deg(c.th))}°`).join(' ')}`,
+    f && (G.done || G.ended) ? `Punkte ${f.total} (Qualität ${f.q} %, Planung ${f.plan} %, Zeit ${f.zeit} %)` : ''
   ].filter(Boolean).join('\n');
   navigator.clipboard?.writeText(lines).then(() => toast('Ergebnis kopiert. Einfach im Chat einfügen.'), () => toast('Kopieren nicht erlaubt.'));
 }
@@ -527,282 +805,258 @@ addEventListener('blur', () => keys = {});
 cv.addEventListener('pointerdown', e => {
   if (G.phase !== 'explore') return;
   const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  if (e.pointerType === 'mouse') {
-    if (G.mode === 'train') { const w = toWorld(mx, my); tryMove(w[0] - G.pl.x, w[1] - G.pl.y, true); }
-    return;
-  }
+  if (e.pointerType === 'mouse') { if (G.mode === 'train') teleport(mx, my); return; }
   if (mx < r.width * 0.55 && !joy) { joy = { id: e.pointerId, x: mx, y: my, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); }
-  else if (G.mode === 'train') { const w = toWorld(mx, my); tryMove(w[0] - G.pl.x, w[1] - G.pl.y, true); }
+  else if (G.mode === 'train') teleport(mx, my);
 });
-cv.addEventListener('pointermove', e => {
-  if (!joy || e.pointerId !== joy.id) return;
-  const r = cv.getBoundingClientRect(); joy.dx = e.clientX - r.left - joy.x; joy.dy = e.clientY - r.top - joy.y;
-});
+cv.addEventListener('pointermove', e => { if (!joy || e.pointerId !== joy.id) return; const r = cv.getBoundingClientRect(); joy.dx = e.clientX - r.left - joy.x; joy.dy = e.clientY - r.top - joy.y; });
 const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; };
 cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
-
+function teleport(mx, my) { const [x, y] = toWorld(mx, my); if (!blocked(G.S, x, y)) { G.pl.x = x; G.pl.y = y; } }
 function blocked(S, x, y) {
-  const top = S.F + 0.3;
-  if (x < 0.3 || x > S.W - 0.3 || y < top || y > S.H - 0.3) return true;
-  if (S.garden) {
-    const g = S.garden;
-    if (Math.abs(y - g.y1) < 0.25 && !(x > g.gate[0] && x < g.gate[1])) return true;
-  }
-  for (const c of S.cars) if (inRect(x, y, c[0], c[1], CAR_L / 2 + 0.25, CAR_W / 2 + 0.25)) return true;
+  if (x < 0.3 || x > S.W - 0.3 || y < 0.3 || y > S.H - 0.3) return true;
+  if (zoneAt(S, x, y) === 'building') return true;
+  for (const c of S.cars) if (inOBB(c, x, y, 0.25)) return true;
   for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.55) return true;
   for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35) return true;
+  for (const f of S.fences) if (distSeg(x, y, f) < 0.25) return true;
   return false;
 }
-function tryMove(dx, dy, teleport) {
-  const S = G.S;
-  if (teleport) {
-    const nx = G.pl.x + dx, ny = G.pl.y + dy;
-    if (!blocked(S, nx, ny)) { G.pl.x = nx; G.pl.y = ny; }
-    return;
-  }
-  const d = Math.hypot(dx, dy); if (!d) return;
+function walk(dx, dy) {
+  const S = G.S, d = Math.hypot(dx, dy); if (!d) return;
   let moved = 0;
   if (!blocked(S, G.pl.x + dx, G.pl.y)) { G.pl.x += dx; moved += Math.abs(dx); }
   if (!blocked(S, G.pl.x, G.pl.y + dy)) { G.pl.y += dy; moved += Math.abs(dy); }
   if (moved) { G.walked += Math.min(d, moved); G.pl.a = Math.atan2(dy, dx); }
 }
+function facadeDist(S, x, y) {
+  let best = null;
+  for (const f of S.facades) { const d = (x - f.p0[0]) * f.n[0] + (y - f.p0[1]) * f.n[1], t = (x - f.p0[0]) * f.td[0] + (y - f.p0[1]) * f.td[1]; if (d > 0 && t > -1 && t < f.len + 1 && (!best || d < best.d)) best = { d, f, t }; }
+  return best;
+}
 
 // ---------- Fassadenansicht ----------
-function openElev() {
+function visibleFacades() {
+  const S = G.S, x = G.pl.x, y = G.pl.y;
+  return S.facades.map(f => ({ f, d: (x - f.p0[0]) * f.n[0] + (y - f.p0[1]) * f.n[1], t: (x - f.p0[0]) * f.td[0] + (y - f.p0[1]) * f.td[1] }))
+    .filter(o => o.d > 0).sort((a, b) => (Math.abs(clamp(a.t, 0, a.f.len) - a.t) + a.d) - (Math.abs(clamp(b.t, 0, b.f.len) - b.t) + b.d));
+}
+function openElev(keep) {
+  const vis = visibleFacades(); if (!vis.length) return;
+  if (!keep) G.elevIdx = 0;
+  const o = vis[G.elevIdx % vis.length], S = G.S, b = B(S, o.f.b);
+  G.elevF = o.f.i;
+  $('bElevNext').hidden = vis.length < 2;
+  const wasHidden = $('elev').hidden;
   $('elev').hidden = false;
-  $('eCap').innerHTML = G.mode === 'train'
-    ? `<b>Fassade ${G.S.type}</b>: Geschosshöhe ${nf(G.S.floorH)} m, Brüstung ${G.S.target.floor}. OG bei <b>${nf(brZ(G.S, G.S.target.floor))} m</b>. Die Figur unten bist du (1,80 m).`
-    : `<b>Fassade ${G.S.type}</b>. Die Figur unten bist du (1,80 m). Schätze die Brüstungshöhe.`;
-  drawElev();
+  const pp = S.persons.filter(p => p.fi === o.f.i);
+  $('eCap').innerHTML = `<b>${o.f.name} · ${b.type}</b>. ` + (G.mode === 'train'
+    ? `Geschosshöhe ${nf(b.floorH)} m. ${pp.map(p => `Person ${p.id}: Brüstung ${p.floor}. OG bei <b>${nf(brZ(b, p.floor))} m</b>`).join(', ') || 'Keine Person an dieser Seite.'} Die Figur bist du (1,80 m).`
+    : `${pp.length ? 'Personen: ' + pp.map(p => p.id).join(', ') + '.' : 'Keine Person an dieser Seite.'} Die Figur bist du (1,80 m). Schätze die Brüstungshöhe.`);
+  if (wasHidden) drawElev();
 }
 function drawElev() {
   const c = $('ecv'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   if ($('elev').hidden || r.width < 50 || r.height < 80) return;
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const S = G.S, W = r.width, H = r.height, topZ = roofZ(S) + 4;
-  const s = Math.min(W / (S.W + 2), (H - 40) / topZ), ox = (W - S.W * s) / 2, gy = H - 24;
-  const X = x => ox + x * s, Z = z => gy - z * s;
-  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1c2533'); sky.addColorStop(1, '#3a3b44');
-  g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#2a2c30'; g.fillRect(0, gy, W, H - gy);
-  // Gebäude
-  const [x0, x1] = S.bx, rz = roofZ(S);
-  g.fillStyle = S.type === 'Altbau' ? '#b9a58a' : '#c9c6bd'; g.fillRect(X(x0), Z(rz), (x1 - x0) * s, rz * s);
-  g.fillStyle = '#6e4a3c'; g.beginPath(); g.moveTo(X(x0 - .4), Z(rz)); g.lineTo(X(x0 + 2), Z(rz + 3.2)); g.lineTo(X(x1 - 2), Z(rz + 3.2)); g.lineTo(X(x1 + .4), Z(rz)); g.fill();
-  if (S.type === 'Altbau') { g.fillStyle = '#a8957a'; for (let n = 1; n <= S.floors; n++) g.fillRect(X(x0), Z(S.sockel + n * S.floorH) - 2, (x1 - x0) * s, 4); g.fillRect(X(x0), Z(S.sockel), (x1 - x0) * s, S.sockel * s); }
-  for (let ax = S.axis0; ax < x1 - 1; ax += S.axisSp) for (let n = 0; n < S.floors; n++) {
-    const z0 = S.sockel + n * S.floorH + 0.9, z1 = S.sockel + n * S.floorH + (S.type === 'Altbau' ? 2.9 : 2.3);
-    const isT = Math.abs(ax - S.target.x) < 0.1 && n === S.target.floor;
-    const sm = S.smoke.find(m => Math.abs(m.x - ax) < 0.1 && m.floor === n);
-    g.fillStyle = isT ? '#e8b25a' : sm ? (sm.fire ? '#ff7a1a' : '#5d5f63') : '#2f3a46';
-    g.fillRect(X(ax - 0.6), Z(z1), 1.2 * s, (z1 - z0) * s);
-    if (n === 0 && Math.abs(ax - (S.axis0 + S.axisSp * 6)) < 0.1) { g.fillStyle = '#4a3326'; g.fillRect(X(ax - 0.6), Z(S.sockel + 2.2), 1.2 * s, (S.sockel + 2.2) * s); }
-    if (isT) { // Person
-      g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(X(ax), Z(z0 + 0.95), 0.2 * s, 0, 7); g.fill(); g.fillRect(X(ax - 0.22), Z(z0 + 0.75), 0.44 * s, 0.75 * s);
-      g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(2, s * 0.08); g.beginPath(); g.moveTo(X(ax + 0.2), Z(z0 + 0.6)); g.lineTo(X(ax + 0.55), Z(z0 + 1.2 + Math.sin(performance.now() / 200) * 0.15)); g.stroke();
+  const S = G.S, fa = S.facades[G.elevF], b = B(S, fa.b), Wd = r.width, Hd = r.height, rz = roofZ(b), now = performance.now();
+  const gable = (fa.e === 'E' || fa.e === 'W') === ((b.x1 - b.x0) >= (b.y1 - b.y0));
+  const ridge = gable ? Math.min(fa.len * 0.45, 6) : 3.2, span = fa.len + 8;
+  const s = Math.min(Wd / span, (Hd - 50) / (rz + ridge + 2)), ox = (Wd - fa.len * s) / 2, gy = Hd - 24;
+  const X = t => ox + t * s, Z = z => gy - z * s;
+  const sky = g.createLinearGradient(0, 0, 0, Hd); sky.addColorStop(0, '#1c2533'); sky.addColorStop(1, '#3a3b44');
+  g.fillStyle = sky; g.fillRect(0, 0, Wd, Hd); g.fillStyle = '#2a2c30'; g.fillRect(0, gy, Wd, Hd - gy);
+  g.fillStyle = b.type === 'Altbau' ? '#b9a58a' : '#c9c6bd'; g.fillRect(X(0), Z(rz), fa.len * s, rz * s);
+  g.fillStyle = '#6e4a3c'; g.beginPath();
+  if (gable) { g.moveTo(X(-0.3), Z(rz)); g.lineTo(X(fa.len / 2), Z(rz + ridge)); g.lineTo(X(fa.len + 0.3), Z(rz)); }
+  else { g.moveTo(X(-0.4), Z(rz)); g.lineTo(X(2), Z(rz + ridge)); g.lineTo(X(fa.len - 2), Z(rz + ridge)); g.lineTo(X(fa.len + 0.4), Z(rz)); }
+  g.fill();
+  if (b.type === 'Altbau') { g.fillStyle = '#a8957a'; for (let n = 1; n <= b.floors; n++) g.fillRect(X(0), Z(b.sockel + n * b.floorH) - 2, fa.len * s, 4); g.fillRect(X(0), Z(b.sockel), fa.len * s, b.sockel * s); }
+  for (const t of fa.axes) for (let n = 0; n < b.floors; n++) {
+    const z0 = b.sockel + n * b.floorH + 0.9, z1 = winTop(b, n);
+    const per = S.persons.find(p => p.fi === fa.i && Math.abs(p.t - t) < 0.1 && p.floor === n);
+    const sm = S.smoke.find(m => m.fi === fa.i && Math.abs(m.t - t) < 0.1 && m.floor === n);
+    g.fillStyle = per ? '#e8b25a' : sm ? (sm.fire ? '#ff7a1a' : '#5d5f63') : '#2f3a46';
+    g.fillRect(X(t - 0.6), Z(z1), 1.2 * s, (z1 - z0) * s);
+    if (per) {
+      const ok = G.rescued[S.persons.indexOf(per)];
+      if (!ok) { g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(X(t), Z(z0 + 0.95), 0.2 * s, 0, 7); g.fill(); g.fillRect(X(t - 0.22), Z(z0 + 0.75), 0.44 * s, 0.75 * s); g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(2, s * 0.08); g.beginPath(); g.moveTo(X(t + 0.2), Z(z0 + 0.6)); g.lineTo(X(t + 0.55), Z(z0 + 1.2 + Math.sin(now / 200) * 0.15)); g.stroke(); }
+      g.fillStyle = '#f2a531'; g.font = `700 ${Math.max(12, s * 0.6)}px "Barlow Condensed", sans-serif`; g.fillText(per.id, X(t + 0.8), Z(z1) + 12);
     }
-    if (sm) {
-      for (let k = 0; k < 6; k++) { const zz = z1 + k * 0.9, rr = (0.7 + k * 0.35) * s; g.fillStyle = sm.fire && k < 1 ? 'rgba(255,120,30,.75)' : `rgba(90,90,95,${0.55 - k * 0.07})`; g.beginPath(); g.arc(X(ax + Math.sin(k + performance.now() / 900) * 0.4), Z(zz), rr, 0, 7); g.fill(); }
-    }
+    if (sm) for (let k = 0; k < 6; k++) { const zz = z1 + k * 0.9, rr = (0.7 + k * 0.35) * s; g.fillStyle = sm.fire && k < 1 ? 'rgba(255,120,30,.75)' : `rgba(90,90,95,${0.55 - k * 0.07})`; g.beginPath(); g.arc(X(t + Math.sin(k + now / 900) * 0.4), Z(zz), rr, 0, 7); g.fill(); }
   }
-  // Bäume, Laternen
-  for (const t of S.trees) { g.fillStyle = '#5a3e28'; g.fillRect(X(t.x) - 0.2 * s, Z(t.hc), 0.4 * s, t.hc * s); g.fillStyle = 'rgba(70,140,80,.85)'; g.beginPath(); g.ellipse(X(t.x), Z(t.hc), t.r * s, t.rv * s, 0, 0, 7); g.fill(); }
-  for (const l of S.lamps) { g.strokeStyle = '#8d949c'; g.lineWidth = Math.max(2, 0.15 * s); g.beginPath(); g.moveTo(X(l[0]), Z(0)); g.lineTo(X(l[0]), Z(6)); g.lineTo(X(l[0] + 0.8), Z(6)); g.stroke(); }
-  // Spieler
-  const px = G.pl.x;
+  const proj = (x, y) => [(x - fa.p0[0]) * fa.td[0] + (y - fa.p0[1]) * fa.td[1], (x - fa.p0[0]) * fa.n[0] + (y - fa.p0[1]) * fa.n[1]];
+  for (const t of S.trees) { const [tt, dd] = proj(t.x, t.y); if (dd > 0 && dd < 16) { g.fillStyle = '#5a3e28'; g.fillRect(X(tt) - 0.2 * s, Z(t.hc), 0.4 * s, t.hc * s); g.fillStyle = 'rgba(70,140,80,.8)'; g.beginPath(); g.ellipse(X(tt), Z(t.hc), t.r * s, t.rv * s, 0, 0, 7); g.fill(); } }
+  for (const l of S.lamps) { const [tt, dd] = proj(l[0], l[1]); if (dd > 0 && dd < 16) { g.strokeStyle = '#8d949c'; g.lineWidth = Math.max(2, 0.15 * s); g.beginPath(); g.moveTo(X(tt), Z(0)); g.lineTo(X(tt), Z(6)); g.lineTo(X(tt + 0.8), Z(6)); g.stroke(); } }
+  const [pt] = proj(G.pl.x, G.pl.y), px = clamp(pt, -3.5, fa.len + 3.5);
   g.fillStyle = '#e4e37a'; g.fillRect(X(px - 0.25), Z(1.45), 0.5 * s, 0.85 * s);
   g.fillStyle = '#20262c'; g.fillRect(X(px - 0.22), Z(0.6), 0.44 * s, 0.6 * s);
   g.fillStyle = '#f2f0e8'; g.beginPath(); g.arc(X(px), Z(1.62), 0.18 * s, 0, 7); g.fill();
-  // Maßstab
   if (G.mode === 'train') {
     g.strokeStyle = '#8fc8ff'; g.fillStyle = '#8fc8ff'; g.lineWidth = 2; g.font = '600 12px Barlow, sans-serif';
-    const rx = X(x0) - 18; g.beginPath(); g.moveTo(rx, Z(0)); g.lineTo(rx, Z(rz)); g.stroke();
-    for (let z = 0; z <= rz; z += 1) { const big = z % 5 === 0; g.beginPath(); g.moveTo(rx - (big ? 8 : 4), Z(z)); g.lineTo(rx, Z(z)); g.stroke(); if (big) g.fillText(z + ' m', rx - 40, Z(z) + 4); }
-    const bz = brZ(S, S.target.floor);
-    g.setLineDash([6, 5]); g.beginPath(); g.moveTo(rx, Z(bz)); g.lineTo(X(S.target.x), Z(bz)); g.stroke(); g.setLineDash([]);
-    g.fillText('Brüstung ' + nf(bz) + ' m', rx + 6, Z(bz) - 6);
+    const rx = X(0) - 18; g.beginPath(); g.moveTo(rx, Z(0)); g.lineTo(rx, Z(rz)); g.stroke();
+    for (let z = 0; z <= rz; z++) { const big = z % 5 === 0; g.beginPath(); g.moveTo(rx - (big ? 8 : 4), Z(z)); g.lineTo(rx, Z(z)); g.stroke(); if (big) g.fillText(z + ' m', rx - 40, Z(z) + 4); }
+    for (const p of S.persons.filter(p => p.fi === fa.i)) { const bz = brZ(b, p.floor); g.setLineDash([6, 5]); g.beginPath(); g.moveTo(rx, Z(bz)); g.lineTo(X(p.t), Z(bz)); g.stroke(); g.setLineDash([]); g.fillText(`${p.id}: ${nf(bz)} m`, rx + 6, Z(bz) - 6); }
   }
-  if (!$('elev').hidden) requestAnimationFrame(drawElev);
+  requestAnimationFrame(drawElev);
 }
 
 // =====================================================================
 //  RENDERING DRAUFSICHT
 // =====================================================================
-function resize() {
-  const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
-  cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
+function resize() { const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
 addEventListener('resize', resize);
 function fitView() {
-  const r = cv.getBoundingClientRect(), S = G.S || SCEN[G.scen];
+  const r = cv.getBoundingClientRect(), S = G.S || MENU[0];
   const open = ['place', 'result'].includes(G.phase);
-  const sheet = open && r.width > 760 ? Math.min(420, r.width * 0.42) : 0;
-  const topPad = r.width < 600 ? 126 : 64, botPad = open && r.width <= 760 ? r.height * 0.52 + 16 : (r.width <= 760 ? 120 : 10);
-  const aw = r.width - sheet - 20, ah = r.height - topPad - botPad;
-  view.s = Math.min(aw / S.W, ah / S.H);
+  const sheet = open && r.width > 760 ? Math.min(430, r.width * 0.42) : 0;
+  const hb = $('hud').getBoundingClientRect(), topPad = Math.max(64, hb.bottom - r.top + 8), botPad = open && r.width <= 760 ? r.height * 0.54 + 16 : (r.width <= 760 ? 120 : 10);
+  const aw = r.width - sheet - 20, ah = Math.max(60, r.height - topPad - botPad);
+  view.s = Math.max(1, Math.min(aw / S.W, ah / S.H));
   view.ox = 10 + (aw - S.W * view.s) / 2; view.oy = topPad + (ah - S.H * view.s) / 2;
 }
 const sx = x => view.ox + x * view.s, sy = y => view.oy + y * view.s;
 const toWorld = (mx, my) => [(mx - view.ox) / view.s, (my - view.oy) / view.s];
-
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 
 function drawWorld(now) {
-  const S = G.S || SCEN[G.scen], s = view.s, r = cv.getBoundingClientRect();
+  const S = G.S, s = view.s, r = cv.getBoundingClientRect();
   ctx.fillStyle = '#0e1013'; ctx.fillRect(0, 0, r.width, r.height);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(sx(0), sy(0), S.W * s, S.H * s); ctx.clip();
-  // Grundflächen
-  ctx.fillStyle = '#4c6b43'; ctx.fillRect(sx(0), sy(0), S.W * s, S.H * s);
-  ctx.fillStyle = '#3a3e44'; ctx.fillRect(sx(0), sy(S.road[0]), S.W * s, (S.road[1] - S.road[0]) * s);
-  for (const [y0, y1] of S.sidewalks) {
-    ctx.fillStyle = '#9b9890'; ctx.fillRect(sx(0), sy(y0), S.W * s, (y1 - y0) * s);
-    ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1;
-    for (let x = 0; x < S.W; x += 0.6) { ctx.beginPath(); ctx.moveTo(sx(x), sy(y0)); ctx.lineTo(sx(x), sy(y1)); ctx.stroke(); }
+  if (!S) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(sx(0), sy(0), S.W * s, S.H * s); ctx.clip();
+  for (const z of S.zones) {
+    if (z.t === 'building') continue;
+    ctx.fillStyle = ZT[z.t].col; ctx.fillRect(sx(z.x0), sy(z.y0), (z.x1 - z.x0) * s + 0.5, (z.y1 - z.y0) * s + 0.5);
+    if (z.t === 'sidewalk' || z.t === 'path') { ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = Math.ceil(z.x0 / 0.6) * 0.6; x < z.x1; x += 0.6) { ctx.moveTo(sx(x), sy(z.y0)); ctx.lineTo(sx(x), sy(z.y1)); } for (let y = Math.ceil(z.y0 / 0.6) * 0.6; y < z.y1; y += 0.6) { ctx.moveTo(sx(z.x0), sy(y)); ctx.lineTo(sx(z.x1), sy(y)); } ctx.stroke(); }
   }
-  for (const cy of S.curbs) { ctx.strokeStyle = '#d6d3cb'; ctx.lineWidth = Math.max(2, s * 0.18); ctx.beginPath(); ctx.moveTo(sx(0), sy(cy)); ctx.lineTo(sx(S.W), sy(cy)); ctx.stroke(); }
-  // Mittellinie
-  ctx.strokeStyle = 'rgba(240,240,230,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.12); ctx.setLineDash([3 * s, 3 * s]);
-  const mid = (S.road[0] + S.road[1]) / 2 + (S.id === 'altbau' ? 1.1 : 0);
-  ctx.beginPath(); ctx.moveTo(sx(0), sy(mid)); ctx.lineTo(sx(S.W), sy(mid)); ctx.stroke(); ctx.setLineDash([]);
-  // Vorgarten
-  if (S.garden) {
-    const g = S.garden; ctx.fillStyle = '#4f7a43'; ctx.fillRect(sx(0), sy(g.y0), S.W * s, (g.y1 - g.y0) * s);
-    ctx.fillStyle = '#8a8378'; ctx.fillRect(sx(g.gate[0]), sy(g.y0), (g.gate[1] - g.gate[0]) * s, (g.y1 - g.y0) * s);
-    ctx.strokeStyle = '#6b4f33'; ctx.lineWidth = Math.max(2, s * 0.12);
-    ctx.beginPath(); ctx.moveTo(sx(0), sy(g.y1)); ctx.lineTo(sx(g.gate[0]), sy(g.y1)); ctx.moveTo(sx(g.gate[1]), sy(g.y1)); ctx.lineTo(sx(S.W), sy(g.y1)); ctx.stroke();
+  for (const c of S.curbs) { ctx.strokeStyle = '#d6d3cb'; ctx.lineWidth = Math.max(2, s * 0.18); ctx.beginPath(); ctx.moveTo(sx(c[0]), sy(c[1])); ctx.lineTo(sx(c[2]), sy(c[3])); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(240,240,230,.5)'; ctx.lineWidth = Math.max(1.5, s * 0.12); ctx.setLineDash([3 * s, 3 * s]);
+  for (const rd of S.roads) { ctx.beginPath(); if (rd.axis === 'x') { ctx.moveTo(sx(rd.x0), sy(rd.c)); ctx.lineTo(sx(rd.x1), sy(rd.c)); } else { ctx.moveTo(sx(rd.c), sy(rd.y0)); ctx.lineTo(sx(rd.c), sy(rd.y1 - 0.5)); } ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#6b4f33'; ctx.lineWidth = Math.max(2, s * 0.12); for (const f of S.fences) { ctx.beginPath(); ctx.moveTo(sx(f[0]), sy(f[1])); ctx.lineTo(sx(f[2]), sy(f[3])); ctx.stroke(); }
+  for (const b of S.buildings) {
+    const wide = b.x1 - b.x0 >= b.y1 - b.y0;
+    ctx.fillStyle = '#7a4b3a'; ctx.fillRect(sx(b.x0), sy(b.y0), (b.x1 - b.x0) * s, (b.y1 - b.y0) * s);
+    ctx.fillStyle = '#8c5644'; if (wide) ctx.fillRect(sx(b.x0), sy((b.y0 + b.y1) / 2), (b.x1 - b.x0) * s, (b.y1 - b.y0) / 2 * s); else ctx.fillRect(sx((b.x0 + b.x1) / 2), sy(b.y0), (b.x1 - b.x0) / 2 * s, (b.y1 - b.y0) * s);
+    ctx.strokeStyle = '#5a362a'; ctx.lineWidth = 2; ctx.beginPath(); if (wide) { ctx.moveTo(sx(b.x0), sy((b.y0 + b.y1) / 2)); ctx.lineTo(sx(b.x1), sy((b.y0 + b.y1) / 2)); } else { ctx.moveTo(sx((b.x0 + b.x1) / 2), sy(b.y0)); ctx.lineTo(sx((b.x0 + b.x1) / 2), sy(b.y1)); } ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(11, s * 0.65)}px Barlow, sans-serif`;
+    if (b.x1 - b.x0 > 12) ctx.fillText(`${b.type} · ${b.floors} Geschosse`, sx(b.x0 + 0.6), sy(b.y0 + 1.4));
   }
-  // Gebäude (Dachaufsicht)
-  const [x0, x1] = S.bx;
-  ctx.fillStyle = '#2b2f35'; ctx.fillRect(sx(0), sy(0), S.W * s, S.F * s);
-  ctx.fillStyle = '#7a4b3a'; ctx.fillRect(sx(x0), sy(0), (x1 - x0) * s, S.F * s);
-  ctx.fillStyle = '#8c5644'; ctx.fillRect(sx(x0), sy(S.F / 2), (x1 - x0) * s, S.F / 2 * s);
-  ctx.strokeStyle = '#5a362a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx(x0), sy(S.F / 2)); ctx.lineTo(sx(x1), sy(S.F / 2)); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(11, s * 0.7)}px Barlow, sans-serif`;
-  ctx.fillText(`${S.type} · ${S.floors} Geschosse + Dach`, sx(x0 + 0.6), sy(1.4));
-  // Fenster an der Fassade
-  for (let ax = S.axis0; ax < x1 - 1; ax += S.axisSp) {
-    const isT = Math.abs(ax - S.target.x) < 0.1;
-    ctx.fillStyle = isT ? '#e8b25a' : '#cfd6dd'; ctx.fillRect(sx(ax - 0.6), sy(S.F) - Math.max(3, s * 0.2), 1.2 * s, Math.max(3, s * 0.2));
+  for (const f of S.facades) for (const t of f.axes) {
+    const x = f.p0[0] + f.td[0] * t, y = f.p0[1] + f.td[1] * t, k = Math.max(3, s * 0.2);
+    const isP = S.persons.some(p => p.fi === f.i && Math.abs(p.t - t) < 0.1);
+    ctx.fillStyle = isP ? '#e8b25a' : '#cfd6dd';
+    if (f.n[1]) ctx.fillRect(sx(x - 0.6), sy(y) - (f.n[1] > 0 ? k : 0), 1.2 * s, k); else ctx.fillRect(sx(x) - (f.n[0] > 0 ? k : 0), sy(y - 0.6), k, 1.2 * s);
   }
-  // Rauch / Feuer (driftet Richtung Straße)
-  for (const sm of S.smoke) {
-    for (let k = 0; k < 7; k++) {
-      const ph = (now / 2400 + k / 7) % 1;
-      const yy = S.F + ph * 6, rr = (0.6 + ph * 2.2) * s;
-      ctx.fillStyle = sm.fire ? `rgba(${255 - ph * 140},${110 - ph * 40},40,${0.55 * (1 - ph)})` : `rgba(110,110,115,${0.6 * (1 - ph)})`;
-      ctx.beginPath(); ctx.arc(sx(sm.x + Math.sin(k * 2.1 + now / 1000) * 0.5), sy(yy), rr, 0, 7); ctx.fill();
-    }
-  }
-  // Person (Pulsring)
-  const pr = (now / 900) % 1;
-  ctx.strokeStyle = `rgba(242,165,49,${1 - pr})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(S.target.x), sy(S.F), (0.5 + pr * 2) * s, 0, 7); ctx.stroke();
-  ctx.fillStyle = '#f2a531'; ctx.beginPath(); ctx.arc(sx(S.target.x), sy(S.F - 0.45), Math.max(4, 0.35 * s), 0, 7); ctx.fill();
-  ctx.fillStyle = '#1a1a1a'; ctx.font = `700 ${Math.max(10, s * 0.6)}px Barlow, sans-serif`;
-  const lab = `Person ${S.target.floor}. OG`; ctx.fillStyle = 'rgba(0,0,0,.6)'; const tw = ctx.measureText(lab).width;
-  ctx.fillRect(sx(S.target.x) - tw / 2 - 5, sy(S.F - 2.2) - 12, tw + 10, 18); ctx.fillStyle = '#f2a531'; ctx.fillText(lab, sx(S.target.x) - tw / 2, sy(S.F - 2.2) + 2);
-  // Schachtdeckel
-  for (const m of S.manholes) { ctx.fillStyle = '#25282c'; ctx.beginPath(); ctx.arc(sx(m[0]), sy(m[1]), 0.4 * s, 0, 7); ctx.fill(); ctx.strokeStyle = '#555b62'; ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(sx(m[0] - 0.3), sy(m[1] + k * 0.15)); ctx.lineTo(sx(m[0] + 0.3), sy(m[1] + k * 0.15)); ctx.stroke(); } }
-  // Autos
-  S.cars.forEach(c => {
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; rrect(sx(c[0] - CAR_L / 2) + 2, sy(c[1] - CAR_W / 2) + 3, CAR_L * s, CAR_W * s, s * 0.4); ctx.fill();
-    ctx.fillStyle = CAR_COL[c[2]]; rrect(sx(c[0] - CAR_L / 2), sy(c[1] - CAR_W / 2), CAR_L * s, CAR_W * s, s * 0.4); ctx.fill();
-    ctx.fillStyle = 'rgba(20,30,40,.75)'; rrect(sx(c[0] - 0.9), sy(c[1] - CAR_W / 2 + 0.2), 2.0 * s, (CAR_W - 0.4) * s, s * 0.2); ctx.fill();
+  for (const sm of S.smoke) { const f = S.facades[sm.fi]; for (let k = 0; k < 7; k++) { const ph = (now / 2400 + k / 7) % 1, d = ph * 6, rr = (0.6 + ph * 2.2) * s, wob = Math.sin(k * 2.1 + now / 1000) * 0.5; ctx.fillStyle = sm.fire ? `rgba(${255 - ph * 140},${110 - ph * 40},40,${0.55 * (1 - ph)})` : `rgba(110,110,115,${0.6 * (1 - ph)})`; ctx.beginPath(); ctx.arc(sx(sm.W[0] + f.n[0] * d + f.td[0] * wob), sy(sm.W[1] + f.n[1] * d + f.td[1] * wob), rr, 0, 7); ctx.fill(); } }
+  S.persons.forEach((p, i) => {
+    const f = S.facades[p.fi], ok = G.rescued[i], [x, y] = p.W, pr = (now / 900 + i * 0.3) % 1;
+    if (!ok) { ctx.strokeStyle = `rgba(242,165,49,${1 - pr})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(x), sy(y), (0.5 + pr * 2) * s, 0, 7); ctx.stroke(); }
+    const lx = x - f.n[0] * 1.6, ly = y - f.n[1] * 1.6;
+    ctx.fillStyle = ok ? '#46b97f' : '#f2a531'; ctx.beginPath(); ctx.arc(sx(lx), sy(ly), Math.max(9, 0.7 * s), 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = `700 ${Math.max(12, s * 0.8)}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ok ? '✓' : p.id, sx(lx), sy(ly) + 1);
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `600 ${Math.max(10, s * 0.55)}px Barlow, sans-serif`; ctx.fillText(p.floor + '. OG', sx(lx - f.n[0] * 1.6), sy(ly - f.n[1] * 1.6));
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   });
-  // Laternen
-  for (const l of S.lamps) {
-    const gl = ctx.createRadialGradient(sx(l[0]), sy(l[1]), 0, sx(l[0]), sy(l[1]), 2.5 * s); gl.addColorStop(0, 'rgba(255,230,160,.25)'); gl.addColorStop(1, 'rgba(255,230,160,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), 2.5 * s, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c9ced4'; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), Math.max(3, 0.25 * s), 0, 7); ctx.fill();
+  for (const m of S.manholes) { ctx.fillStyle = '#25282c'; ctx.beginPath(); ctx.arc(sx(m[0]), sy(m[1]), 0.4 * s, 0, 7); ctx.fill(); ctx.strokeStyle = '#555b62'; ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(sx(m[0] - 0.3), sy(m[1] + k * 0.15)); ctx.lineTo(sx(m[0] + 0.3), sy(m[1] + k * 0.15)); ctx.stroke(); } }
+  for (const c of S.cars) {
+    ctx.save(); ctx.translate(sx(c.cx), sy(c.cy)); ctx.rotate(c.ang);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; rrect(-c.hl * s + 2, -c.hw * s + 3, 2 * c.hl * s, 2 * c.hw * s, s * 0.4); ctx.fill();
+    ctx.fillStyle = c.col; rrect(-c.hl * s, -c.hw * s, 2 * c.hl * s, 2 * c.hw * s, s * 0.4); ctx.fill();
+    ctx.fillStyle = 'rgba(20,30,40,.75)'; rrect(-0.9 * s, (-c.hw + 0.2) * s, 2.0 * s, (2 * c.hw - 0.4) * s, s * 0.2); ctx.fill();
+    ctx.restore();
   }
-  // Heatmap
+  for (const l of S.lamps) { const gl = ctx.createRadialGradient(sx(l[0]), sy(l[1]), 0, sx(l[0]), sy(l[1]), 2.5 * s); gl.addColorStop(0, 'rgba(255,230,160,.25)'); gl.addColorStop(1, 'rgba(255,230,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), 2.5 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#c9ced4'; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), Math.max(3, 0.25 * s), 0, 7); ctx.fill(); }
   if (G.showHeat && G.phase === 'result') {
-    const sol = solve(S), b = sol.best[2];
-    for (const [x, y, sc] of sol.cells) if (sc > 0) { ctx.fillStyle = `rgba(70,230,140,${0.12 + 0.6 * (sc / b) ** 3})`; ctx.fillRect(sx(x - 0.25), sy(y - 0.25), 0.5 * s + 0.5, 0.5 * s + 0.5); }
+    const sol = solve(S), np = S.persons.length, bs = sol.best ? sol.best.sum : 1;
+    for (const c of sol.cells) { const full = c.cov === np; ctx.fillStyle = full ? `rgba(70,230,140,${0.15 + 0.6 * (c.sum / bs) ** 3})` : `rgba(242,200,60,${0.08 + 0.3 * c.cov / np})`; ctx.fillRect(sx(c.x - 0.5), sy(c.y - 0.5), s + 0.5, s + 0.5); }
   }
-  // Fahrzeug: Vorschau / gesetzt
-  if (G.phase === 'place' && G.mark && G.preview) drawTruck(G.mark.x, G.mark.y, G.dir, G.preview, true);
+  if (G.phase === 'place' && G.mark && G.preview) {
+    if (G.mode === 'train' && G.preview.ok) drawWorkArea(G.preview);
+    drawTruck(G.preview, G.mark.x, G.mark.y, G.th, true);
+    if (G.previewE) G.previewE.res.forEach(rr => { if (rr.tipX == null) return; ctx.strokeStyle = rr.ok ? 'rgba(70,230,140,.85)' : 'rgba(255,90,79,.75)'; ctx.lineWidth = 2; ctx.setLineDash(rr.ok ? [] : [5, 5]); ctx.beginPath(); ctx.moveTo(sx(G.mark.x), sy(G.mark.y)); ctx.lineTo(sx(rr.tipX), sy(rr.tipY)); ctx.stroke(); ctx.setLineDash([]); });
+  }
   if (G.phase === 'result' && G.last) {
-    drawTruck(G.last.P.px, G.last.P.py, G.last.P.dir, G.last.P, false);
-    if (G.last.R && G.last.R.h > 0.3) drawLadderTop(G.last);
+    const E = G.last.E; if (E.P.ok) drawTruck(E.P, E.P.px, E.P.py, E.P.th, false);
+    const rr = E.res[G.sel]; if (rr && rr.tipX != null) drawLadderTop(E.P, rr);
   }
-  // Bäume (über Fahrzeug, weil Krone darüber hängt)
+  if (G.phase === 'explore' || G.phase === 'brief') {
+    if (G.truckAt) { ctx.globalAlpha = 0.9; drawTruckBody(G.truckAt.x, G.truckAt.y, G.truckAt.th); ctx.globalAlpha = 1; }
+    else { drawTruckBody(S.entry.x, S.entry.y, S.entry.h); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `600 ${Math.max(10, s * 0.55)}px Barlow, sans-serif`; ctx.fillText('Drehleiter wartet', sx(0.3), sy(S.entry.y + 2.2)); }
+  }
   for (const t of S.trees) {
     ctx.fillStyle = '#5b4632'; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), 0.8 * s, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(52,120,62,.62)'; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), t.r * s, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(52,120,62,.6)'; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), t.r * s, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(25,70,35,.8)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(90,160,95,.5)'; ctx.beginPath(); ctx.arc(sx(t.x - 0.8), sy(t.y - 0.8), t.r * 0.45 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(90,160,95,.45)'; ctx.beginPath(); ctx.arc(sx(t.x - 0.8), sy(t.y - 0.8), t.r * 0.45 * s, 0, 7); ctx.fill();
   }
-  // Versuche und Optimum
   if (G.phase === 'result') {
-    G.attempts.forEach(a => { ctx.strokeStyle = a.ok ? '#46b97f' : '#ff5a4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(a.x), sy(a.y), 0.5 * s, 0, 7); ctx.stroke(); });
-    if (G.showHeat) { const [bx, by] = solve(S).best; star(sx(bx), sy(by), Math.max(8, 0.7 * s)); }
+    G.attempts.forEach(a => { ctx.strokeStyle = a.rescued.length ? '#46b97f' : '#ff5a4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(a.x), sy(a.y), 0.6 * s, 0, 7); ctx.stroke(); });
+    if (G.showHeat) solve(S).ref.forEach((c, i) => star(sx(c.x), sy(c.y), Math.max(9, 0.75 * s), i + 1));
   }
-  // Markierung
   if (G.mark && G.phase === 'place') chalk(G.mark.x, G.mark.y);
-  // Wartendes Fahrzeug am Rand
-  if (G.phase === 'explore' || G.phase === 'brief') {
-    const wy = (S.road[0] + S.road[1]) / 2 + 1.5;
-    ctx.globalAlpha = 0.85; drawTruckBody(-5.5, wy, 1); ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `600 ${Math.max(10, s * 0.55)}px Barlow, sans-serif`; ctx.fillText('Drehleiter wartet', sx(0.3), sy(wy + 2.2));
-  }
-  // Spieler
   if (['explore', 'place'].includes(G.phase)) drawPlayer();
   ctx.restore();
-  // Joystick
   if (joy) {
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.x, joy.y, 50, 0, 7); ctx.stroke();
     const m = Math.min(1, Math.hypot(joy.dx, joy.dy) / 50), a = Math.atan2(joy.dy, joy.dx);
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(joy.x + Math.cos(a) * m * 50, joy.y + Math.sin(a) * m * 50, 22, 0, 7); ctx.fill();
   }
 }
-function star(x, y, r) { ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
-function chalk(x, y) {
-  const s = view.s; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, s * 0.12);
-  ctx.beginPath(); ctx.arc(sx(x), sy(y), 0.6 * s, 0, 7); ctx.moveTo(sx(x - 0.9), sy(y)); ctx.lineTo(sx(x + 0.9), sy(y)); ctx.moveTo(sx(x), sy(y - 0.9)); ctx.lineTo(sx(x), sy(y + 0.9)); ctx.stroke();
+function star(x, y, r, n) {
+  ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (n) { ctx.fillStyle = '#111'; ctx.font = `700 ${Math.round(r * 0.8)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x, y + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; }
 }
-function drawTruckBody(px, py, dir) {
-  const s = view.s, hw = VEH.wid / 2, a0 = -VEH.rear, a1 = VEH.len - VEH.rear;
-  const xA = px + dir * a0, xB = px + dir * a1, xl = Math.min(xA, xB);
-  ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(sx(xl) + 3, sy(py - hw) + 4, VEH.len * s, VEH.wid * s, s * 0.3); ctx.fill();
-  ctx.fillStyle = '#c8231b'; rrect(sx(xl), sy(py - hw), VEH.len * s, VEH.wid * s, s * 0.3); ctx.fill();
-  const cabX = dir > 0 ? xB - 2.2 : xB; ctx.fillStyle = '#9b1a14'; rrect(sx(cabX), sy(py - hw), 2.2 * s, VEH.wid * s, s * 0.3); ctx.fill();
-  ctx.fillStyle = '#1e2a35'; ctx.fillRect(sx(dir > 0 ? xB - 0.6 : xB + 0.2), sy(py - hw + 0.2), 0.4 * s, (VEH.wid - 0.4) * s);
-  // Leiterpark in Ruhelage (Richtung Fahrerhaus)
-  ctx.fillStyle = '#d9dcdf'; ctx.fillRect(Math.min(sx(px), sx(px + dir * 8.5)), sy(py - 0.55), 8.5 * s, 0.25 * s); ctx.fillRect(Math.min(sx(px), sx(px + dir * 8.5)), sy(py + 0.3), 8.5 * s, 0.25 * s);
-  ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(sx(px), sy(py), 0.75 * s, 0, 7); ctx.fill();
-  ctx.fillStyle = '#c8231b'; ctx.beginPath(); ctx.arc(sx(px), sy(py), 0.35 * s, 0, 7); ctx.fill();
+function chalk(x, y) { const s = view.s; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, s * 0.12); ctx.beginPath(); ctx.arc(sx(x), sy(y), 0.6 * s, 0, 7); ctx.moveTo(sx(x - 0.9), sy(y)); ctx.lineTo(sx(x + 0.9), sy(y)); ctx.moveTo(sx(x), sy(y - 0.9)); ctx.lineTo(sx(x), sy(y + 0.9)); ctx.stroke(); }
+function drawWorkArea(P) {
+  const s = view.s; ctx.beginPath();
+  for (let k = 0; k <= 72; k++) { const az = k * PI / 36, R = rmax(P, az); ctx.lineTo(sx(P.px + Math.cos(az) * R), sy(P.py + Math.sin(az) * R)); }
+  ctx.fillStyle = 'rgba(90,167,238,.08)'; ctx.fill(); ctx.strokeStyle = 'rgba(90,167,238,.7)'; ctx.setLineDash([7, 5]); ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx(P.px), sy(P.py), VEH.swingR * s, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.setLineDash([]);
 }
-function drawTruck(px, py, dir, P, ghost) {
+function drawTruckBody(px, py, th) {
   const s = view.s;
-  if (P && P.sides) {
-    for (const [side, sgn] of [['haus', -1], ['strasse', 1]]) {
-      const sd = P.sides[side]; if (!sd) continue;
-      for (const a of VEH.outLong) {
-        const x = px + dir * a, y2 = py + sgn * sd.dist;
-        ctx.strokeStyle = sd.mode === 'blockiert' ? '#ff5a4f' : '#e3e3e0'; ctx.lineWidth = Math.max(3, s * 0.25);
-        ctx.beginPath(); ctx.moveTo(sx(x), sy(py + sgn * VEH.wid / 2)); ctx.lineTo(sx(x), sy(y2)); ctx.stroke();
-        ctx.fillStyle = sd.mode === 'blockiert' ? '#ff5a4f' : (sd.warns && sd.warns.length ? '#f2a531' : '#f1f1ee');
-        ctx.fillRect(sx(x - 0.35), sy(y2 - 0.35), 0.7 * s, 0.7 * s);
-      }
-    }
+  ctx.save(); ctx.translate(sx(px), sy(py)); ctx.rotate(th);
+  const a0 = -VEH.rear * s, L = VEH.len * s, hw = VEH.wid / 2 * s;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(a0 + 3, -hw + 4, L, 2 * hw, s * 0.3); ctx.fill();
+  ctx.fillStyle = '#c8231b'; rrect(a0, -hw, L, 2 * hw, s * 0.3); ctx.fill();
+  ctx.fillStyle = '#9b1a14'; rrect(a0 + L - 2.2 * s, -hw, 2.2 * s, 2 * hw, s * 0.3); ctx.fill();
+  ctx.fillStyle = '#1e2a35'; ctx.fillRect(a0 + L - 0.6 * s, -hw + 0.2 * s, 0.4 * s, 2 * hw - 0.4 * s);
+  ctx.fillStyle = '#d9dcdf'; ctx.fillRect(0, -0.55 * s, 8.5 * s, 0.25 * s); ctx.fillRect(0, 0.3 * s, 8.5 * s, 0.25 * s);
+  ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(0, 0, 0.75 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c8231b'; ctx.beginPath(); ctx.arc(0, 0, 0.35 * s, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawTruck(P, px, py, th, ghost) {
+  const s = view.s, f = frame(px, py, th);
+  for (const k of SUPS) {
+    const sd = P.sup && P.sup[k], blk = P.blocked === k;
+    if (!sd && !blk) continue;
+    const a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1, ext = sd ? sd.ext : VEH.ext[(G.req && G.req[k]) || 'eng'];
+    const b0 = f.W(a, sg * VEH.wid / 2), b1 = f.W(a, sg * ext);
+    ctx.strokeStyle = blk ? '#ff5a4f' : '#e3e3e0'; ctx.lineWidth = Math.max(3, s * 0.25); ctx.beginPath(); ctx.moveTo(sx(b0[0]), sy(b0[1])); ctx.lineTo(sx(b1[0]), sy(b1[1])); ctx.stroke();
+    ctx.fillStyle = blk ? '#ff5a4f' : (sd.warns.length ? '#f2a531' : '#f1f1ee'); ctx.fillRect(sx(b1[0]) - 0.35 * s, sy(b1[1]) - 0.35 * s, 0.7 * s, 0.7 * s);
   }
   if (ghost) {
-    const hw = VEH.wid / 2, a0 = -VEH.rear, xl = Math.min(px + dir * a0, px + dir * (VEH.len - VEH.rear));
-    ctx.setLineDash([6, 5]); ctx.strokeStyle = P && P.ok ? '#ffffff' : '#ff5a4f'; ctx.lineWidth = 2;
-    ctx.strokeRect(sx(xl), sy(py - hw), VEH.len * s, VEH.wid * s); ctx.setLineDash([]);
-    const cx = px + dir * (VEH.len - VEH.rear - 1);
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(sx(cx + dir * 0.8), sy(py)); ctx.lineTo(sx(cx), sy(py - 0.6)); ctx.lineTo(sx(cx), sy(py + 0.6)); ctx.fill();
-  } else drawTruckBody(px, py, dir);
+    ctx.save(); ctx.translate(sx(px), sy(py)); ctx.rotate(th);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = P.ok ? '#fff' : '#ff5a4f'; ctx.lineWidth = 2;
+    ctx.strokeRect(-VEH.rear * s, -VEH.wid / 2 * s, VEH.len * s, VEH.wid * s); ctx.setLineDash([]);
+    const cx = (VEH.len - VEH.rear - 1) * s; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx + 0.8 * s, 0); ctx.lineTo(cx, -0.6 * s); ctx.lineTo(cx, 0.6 * s); ctx.fill();
+    ctx.restore();
+  } else drawTruckBody(px, py, th);
 }
-function drawLadderTop(e) {
-  const s = view.s, R = e.R, P = e.P;
-  ctx.strokeStyle = e.ok ? '#e9e6df' : '#ff5a4f'; ctx.lineWidth = Math.max(4, 0.5 * s);
-  ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(R.tipX), sy(R.tipY)); ctx.stroke();
+function drawLadderTop(P, r) {
+  const s = view.s;
+  ctx.strokeStyle = r.ok ? '#e9e6df' : '#ff5a4f'; ctx.lineWidth = Math.max(4, 0.5 * s);
+  ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(r.tipX), sy(r.tipY)); ctx.stroke();
   ctx.strokeStyle = '#3a3e44'; ctx.lineWidth = Math.max(1.5, 0.15 * s); ctx.stroke();
-  ctx.save(); ctx.translate(sx(R.tipX), sy(R.tipY)); ctx.rotate(R.az);
-  ctx.fillStyle = e.ok ? '#46b97f' : '#ff5a4f'; ctx.fillRect(-0.2 * s, -VEH.korbW / 2 * s, (VEH.korbFwd + 0.2) * s, VEH.korbW * s);
+  ctx.strokeStyle = '#bfc3c7'; ctx.lineWidth = Math.max(4, 0.5 * s); ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(P.px - Math.cos(r.az) * VEH.swingR), sy(P.py - Math.sin(r.az) * VEH.swingR)); ctx.stroke();
+  ctx.save(); ctx.translate(sx(r.tipX), sy(r.tipY)); ctx.rotate(r.az);
+  ctx.fillStyle = r.ok ? '#46b97f' : '#ff5a4f'; ctx.fillRect(-0.2 * s, -VEH.korbW / 2 * s, (VEH.korbFwd + 0.2) * s, VEH.korbW * s);
   ctx.restore();
   ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(sx(P.px), sy(P.py), 0.75 * s, 0, 7); ctx.fill();
 }
@@ -817,41 +1071,38 @@ function drawPlayer() {
   ctx.restore();
 }
 
-// ---------- Seitenansicht im Ergebnis ----------
+// ---------- Seitenansicht ----------
 function drawSide() {
   const c = $('side'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const e = G.last, S = G.S, W = r.width, H = r.height;
-  g.fillStyle = '#0c0f12'; g.fillRect(0, 0, W, H);
-  if (!e.R) { g.fillStyle = '#a9b0b8'; g.font = '14px Barlow, sans-serif'; g.fillText('Keine gültige Aufstellung.', 14, 26); return; }
-  const R = e.R, Dist = R.D, topZ = Math.max(roofZ(S) + 2, R.korbZ + 3);
-  const s = Math.min((W - 30) / (Dist + 6), (H - 24) / topZ), X = d => 14 + (d + 2) * s, Z = z => H - 14 - z * s;
-  g.fillStyle = '#23292f'; g.fillRect(0, Z(0), W, 14);
-  // Gebäude in Leiterebene (Fassade bei D * cos phi, gemessen entlang Azimut bis Fassade = D)
-  g.fillStyle = '#2b3037'; g.fillRect(X(Dist), Z(roofZ(S)), W - X(Dist), roofZ(S) * s);
-  for (let n = 0; n < S.floors; n++) { g.fillStyle = n === S.target.floor ? '#e8b25a' : '#171b20'; g.fillRect(X(Dist) - 2, Z(S.sockel + n * S.floorH + 2.3), 5, 1.4 * s); }
-  // Hindernisse im Schnitt
-  const ux = Math.cos(R.az), uy = Math.sin(R.az), P = e.P;
-  for (const t of S.trees) {
-    const dx = t.x - P.px, dy = t.y - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux);
-    if (lat < t.r && along > -2) { const rr = Math.sqrt(t.r * t.r - lat * lat) ; g.fillStyle = 'rgba(70,150,85,.55)'; g.beginPath(); g.ellipse(X(along), Z(t.hc), rr * s, t.rv * s * rr / t.r, 0, 0, 7); g.fill(); }
-  }
-  for (const l of S.lamps) { const dx = l[0] - P.px, dy = l[1] - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux); if (lat < 1.2 && along > 0) { g.strokeStyle = '#8d949c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(along), Z(0)); g.lineTo(X(along), Z(6)); g.stroke(); } }
-  for (const sm of S.smoke) { const dx = sm.x - P.px, dy = S.F + 1 - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux); if (lat < 2.5) { const z0 = winTop(S, sm.floor) - 0.6; const gr = g.createLinearGradient(0, Z(z0), 0, Z(z0 + 2.2 * S.floorH)); gr.addColorStop(0, sm.fire ? 'rgba(255,110,30,.6)' : 'rgba(120,120,125,.6)'); gr.addColorStop(1, 'rgba(120,120,125,0)'); g.fillStyle = gr; g.fillRect(X(along - 1.4), Z(z0 + 2.2 * S.floorH), 2.8 * s, 2.2 * S.floorH * s); } }
-  // Fahrzeug + Leiter
-  g.fillStyle = '#c8231b'; g.fillRect(X(-2), Z(2.6), 4.5 * s, 2.1 * s);
-  const tipD = R.h, tipZ = R.korbZ + VEH.korbDrop;
-  g.strokeStyle = e.ok ? '#e9e6df' : '#ff5a4f'; g.lineWidth = Math.max(3, s * 0.35); g.lineCap = 'round';
-  g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(tipD), Z(tipZ)); g.stroke();
-  g.fillStyle = e.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(tipD - 0.2), Z(R.korbZ + 1.1), (VEH.korbFwd + 0.2) * s, 1.1 * s);
-  g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText('Schnitt entlang der Leiter', 10, 16);
+  const S = G.S, E = G.last.E, Wd = r.width, Hd = r.height, rr = E.res[G.sel];
+  g.fillStyle = '#0c0f12'; g.fillRect(0, 0, Wd, Hd);
+  if (!E.P.ok || !rr || rr.h == null) { g.fillStyle = '#a9b0b8'; g.font = '14px Barlow, sans-serif'; g.fillText(E.P.ok ? 'Für diese Person keine Leiterstellung möglich.' : 'Keine gültige Aufstellung.', 14, 26); return; }
+  const P = E.P, person = S.persons[G.sel], b = B(S, person.b), fa = S.facades[person.fi];
+  const ux = Math.cos(rr.az), uy = Math.sin(rr.az), un = -(ux * fa.n[0] + uy * fa.n[1]), Df = rr.dP / un;
+  const topZ = Math.max(roofZ(b) + 2, rr.korbZ + 3);
+  const s = Math.min((Wd - 30) / (Df + 8), (Hd - 24) / topZ), X = d => 14 + (d + 3) * s, Z = z => Hd - 14 - z * s;
+  g.fillStyle = '#23292f'; g.fillRect(0, Z(0), Wd, 14);
+  g.fillStyle = '#2b3037'; g.fillRect(X(Df), Z(roofZ(b)), Wd - X(Df), roofZ(b) * s);
+  for (let n = 0; n < b.floors; n++) { g.fillStyle = n === person.floor ? '#e8b25a' : '#171b20'; g.fillRect(X(Df) - 2, Z(winTop(b, n)), 5, (winTop(b, n) - b.sockel - n * b.floorH - 0.9) * s); }
+  const prj = (x, y) => { const dx = x - P.px, dy = y - P.py; return [dx * ux + dy * uy, Math.abs(-dx * uy + dy * ux)]; };
+  for (const t of S.trees) { const [al, lat] = prj(t.x, t.y); if (lat < t.r && al > -3) { const k = Math.sqrt(t.r * t.r - lat * lat) / t.r; g.fillStyle = 'rgba(70,150,85,.55)'; g.beginPath(); g.ellipse(X(al), Z(t.hc), t.r * k * s, t.rv * k * s, 0, 0, 7); g.fill(); } }
+  for (const l of S.lamps) { const [al, lat] = prj(l[0], l[1]); if (lat < 1.2 && al > -3) { g.strokeStyle = '#8d949c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(al), Z(0)); g.lineTo(X(al), Z(6)); g.stroke(); } }
+  for (const sm of S.smoke) { const [al, lat] = prj(sm.W[0], sm.W[1]); const bs = B(S, sm.b); if (lat < 2.5) { const z0 = winTop(bs, sm.floor) - 0.6, gr = g.createLinearGradient(0, Z(z0), 0, Z(z0 + 2.2 * bs.floorH)); gr.addColorStop(0, sm.fire ? 'rgba(255,110,30,.6)' : 'rgba(120,120,125,.6)'); gr.addColorStop(1, 'rgba(120,120,125,0)'); g.fillStyle = gr; g.fillRect(X(al - 2.2), Z(z0 + 2.2 * bs.floorH), 2.2 * s, 2.2 * bs.floorH * s); } }
+  g.fillStyle = '#c8231b'; g.fillRect(X(-2.5), Z(2.6), 5 * s, 2.1 * s);
+  const tipZ = rr.korbZ + VEH.korbDrop;
+  g.strokeStyle = '#bfc3c7'; g.lineWidth = Math.max(3, s * 0.35); g.lineCap = 'round'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(-VEH.swingR), Z(VEH.swingZ)); g.stroke();
+  g.strokeStyle = rr.ok ? '#e9e6df' : '#ff5a4f'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(rr.h), Z(tipZ)); g.stroke();
+  g.fillStyle = rr.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(rr.h - 0.2), Z(rr.korbZ + 1.1), (VEH.korbFwd + 0.2) * s, 1.1 * s);
+  g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText(`Schnitt entlang der Leiter · Person ${person.id}`, 10, 16);
 }
 
 // ---------- Hauptschleife ----------
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (G.S && ['explore', 'place'].includes(G.phase)) G.explore += dt;
   if (G.phase === 'explore' && $('elev').hidden) {
     let mx = 0, my = 0;
     if (keys['w'] || keys['arrowup']) my -= 1; if (keys['s'] || keys['arrowdown']) my += 1;
@@ -859,30 +1110,28 @@ function loop(now) {
     if (joy) { const m = Math.min(1, Math.hypot(joy.dx, joy.dy) / 50); if (m > 0.12) { const a = Math.atan2(joy.dy, joy.dx); mx = Math.cos(a) * m; my = Math.sin(a) * m; } }
     const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
     const sp = (keys['shift'] ? 0.7 : 1.5) * dt;
-    if (mx || my) tryMove(mx * sp, my * sp);
+    if (mx || my) walk(mx * sp, my * sp);
   }
   if (G.S && !['menu', 'brief'].includes(G.phase)) {
     $('hTime').textContent = fmtT(gameTime());
+    $('hPers').textContent = nRescued() + '/' + G.S.persons.length;
     const steps = Math.floor((G.walked - G.stepBase) / G.stepLen);
     $('hSteps').textContent = steps;
-    if (G.mode === 'train') { $('hDist').textContent = nf(G.pl.y - G.S.F) + ' m'; $('hStepM').textContent = nf(steps * G.stepLen) + ' m'; }
+    if (G.mode === 'train') { const fd = facadeDist(G.S, G.pl.x, G.pl.y); $('hDist').textContent = fd ? nf(fd.d) + ' m' : '–'; $('hStepM').textContent = nf(steps * G.stepLen) + ' m'; }
   }
   fitView(); drawWorld(now);
   requestAnimationFrame(loop);
 }
 
-// ---------- Hot-Reload-Zustand (Menüeinstellungen) ----------
-function save() { try { localStorage.setItem('dl-st1', JSON.stringify({ scen: G.scen, mode: G.mode, stepLen: G.stepLen })); } catch (e) {} }
+// ---------- Start, Hot-Reload ----------
 function boot(d) {
-  let st = d && d.scen != null ? d : null;
-  if (!st) try { st = JSON.parse(localStorage.getItem('dl-st1') || 'null'); } catch (e) {}
-  if (st) { G.scen = st.scen | 0; G.mode = st.mode === 'ops' ? 'ops' : 'train'; G.stepLen = +st.stepLen || 0.8; }
+  if (d && d.scen != null) { G.scen = clamp(d.scen | 0, 0, MENU.length - 1); G.mode = d.mode === 'ops' ? 'ops' : 'train'; G.stepLen = +d.stepLen || 0.8; }
   resize(); setPhase('menu'); requestAnimationFrame(loop);
+  const m = /^#seed-(\d+)$/.exec(location.hash); if (m) startScenario(MENU.length - 1, +m[1]);
 }
 window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, mode: G.mode, stepLen: G.stepLen }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-
-window.__st1 = { SCEN, VEH, place, reach, evaluate, solve, G };
+window.__st1 = { MENU, VEH, place, reach, evaluate, solve, genScenario, rmax, G };
 }
 </script>
 </body>
