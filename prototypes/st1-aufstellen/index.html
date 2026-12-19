@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Drehleiter Spieltest 1: Aufstellen</title>
-<meta name="claude:search" content="Browser-Prototyp für ein Drehleiter-Einsatzspiel: Als Drehleiterführer erkundet man Straßen, Eckhäuser und Giebelseiten in der Draufsicht, schreitet Abstände ab, schätzt Höhen an der Fassade und legt Drehkranzmitte, Ausrichtung und Abstützung fest. Danach wertet das Spiel Reichweite, Lastmoment, Drehbereich, Kollisionen und Anleiterart aus, rettet mehrere Personen nacheinander und zeigt eine Heatmap der Ideallösung. Mit Zufallseinsätzen, Touch- und Tastatursteuerung.">
+<meta name="claude:search" content="Browser-Prototyp für ein Drehleiter-Einsatzspiel: Als Drehleiterführer erkundet man Straßen, Eckhäuser und Giebelseiten in der Draufsicht, schreitet Abstände ab, schätzt Höhen an der Fassade und legt Drehkranzmitte, Ausrichtung und stufenlose X-Abstützung fest. Danach wertet das Spiel Reichweite mit Gelenkteil, Lastmoment, Drehbereich, Kollisionen und Anleiterart (frontal, Vertikalflucht, Horizontalflucht) aus, mit Go-Jacks und Trupp mit Steckleiter, rettet mehrere Personen nacheinander und zeigt eine Heatmap der Ideallösung. Mit Zufallseinsätzen, Touch- und Tastatursteuerung.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +50,7 @@ h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-heigh
 label.rng{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}
 label.rng input{accent-color:var(--red);width:150px}
 .sheet{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));width:min(410px,calc(100% - 20px));background:#15181c;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet>*{flex:none}
 .sheet h2{font-size:24px}
 .sheet h3{font-size:17px;color:var(--mut);margin-top:2px}
 .sheet canvas{width:100%;height:170px;background:#0c0f12;border-radius:10px;border:1px solid var(--line);display:block;flex:none}
@@ -65,9 +66,13 @@ label.rng input{accent-color:var(--red);width:150px}
 .btns button{flex:1 1 140px}
 .note{font-size:12px;color:var(--mut)}
 .sup{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.sup button{font-size:14px;padding:0 8px}
+.sup .sc{background:#1d2228;border:1px solid var(--line);border-radius:10px;padding:6px 7px}
+.sup .sc small{color:var(--mut);font-size:12px}.sup .sc small b{color:var(--ink);font-weight:600}
+.sup .sc.blk{border-color:var(--bad)}.sup .sc.blk button[data-c]{color:#ffb3ad}
+.sup .sr{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;margin-top:4px}
+.sup .sr button{font-size:14px;padding:0 4px}
 .sup button.man{border-color:var(--blue)}
-.sup button.blk{border-color:var(--bad);color:#ffb3ad}
+#korbSeg button{min-width:48px}
 .pers{display:flex;flex-direction:column;gap:6px}
 .pers button{display:grid;grid-template-columns:34px 1fr;gap:8px;text-align:left;height:auto;padding:8px 10px;align-items:center;background:#1d2228}
 .pers button[aria-pressed=true]{border-color:var(--blue)}
@@ -109,10 +114,12 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
   </div>
 
   <div class="hint" id="hint" hidden>
-    <b>Gehen:</b> WASD/Pfeiltasten oder links tippen und ziehen. <b>Fassade ansehen</b> zum Höhe schätzen. Auf die gewünschte Drehkranzmitte stellen und markieren.
+    <b>Gehen:</b> WASD/Pfeiltasten oder links tippen und ziehen. <b>Fassade ansehen</b> zum Höhe schätzen. Neben einem Auto: Go-Jacks. Vor einem Fenster bis 2. OG: Trupp mit Steckleiter. Auf die Drehkranzmitte stellen und markieren.
   </div>
 
   <div class="actions" id="actions" hidden>
+    <button id="bJack" hidden></button>
+    <button id="bTrupp" hidden></button>
     <button id="bElev">Fassade ansehen</button>
     <button id="bMark" class="pri">Drehkranzmitte markieren</button>
   </div>
@@ -125,7 +132,9 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
       <button id="bRotR" aria-label="15 Grad im Uhrzeigersinn">⟳ 15°</button>
       <button id="bFlip">Wenden 180°</button>
     </div>
-    <h3>Abstützung <span class="note">(antippen: auto → voll → halb → eng)</span></h3>
+    <h3>Personen im Korb <span class="note">(beim Retten, inkl. geretteter Person)</span></h3>
+    <div class="seg" id="korbSeg" role="group" aria-label="Personen im Korb"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+    <h3>Abstützung <span class="note">(Wert antippen: auto → voll → halb → Kontur; − / + in 10 cm)</span></h3>
     <div class="sup" id="supGrid"></div>
     <div id="placeInfo" style="display:flex;flex-direction:column;gap:6px"></div>
     <div class="btns">
@@ -156,7 +165,7 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
     <div class="box">
       <div class="brand">
         <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="30" width="38" height="14" rx="3" fill="#d7261e"/><rect x="36" y="25" width="14" height="19" rx="3" fill="#a51c15"/><circle cx="12" cy="45" r="5" fill="#111"/><circle cx="42" cy="45" r="5" fill="#111"/><line x1="14" y1="29" x2="44" y2="6" stroke="#e9e6df" stroke-width="3" stroke-linecap="round"/><rect x="40" y="2" width="10" height="7" rx="1.5" fill="#46b97f"/></svg>
-        <div><div class="note">Spieltest 1 · Version 2</div><h1>Drehleiter<span>.</span>Sim · Aufstellen</h1></div>
+        <div><div class="note">Spieltest 1 · Version 3</div><h1>Drehleiter<span>.</span>Sim · Aufstellen</h1></div>
       </div>
       <p class="lead">Du bist Drehleiterführer. Erkunde die Lage, schreite Abstände ab, schätze die Höhen und lege Drehkranzmitte, Ausrichtung und Abstützung fest. Bei mehreren Personen zählt die Gesamtzeit bis zur letzten Rettung.</p>
       <div class="scen" id="scenList"></div>
@@ -169,7 +178,7 @@ ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
       </div>
       <p class="note" id="modeNote" style="margin:8px 0 0"></p>
       <div class="row"><button class="pri" id="bStart" style="min-width:200px">Einsatz starten</button></div>
-      <p class="note" style="margin-top:14px">Prototyp mit vereinfachten, fiktiv-plausiblen Fahrzeugwerten (Klasse 23/12). Kein Ersatz für Ausbildung.</p>
+      <p class="note" style="margin-top:14px">Referenzfahrzeug: DLAK 23/12 mit Gelenkteil und X-Abstützung (Magirus-Vorbild). Abstützbreite 2,40–5,20 m nach Herstellerangabe, übrige Werte Schätzungen. Kein Ersatz für Ausbildung.</p>
     </div>
   </div>
 
@@ -220,35 +229,40 @@ function distSeg(px, py, s) { const [ax, ay, bx, by] = s, dx = bx - ax, dy = by 
 function obbSeg(o, s) { const c = corners(o); for (let i = 0; i < 4; i++) if (segSeg(c[i], c[(i + 1) % 4], [s[0], s[1]], [s[2], s[3]])) return true; return inOBB(o, s[0], s[1]) || inOBB(o, s[2], s[3]); }
 
 // =====================================================================
-//  FAHRZEUG (fiktiv-plausible Werte, Klasse 23/12)
+//  FAHRZEUG: DLAK 23/12 mit Gelenkteil und X-Abstützung
+//  (Magirus-Vorbild; Abstützbreite 2,40–5,20 m laut Herstellerangaben,
+//   übrige Werte plausible Schätzwerte)
 // =====================================================================
 const VEH = {
-  len: 10.0, wid: 2.5, rear: 2.3, pivotH: 3.0, Lmin: 9.0, Lmax: 30.0, aMax: 75,
-  korbDrop: 0.9, korbFwd: 1.2, korbW: 1.8,
-  outA: { V: 3.6, H: -2.0 }, ext: { voll: 2.75, halb: 2.15, eng: 1.6 }, teller: 0.25,
-  Rcap: 16.5, perPerson: 1.2, persons: 2, mass: 1.0,
+  name: 'DLAK 23/12 mit Gelenkteil, X-Abstützung',
+  len: 10.1, wid: 2.5, rear: 2.3, cab: 2.3, pivotH: 3.0,
+  Lmin: 6.0, Lmax: 26.5, arm: 4.0, bendMax: 75, aMax: 75, aMin: -10,
+  korbDrop: 0.9, korbD: 1.0, korbW: 1.9,
+  outA: { V: 3.6, H: -1.9 }, extMin: 1.25, extMax: 2.6, extHalb: 1.95, teller: 0.25,
+  cap: { 1: 18, 2: 16, 3: 14, 4: 12 }, mass: 1.0,
   swingR: 2.4, swingZ: 2.6,
-  rot: 7, up: 4, extSp: 0.9 // °/s, °/s, m/s
+  rot: 7, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
 };
 const SUPS = ['VL', 'VR', 'HL', 'HR'], SUPNAME = { VL: 'vorne links', VR: 'vorne rechts', HL: 'hinten links', HR: 'hinten rechts' };
-const LEVELS = ['voll', 'halb', 'eng'];
-const TIME = { drive: 4, setup: 75, abbau: 60, wenden: 60, plate: 15, approach: 15, take: 30, drop: 20 };
-const OFFS = [0, -1.8, 1.8];
+const extName = e => e >= VEH.extMax - 0.01 ? 'voll' : e <= VEH.extMin + 0.01 ? 'Kontur' : Math.abs(e - VEH.extHalb) < 0.01 ? 'halb' : '';
+const TIME = { drive: 4, setup: 75, abbau: 60, wenden: 60, plate: 15, approach: 15, take: 30, drop: 20, gojack: 360, trupp: 240 };
+const TRUPP = { maxBr: 7.2, score: 90 };
+const GAP = 0.3, WIN = 1.2;
 
 // =====================================================================
 //  WELT: Bau-Helfer
 // =====================================================================
 const ZT = {
-  grass: { drive: 'no', tel: 'warn', col: '#4c6b43' }, garden: { drive: 'no', tel: 'warn', col: '#4f7a43' },
-  sidewalk: { drive: 'warn', tel: 'no', col: '#9b9890', why: 'Teller auf dem Gehweg' }, road: { drive: 'ok', tel: 'ok', col: '#3a3e44' },
-  building: { drive: 'no', tel: 'no', col: '#2b2f35', why: 'Gebäude im Weg' }, path: { drive: 'warn', tel: 'no', col: '#8a8378', why: 'Teller auf dem Gehweg' }
+  grass: { drive: 'no', tel: 'warn', col: '#4c6b43', dwhy: 'der Grünfläche' }, garden: { drive: 'no', tel: 'warn', col: '#4f7a43', dwhy: 'dem Vorgarten' },
+  sidewalk: { drive: 'no', tel: 'no', col: '#9b9890', why: 'Teller auf dem Gehweg', dwhy: 'dem Gehweg' }, road: { drive: 'ok', tel: 'ok', col: '#3a3e44' },
+  building: { drive: 'no', tel: 'no', col: '#2b2f35', why: 'Gebäude im Weg', dwhy: 'im Gebäude' }, path: { drive: 'no', tel: 'no', col: '#8a8378', why: 'Teller auf dem Gehweg', dwhy: 'dem Gehweg' }
 };
 const CAR_COL = ['#3b6fb6', '#c9c9c4', '#2f2f33', '#8a3a2e', '#5b7a3c', '#d9c25a'];
 
 function makeStreet(o) {
   const { W, F, g = 0, sw1 = 3, rw = 7, sw2 = 3 } = o;
   const y1 = F + g, y2 = y1 + sw1, y3 = y2 + rw, y4 = y3 + sw2, H = y4 + 1;
-  const S = { W, H, zones: [{ x0: 0, y0: 0, x1: W, y1: H, t: 'grass' }], curbs: [], roads: [], fences: [], buildings: [], cars: [], trees: [], lamps: [], manholes: [], pSpec: [], sSpec: [], y: { F, y1, y2, y3, y4 } };
+  const S = { W, H, zones: [{ x0: 0, y0: 0, x1: W, y1: H, t: 'grass' }], curbs: [], roads: [], fences: [], buildings: [], cars: [], moved: [], trees: [], lamps: [], manholes: [], pSpec: [], sSpec: [], y: { F, y1, y2, y3, y4 } };
   if (g) S.zones.push({ x0: 0, y0: F, x1: W, y1: y1, t: 'garden' });
   S.zones.push({ x0: 0, y0: y1, x1: W, y1: y2, t: 'sidewalk' }, { x0: 0, y0: y2, x1: W, y1: y3, t: 'road' }, { x0: 0, y0: y3, x1: W, y1: y4, t: 'sidewalk' });
   S.roads.push({ x0: 0, y0: y2, x1: W, y1: y3, h: 0, axis: 'x', c: y2 + rw / 2 });
@@ -265,7 +279,9 @@ function makeStreet(o) {
   S.start = [2, y2 + rw * 0.4];
   return S;
 }
-const car = (x, y, ang = 0, c = 0) => ({ cx: x, cy: y, hl: 2.2, hw: 0.9, ang, col: CAR_COL[c % CAR_COL.length] });
+const car = (x, y, ang = 0, c = 0, tall = false) => ({ cx: x, cy: y, hl: tall ? 2.35 : 2.2, hw: tall ? 0.95 : 0.9, ang, col: CAR_COL[c % CAR_COL.length], tall });
+// Räder eines Fahrzeugs (lokal ±1,45 m längs, ±0,7 m quer)
+const wheels = c => { const [u, v] = axesOf(c); return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [c.cx + u[0] * 1.45 * i + v[0] * 0.7 * j, c.cy + u[1] * 1.45 * i + v[1] * 0.7 * j]); };
 const tree = (x, y, r = 3, hc = 7.5, rv = 2.8) => ({ x, y, r, hc, rv });
 
 function finalize(S) {
@@ -278,10 +294,21 @@ function finalize(S) {
       const td = [n[1], -n[0]];
       const p0 = { S: [b.x0, b.y1], N: [b.x1, b.y0], E: [b.x1, b.y1], W: [b.x0, b.y0] }[e];
       const len = (e === 'S' || e === 'N') ? b.x1 - b.x0 : b.y1 - b.y0;
-      const touching = S.buildings.some(o => o !== b && (e === 'E' ? Math.abs(o.x0 - b.x1) < 0.05 : e === 'W' ? Math.abs(o.x1 - b.x0) < 0.05 : false));
-      if (touching) continue;
-      const axes = []; for (let t = 1.5; t <= len - 1.0; t += b.axisSp) axes.push(t);
-      S.facades.push({ i: S.facades.length, b: b.i, e, n, td, p0, len, axes, name: e === 'S' ? 'Straßenseite' : e === 'N' ? 'Rückseite' : (e === 'E' ? 'Giebelseite Ost' : 'Giebelseite West') });
+      // Abschnitte, an die ein anderes Gebäude direkt anschließt (Risalit, Nachbarhaus)
+      const cov = [];
+      for (const o of S.buildings) {
+        if (o === b) continue;
+        if (e === 'S' && Math.abs(o.y0 - b.y1) < 0.05) cov.push([o.x0 - b.x0, o.x1 - b.x0]);
+        if (e === 'N' && Math.abs(o.y1 - b.y0) < 0.05) cov.push([b.x1 - o.x1, b.x1 - o.x0]);
+        if (e === 'E' && Math.abs(o.x0 - b.x1) < 0.05) cov.push([b.y1 - o.y1, b.y1 - o.y0]);
+        if (e === 'W' && Math.abs(o.x1 - b.x0) < 0.05) cov.push([o.y0 - b.y0, o.y1 - b.y0]);
+      }
+      const c2 = cov.map(([a, z]) => [Math.max(0, a), Math.min(len, z)]).filter(([a, z]) => z > a);
+      if (c2.some(([a, z]) => a <= 0.01 && z >= len - 0.01)) continue;
+      const axes = []; for (let t = 1.5; t <= len - 1.0 + 1e-6; t += b.axisSp) if (!c2.some(([a, z]) => t > a - 0.9 && t < z + 0.9)) axes.push(t);
+      if (!axes.length) continue;
+      const nm = e === 'S' ? 'Straßenseite' : e === 'N' ? 'Rückseite' : (e === 'E' ? 'Giebelseite Ost' : 'Giebelseite West');
+      S.facades.push({ i: S.facades.length, b: b.i, e, n, td, p0, len, axes, cov: c2, name: b.part ? `${b.part} ${e === 'S' ? 'vorn' : e === 'E' ? 'Ostseite' : 'Westseite'}` : nm });
     }
   });
   const fIdx = (b, e) => S.facades.findIndex(f => f.b === b && f.e === e);
@@ -296,14 +323,22 @@ const brZ = (b, n) => b.sockel + n * b.floorH + 0.9;
 const winTop = (b, n) => b.sockel + n * b.floorH + (b.type === 'Altbau' ? 2.9 : 2.3);
 const roofZ = b => b.sockel + b.floors * b.floorH;
 function zoneAt(S, x, y) { for (let i = S.zones.length - 1; i >= 0; i--) { const z = S.zones[i]; if (x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1) return z.t; } return 'grass'; }
+// Trupp mit Steckleiter: Brüstung bis 7,2 m und Fenster von außen zugänglich
+function truppOk(S, p) {
+  const f = S.facades[p.fi], b = B(S, p.b);
+  if (brZ(b, p.floor) > TRUPP.maxBr) return false;
+  const z = zoneAt(S, p.W[0] + f.n[0] * 1.2, p.W[1] + f.n[1] * 1.2);
+  return z !== 'building';
+}
 
 // =====================================================================
-//  SZENARIEN
+//  SZENARIEN (Designregel: jedes Szenario ist von einer Stellung lösbar,
+//  Personen bis 2. OG ggf. mit Trupp und Steckleiter)
 // =====================================================================
 const SCEN_DEFS = [
   () => { const S = makeStreet({ W: 50, F: 10, sw1: 3, rw: 7, sw2: 3 });
     Object.assign(S, { id: 'neubau', name: 'Neubau, freie Straße', diff: 'leicht', tags: ['1 Person'], text: 'Zimmerbrand in Mehrfamilienhaus. Person am Fenster im 3. OG, Treppenraum verraucht.',
-      tips: ['Wie hoch liegt die Brüstung im 3. OG? Schau dir die Fassade an.', 'Stützteller nur auf der Fahrbahn. Parkende Autos gegenüber: notfalls einzelne Stützen kürzer.', 'Zu nah ist auch falsch: Die eingefahrene Leiter hat eine Mindestlänge.'] });
+      tips: ['Wie hoch liegt die Brüstung im 3. OG? Schau dir die Fassade an.', 'Stützteller nur auf der Fahrbahn. Parkende Autos gegenüber: notfalls einzelne Stützen kürzer.', 'Frontal anleitern bringt die meisten Punkte.'] });
     S.buildings.push({ x0: 4, y0: 0, x1: 46, y1: 10, floors: 5, floorH: 2.8, sockel: 0.4, type: 'Neubau' });
     S.pSpec.push({ at: 23.5, floor: 3 });
     S.cars.push(...[8, 13.2, 31, 36.3, 43].map((x, i) => car(x, 18.9, 0, i)));
@@ -311,15 +346,15 @@ const SCEN_DEFS = [
     return finalize(S); },
   () => { const S = makeStreet({ W: 50, F: 10, sw1: 2.5, rw: 8, sw2: 2.5 });
     Object.assign(S, { id: 'altbau', name: 'Altbau mit Rauch, Parkstreifen', diff: 'mittel', tags: ['1 Person'], text: 'Wohnungsbrand im 2. OG, Rauch aus dem Fenster. Person ruft am Fenster im 3. OG daneben.',
-      tips: ['Altbau: hohe Geschosse und Hochparterre. Höhe nicht unterschätzen.', 'Nicht durch die Rauchfahne anleitern, seitliches Anleitern kann helfen.', 'Parkende Autos auf der Hausseite: Wo passen die Stützteller hin? Diagonal aufstellen ist erlaubt.'] });
+      tips: ['Altbau: hohe Geschosse und Hochparterre. Höhe nicht unterschätzen.', 'Nicht durch die Rauchfahne anleitern.', 'Die X-Abstützung kann hohe Fahrzeuge (SUV) unterfahren, normale Pkw nicht. Der Teller darf kein Rad treffen.'] });
     S.buildings.push({ x0: 3, y0: 0, x1: 47, y1: 10, floors: 4, floorH: 3.5, sockel: 1.0, type: 'Altbau' });
     S.pSpec.push({ at: 19.5, floor: 3 }); S.sSpec.push({ at: 22.5, floor: 2 });
-    S.cars.push(...[3.5, 8.8, 14, 26.5, 31.8, 37, 42.5].map((x, i) => car(x, 13.6, 0, i)), car(19, 19.4, 0, 3), car(30, 19.4, 0, 1));
+    S.cars.push(...[3.5, 8.8, 14, 26.5, 31.8, 37, 42.5].map((x, i) => car(x, 13.6, 0, i, x === 14)), car(19, 19.4, 0, 3, true), car(30, 19.4, 0, 1));
     S.lamps.push([11.5, 11], [29, 11]); S.manholes.push([20.5, 17.2], [36, 16]);
     return finalize(S); },
   () => { const S = makeStreet({ W: 50, F: 6, g: 6, gate: [27.5, 29.5], sw1: 3, rw: 7, sw2: 3 });
     Object.assign(S, { id: 'allee', name: 'Allee mit Vorgarten, 4. OG', diff: 'schwer', tags: ['1 Person'], text: 'Kellerbrand, Treppenraum unpassierbar. Person am Fenster im 4. OG. Vorgärten und Straßenbäume.',
-      tips: ['Die Baumkronen hängen über Gehweg und Straße. Wo ist die Lücke?', 'Großer Abstand zur Fassade: Lastmoment beachten.', 'Stützteller nicht auf Bordsteinkante oder Schachtdeckel.'] });
+      tips: ['Die Baumkronen hängen über Gehweg und Straße. Wo ist die Lücke?', 'Großer Abstand zur Fassade: Lastmoment beachten.', 'Das Gelenkteil kann über Hindernisse greifen.'] });
     S.buildings.push({ x0: 3, y0: 0, x1: 47, y1: 6, floors: 6, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
     S.pSpec.push({ at: 25.5, floor: 4 }); S.sSpec.push({ at: 28.5, floor: 0 });
     S.trees.push(...[6, 14, 22, 30, 38, 46].map(x => tree(x, 14.2, 3.2, 7.5, 3.0)));
@@ -327,66 +362,83 @@ const SCEN_DEFS = [
     S.cars.push(car(9, 20.9, 0, 1), car(40, 20.9, 0, 2));
     return finalize(S); },
   () => { const S = makeStreet({ W: 50, F: 12, sw1: 3, rw: 7, sw2: 3, side: { x: 34, rw: 6, sw: 2.5 } });
-    Object.assign(S, { id: 'eckhaus', name: 'Eckhaus mit Giebelseite', diff: 'mittel', tags: ['2 Personen', 'Giebelseite'], text: 'Brand im Eckhaus. Eine Person an der Straßenseite im 2. OG, eine an der Giebelseite zur Seitenstraße im 4. OG.',
-      tips: ['Schaffst du beide Personen von einer Position, etwa diagonal an der Ecke?', 'In der Seitenstraße stehen Autos. Das Leiterheck schwenkt beim Drehen über die Fahrzeugkontur hinaus.', 'Gegen die Fahrtrichtung aufstellen heißt wenden und kostet Zeit.'] });
+    Object.assign(S, { id: 'eckhaus', name: 'Eckhaus mit Giebelseite', diff: 'mittel', tags: ['3 Personen', 'Giebelseite', 'Trupp'], text: 'Brand im Eckhaus. Personen an der Straßenseite im 3. OG und im 1. OG sowie an der Giebelseite zur Seitenstraße im 4. OG.',
+      tips: ['Beide oberen Personen sind von einer Stellung an der Ecke erreichbar: frontal und in Vertikalflucht.', 'Die Person im 1. OG kann der Trupp mit der Steckleiter übernehmen.', 'Das Leiterheck schwenkt beim Drehen über die Fahrzeugkontur hinaus.'] });
     S.buildings.push({ x0: 3, y0: 0, x1: 31.5, y1: 12, floors: 5, floorH: 3.0, sockel: 0.6, type: 'Neubau' }, { x0: 42.5, y0: 0, x1: 50, y1: 12, floors: 3, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
-    S.pSpec.push({ at: 13.5, floor: 2 }, { edge: 'E', at: 4.5, floor: 4 });
-    S.sSpec.push({ at: 16.5, floor: 2 }, { edge: 'E', at: 7.5, floor: 3 });
-    S.cars.push(car(6, 20.9, 0, 0), car(12, 20.9, 0, 3), car(26, 20.9, 0, 1), car(46, 20.9, 0, 2), car(5, 16.1, 0, 4), car(22.5, 16.1, 0, 5), car(38.9, 3, PI / 2, 2), car(38.9, 8.5, PI / 2, 0));
-    S.lamps.push([29, 12.6], [41.5, 6]); S.trees.push(tree(20, 13.8, 2.8, 7, 2.6)); S.manholes.push([37, 10], [14, 18]);
+    S.pSpec.push({ at: 27, floor: 3 }, { edge: 'E', at: 7.5, floor: 4 }, { at: 10.5, floor: 1 });
+    S.sSpec.push({ at: 16.5, floor: 2 });
+    S.cars.push(car(6, 20.9, 0, 0), car(12, 20.9, 0, 3), car(24, 20.9, 0, 1), car(46, 20.9, 0, 2), car(5, 16.1, 0, 4), car(15.5, 16.1, 0, 5), car(21, 16.1, 0, 1), car(38.9, 3, PI / 2, 2), car(38.9, 8.5, PI / 2, 0));
+    S.lamps.push([29, 12.6], [41.5, 6]); S.manholes.push([37, 10], [14, 18]);
+    return finalize(S); },
+  () => { const S = makeStreet({ W: 50, F: 10, sw1: 3, rw: 7.5, sw2: 3 });
+    Object.assign(S, { id: 'risalit', name: 'Wohnblock mit Risalit', diff: 'mittel', tags: ['2 Personen', 'Horizontalflucht'], text: 'Brand im Treppenraum. Eine Person am Risalit im 4. OG, eine im 3. OG direkt daneben, zurückgesetzt hinter der Gebäudekante.',
+      tips: ['Die zurückgesetzte Person erreichst du an der Risalitkante vorbei: Horizontalflucht.', 'Beide Personen sind von einer Stellung erreichbar.', 'Vor dem Haus liegt Rasen: keine Stützteller ohne Unterlegplatte.'] });
+    S.buildings.push({ x0: 4, y0: 0, x1: 46, y1: 7.5, floors: 5, floorH: 3.0, sockel: 0.5, type: 'Neubau' }, { x0: 20, y0: 7.5, x1: 28.5, y1: 10, floors: 5, floorH: 3.0, sockel: 0.5, type: 'Neubau', part: 'Risalit' });
+    S.pSpec.push({ b: 1, at: 24.5, floor: 4 }, { at: 29.5, floor: 3 });
+    S.sSpec.push({ at: 13, floor: 2 });
+    S.cars.push(...[6, 11.3, 36, 41.5].map((x, i) => car(x, 14.1, 0, i)), ...[8, 17, 33, 45].map((x, i) => car(x, 19.4, 0, i + 2)));
+    S.lamps.push([17, 12.6], [40, 12.6]); S.manholes.push([28, 16.5]);
     return finalize(S); },
   () => { const S = makeStreet({ W: 50, F: 8, sw1: 3.5, rw: 7, sw2: 3 });
-    Object.assign(S, { id: 'drei', name: 'Drei Personen, lange Front', diff: 'schwer', tags: ['3 Personen', 'Reihenfolge'], text: 'Brand im 2. OG eines langen Wohnblocks. Drei Personen an verschiedenen Fenstern und Geschossen.',
-      tips: ['Reicht eine Position für mehrere Personen? Umsetzen kostet Abbau, Fahrt und erneutes Abstützen.', 'Personen nahe am Rauch werden zuerst gerettet.', 'Klassische Anleiterarten (frontal, seitlich) bringen mehr Punkte als schräges Anleitern.'] });
+    Object.assign(S, { id: 'drei', name: 'Lange Front, vier Personen', diff: 'schwer', tags: ['4 Personen', 'Trupp', 'Go-Jacks'], text: 'Brand im 2. OG eines langen Wohnblocks. Drei Personen nebeneinander im 3. bis 5. OG, eine weitere im 1. OG.',
+      tips: ['Die drei oberen Personen sind von einer Stellung erreichbar, wenn du die Mitte triffst.', 'Ein parkendes Auto steht genau vor der Mitte. Go-Jacks kosten Zeit, bringen aber Platz.', 'Die Person im 1. OG ist ein Fall für den Trupp mit Steckleiter.'] });
     S.buildings.push({ x0: 2, y0: 0, x1: 48, y1: 8, floors: 6, floorH: 3.0, sockel: 0.5, type: 'Neubau' });
-    S.pSpec.push({ at: 6.5, floor: 5 }, { at: 24.5, floor: 2 }, { at: 39.5, floor: 4 });
-    S.sSpec.push({ at: 27.5, floor: 2 });
-    S.trees.push(tree(16, 10.3, 2.8, 7, 2.6), tree(33, 10.3, 2.8, 7, 2.6));
-    S.cars.push(...[4, 12, 30, 37.5, 45].map((x, i) => car(x, 12.6, 0, i)), ...[9, 20, 28, 43].map((x, i) => car(x, 17.4, 0, i + 2)));
-    S.lamps.push([21, 9], [45, 9]); S.manholes.push([24.5, 15], [40, 14]);
+    S.pSpec.push({ at: 21.5, floor: 4 }, { at: 24.5, floor: 5 }, { at: 27.5, floor: 3 }, { at: 39.5, floor: 1 });
+    S.sSpec.push({ at: 30.5, floor: 2 });
+    S.trees.push(tree(14, 10.3, 2.8, 7, 2.6), tree(35, 10.3, 2.8, 7, 2.6));
+    S.cars.push(...[4, 9.5, 24.5, 42, 47.5].map((x, i) => car(x, 12.6, 0, i)), ...[7, 18, 31, 44].map((x, i) => car(x, 17.4, 0, i + 2)));
+    S.lamps.push([19, 11.1], [44, 11.1]); S.manholes.push([24.5, 15], [40, 14]);
     return finalize(S); }
 ];
 
 function genScenario(seed) {
-  const r = mulberry(seed), uni = (a, b) => a + (b - a) * r(), rd = v => Math.round(v * 2) / 2;
-  const corner = r() < 0.45, type = r() < 0.45 ? 'Altbau' : 'Neubau';
+  const r = mulberry(seed), uni = (a, b) => a + (b - a) * r(), rd = v => Math.round(v * 2) / 2, pick = a => a[Math.floor(r() * a.length)];
+  const corner = r() < 0.4, risalit = !corner && r() < 0.35, type = r() < 0.45 ? 'Altbau' : 'Neubau';
   const floorH = Math.round((type === 'Altbau' ? uni(3.3, 3.7) : uni(2.7, 3.0)) * 10) / 10, sockel = type === 'Altbau' ? uni(0.8, 1.3) : uni(0.3, 0.6);
   let floors = 3 + Math.floor(r() * 4); while (sockel + (floors - 1) * floorH + 0.9 > 21) floors--;
-  const g = corner ? 0 : (r() < 0.35 ? Math.round(uni(3, 6)) : 0);
+  const g = corner || risalit ? 0 : (r() < 0.35 ? Math.round(uni(3, 6)) : 0);
   const sw1 = rd(uni(2.5, 3.5)), rw = rd(uni(6, 8.5)), sw2 = rd(uni(2.5, 3));
-  const F = corner ? 12 : (g ? 6 : Math.round(uni(8, 11)));
+  const F = corner ? 12 : (g ? 6 : Math.round(uni(9, 11)));
   const side = corner ? { x: Math.round(uni(28, 36)), rw: rd(uni(5.5, 7)), sw: 2.5 } : null;
   const gate = g ? [Math.round(uni(6, 40)), 0] : null; if (gate) gate[1] = gate[0] + 2;
   const S = makeStreet({ W: 50, F, g, gate, sw1, rw, sw2, side });
   const { y1, y2, y3 } = S.y;
   const x0 = Math.round(uni(1, 4)), x1 = corner ? side.x - side.sw : 50 - Math.round(uni(1, 4));
-  S.buildings.push({ x0, y0: 0, x1, y1: F, floors, floorH, sockel, type });
+  let rx0 = 0, rx1 = 0, dep = 0;
+  if (risalit) {
+    dep = rd(uni(1.5, 3)); rx0 = Math.round(uni(x0 + 8, x1 - 18)); rx1 = rx0 + Math.round(uni(6, 10));
+    S.buildings.push({ x0, y0: 0, x1, y1: F - dep, floors, floorH, sockel, type }, { x0: rx0, y0: F - dep, x1: rx1, y1: F, floors, floorH, sockel, type, part: 'Risalit' });
+  } else S.buildings.push({ x0, y0: 0, x1, y1: F, floors, floorH, sockel, type });
   if (corner) S.buildings.push({ x0: side.x + side.rw + side.sw, y0: 0, x1: 50, y1: F, floors: 2 + Math.floor(r() * 3), floorH: 3, sockel: 0.5, type: 'Neubau' });
   const opening = x => corner && x > side.x - 1.5 && x < side.x + side.rw + 1.5;
   const row = (y, prob) => { if (r() > prob) return; let x = uni(1, 6); while (x < 48) { if (!opening(x)) S.cars.push(car(x, y, 0, Math.floor(r() * 6))); x += 4.4 + (r() < 0.3 ? uni(6, 12) : uni(0.6, 2.5)); } };
   row(y2 + 1.1, 0.55); row(y3 - 1.1, 0.8);
   if (corner && r() < 0.8) { let y = uni(1.5, 3.5); while (y < y2 - 3) { S.cars.push(car(side.x + side.rw - 1.1, y, PI / 2, Math.floor(r() * 6))); y += 4.4 + uni(0.6, 4); } }
-  if (r() < 0.5) { const ty = g ? F + g * 0.6 : y1 + sw1 * 0.55, rr = uni(2.4, 3.4), hc = uni(6, 8); let x = uni(3, 8); while (x < 48) { if (!opening(x) && !(g && x > gate[0] - 1 && x < gate[1] + 1)) S.trees.push(tree(x, ty, rr, hc, 2.6)); x += uni(7, 10); } }
+  if (r() < 0.45) { const ty = g ? F + g * 0.6 : y1 + sw1 * 0.55, rr = uni(2.4, 3.4), hc = uni(6, 8); let x = uni(3, 8); while (x < 48) { if (!opening(x) && !(g && x > gate[0] - 1 && x < gate[1] + 1)) S.trees.push(tree(x, ty, rr, hc, 2.6)); x += uni(7, 10); } }
   let lx = uni(5, 12); while (lx < 48) { if (!opening(lx) && !S.trees.some(t => Math.abs(t.x - lx) < 2)) S.lamps.push([lx, y2 - 0.4]); lx += uni(14, 22); }
   if (corner) S.lamps.push([side.x - 0.4, uni(3, 9)]);
   const nm = 1 + Math.floor(r() * 3); for (let k = 0; k < nm; k++) S.manholes.push([uni(4, 46), uni(y2 + 1.5, y3 - 1.5)]);
-  const facs = corner ? ['S', 'S', 'E'] : ['S'];
-  const n = 1 + Math.floor(r() * 3), used = new Set();
-  for (let k = 0; k < n; k++) {
-    for (let tries = 0; tries < 20; tries++) {
-      const edge = facs[Math.floor(r() * facs.length)];
-      const at = edge === 'S' ? uni(x0 + 2, x1 - 2) : uni(1.5, F - 1.5);
-      const floor = 1 + Math.floor(r() * (floors - 1));
-      const key = edge + Math.round(at / 3) + '-' + floor;
-      if (used.has(key)) continue; used.add(key);
-      S.pSpec.push({ edge, at, floor }); break;
-    }
+  // Personen als Gruppe, die von einer Stellung erreichbar sein soll
+  const hiFloor = () => Math.max(2, Math.min(floors - 1, 2 + Math.floor(r() * (floors - 2))));
+  const used = new Set(), add = (p) => { const k = (p.b || 0) + p.edge + Math.round(p.at / 3) + '-' + p.floor; if (!used.has(k)) { used.add(k); S.pSpec.push(p); } };
+  const n = 1 + Math.floor(r() * 3);
+  if (corner) {
+    const opts = [() => ({ edge: 'S', at: uni(x1 - 7, x1 - 1.5), floor: hiFloor() }), () => ({ edge: 'E', at: uni(F - 7, F - 1.5), floor: hiFloor() })];
+    for (let k = 0; k < n; k++) add(opts[k % 2]());
+  } else if (risalit) {
+    add({ b: 1, edge: 'S', at: uni(rx0 + 1.5, rx1 - 1.5), floor: hiFloor() });
+    if (n > 1) add({ edge: 'S', at: r() < 0.5 ? rx1 + 1.6 : rx0 - 1.6, floor: hiFloor() });
+    if (n > 2) add({ b: 1, edge: 'S', at: uni(rx0 + 1.5, rx1 - 1.5), floor: hiFloor() });
+  } else {
+    const cx = uni(x0 + 8, x1 - 8);
+    for (let k = 0; k < n; k++) add({ edge: 'S', at: cx + pick([-3, 0, 3]) + (k - 1) * 3, floor: hiFloor() });
   }
+  if (r() < 0.3) add({ edge: 'S', at: risalit ? (r() < 0.5 ? uni(x0 + 2, rx0 - 3) : uni(rx1 + 3, x1 - 2)) : uni(x0 + 2, x1 - 2), floor: 1 });
   const ns = Math.floor(r() * 3);
-  for (let k = 0; k < ns && S.pSpec.length; k++) { const p = S.pSpec[Math.floor(r() * S.pSpec.length)]; const dd = [-3, 3, 0][Math.floor(r() * 3)]; const fl = dd === 0 ? p.floor - 1 : p.floor - (r() < 0.5 ? 1 : 0); if (fl >= 0) S.sSpec.push({ edge: p.edge, at: p.at + dd, floor: fl, fire: r() < 0.25 }); }
+  for (let k = 0; k < ns && S.pSpec.length; k++) { const p = pick(S.pSpec); const dd = [-3, 3, 0][Math.floor(r() * 3)]; const fl = dd === 0 ? p.floor - 1 : p.floor - (r() < 0.5 ? 1 : 0); if (fl >= 0) S.sSpec.push({ b: p.b, edge: p.edge, at: p.at + dd, floor: fl, fire: r() < 0.25 }); }
   const np = S.pSpec.length;
-  Object.assign(S, { id: 'zufall-' + seed, seed, name: 'Zufallseinsatz #' + seed, diff: 'zufällig', tags: [np + (np > 1 ? ' Personen' : ' Person'), corner ? 'Eckhaus' : 'Straße'],
-    text: `${type} mit ${floors} Geschossen${corner ? ' an einer Straßenecke' : ''}${g ? ' mit Vorgarten' : ''}. ${np} ${np > 1 ? 'Personen an Fenstern' : 'Person am Fenster'}${S.sSpec.length ? ', Rauchentwicklung' : ''}.`, tips: ['Zufällig erzeugtes Layout. Die Seed-Nummer steht im kopierten Ergebnis.'] });
+  Object.assign(S, { id: 'zufall-' + seed, seed, name: 'Zufallseinsatz #' + seed, diff: 'zufällig', tags: [np + (np > 1 ? ' Personen' : ' Person'), corner ? 'Eckhaus' : risalit ? 'Risalit' : 'Straße'],
+    text: `${type} mit ${floors} Geschossen${corner ? ' an einer Straßenecke' : ''}${risalit ? ' mit Risalit' : ''}${g ? ' mit Vorgarten' : ''}. ${np} ${np > 1 ? 'Personen an Fenstern' : 'Person am Fenster'}${S.sSpec.length ? ', Rauchentwicklung' : ''}.`, tips: ['Zufällig erzeugtes Layout, von einer Stellung lösbar (ggf. mit Trupp). Die Seed-Nummer steht im kopierten Ergebnis.'] });
   return finalize(S);
 }
 
@@ -395,44 +447,54 @@ function genScenario(seed) {
 // =====================================================================
 function frame(px, py, th) { const u = [Math.cos(th), Math.sin(th)], v = [-u[1], u[0]]; return { u, v, W: (a, l) => [px + u[0] * a + v[0] * l, py + u[1] * a + v[1] * l] }; }
 function roadAt(S, x, y) { for (let i = S.roads.length - 1; i >= 0; i--) { const r = S.roads[i]; if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r; } return S.roads[0]; }
+const partAt = a => a < 1.3 ? 'Heck' : a < VEH.len - VEH.rear - VEH.cab ? 'Aufbau' : 'Führerhaus';
+function bodyParts(f, th) {
+  const a0 = -VEH.rear, a1 = VEH.len - VEH.rear;
+  const mk = (s0, s1, name) => { const [cx, cy] = f.W((s0 + s1) / 2, 0); return { cx, cy, hl: (s1 - s0) / 2, hw: VEH.wid / 2, ang: th, name, s0, s1 }; };
+  return [mk(a0, 1.3, 'Heck'), mk(1.3, a1 - VEH.cab, 'Aufbau'), mk(a1 - VEH.cab, a1, 'Führerhaus')];
+}
 
-function place(S, px, py, th, req = {}) {
+function place(S, px, py, th, req = {}, persons = 2) {
   const f = frame(px, py, th), issues = [];
   const ac = VEH.len / 2 - VEH.rear, [bcx, bcy] = f.W(ac, 0);
   const body = { cx: bcx, cy: bcy, hl: VEH.len / 2, hw: VEH.wid / 2, ang: th };
-  const cs = corners(body);
-  if (cs.some(([x, y]) => x < 0 || x > S.W || y < 0 || y > S.H)) return { ok: false, why: 'Fahrzeug ragt aus dem Einsatzbereich.' };
-  let onWalk = false;
-  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) {
-    const [x, y] = f.W(-VEH.rear + VEH.len * i / 4, -VEH.wid / 2 + VEH.wid * j / 2), z = ZT[zoneAt(S, x, y)];
-    if (z.drive === 'no') return { ok: false, why: 'Fahrzeug steht nicht auf befahrbarer Fläche.' };
-    if (z.drive === 'warn') onWalk = true;
+  const parts = bodyParts(f, th), fail = (why, part, extra) => Object.assign({ ok: false, why, part, px, py, th, body, parts, sup: {} }, extra);
+  if (corners(body).some(([x, y]) => x < 0 || x > S.W || y < 0 || y > S.H)) return fail('Fahrzeug ragt aus dem Einsatzbereich.');
+  for (let i = 0; i <= 5; i++) for (let j = 0; j <= 2; j++) {
+    const a = -VEH.rear + VEH.len * i / 5, [x, y] = f.W(a, -VEH.wid / 2 + VEH.wid * j / 2), zt = zoneAt(S, x, y), z = ZT[zt];
+    if (z.drive === 'no') return fail(`${partAt(a)} stünde ${zt === 'building' ? 'im Gebäude' : 'auf ' + z.dwhy}.`, partAt(a));
   }
-  for (const c of S.cars) if (obbOverlap(body, c)) return { ok: false, why: 'Fahrzeug kollidiert mit parkendem Auto.' };
-  for (const t of S.trees) if (obbCircle(body, t.x, t.y, 0.8)) return { ok: false, why: 'Fahrzeug steht auf einer Baumscheibe.' };
-  for (const l of S.lamps) if (obbCircle(body, l[0], l[1], 0.25)) return { ok: false, why: 'Fahrzeug kollidiert mit einer Laterne.' };
-  for (const fs of S.fences) if (obbSeg(body, fs)) return { ok: false, why: 'Fahrzeug kollidiert mit einem Zaun.' };
-  if (onWalk) issues.push(['warn', 'Fahrzeug steht teilweise auf dem Gehweg (Tragfähigkeit prüfen).']);
+  for (const p of parts) {
+    for (const c of S.cars) if (obbOverlap(p, c)) return fail(`${p.name} kollidiert mit geparktem Auto.`, p.name);
+    for (const t of S.trees) if (obbCircle(p, t.x, t.y, 0.8)) return fail(`${p.name} steht auf einer Baumscheibe.`, p.name);
+    for (const l of S.lamps) if (obbCircle(p, l[0], l[1], 0.25)) return fail(`${p.name} kollidiert mit einer Laterne.`, p.name);
+    for (const fs of S.fences) if (obbSeg(p, fs)) return fail(`${p.name} kollidiert mit einem Zaun.`, p.name);
+  }
   const sup = {};
   for (const k of SUPS) {
     const a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1, base = f.W(a, sg * VEH.wid / 2);
-    const levels = req[k] ? [req[k]] : LEVELS;
-    let chosen = null, lastBad = null;
-    for (const lv of levels) {
-      const pt = f.W(a, sg * VEH.ext[lv]), res = tellerCheck(S, base, pt);
-      if (!res.bad.length) { chosen = { lv, ext: VEH.ext[lv], pt, base, warns: res.warns, manual: !!req[k] }; break; }
-      lastBad = { lv, pt, base, bad: res.bad };
+    const cand = [];
+    if (req[k] != null) cand.push(req[k]); else for (let e = VEH.extMax; e >= VEH.extMin - 1e-6; e -= 0.05) cand.push(Math.round(e * 100) / 100);
+    let chosen = null, warned = null, lastBad = null;
+    for (const ext of cand) {
+      const pt = f.W(a, sg * ext), res = tellerCheck(S, base, pt);
+      if (!res.bad.length) { const c = { ext, pt, base, warns: res.warns, manual: req[k] != null }; if (!res.warns.length) { chosen = c; break; } warned = warned || c; }
+      else lastBad = { ext, bad: res.bad };
     }
-    if (!chosen) return { ok: false, why: `Stütze ${SUPNAME[k]} (${lastBad.lv}): ${lastBad.bad[0]}.`, blocked: k, sup, px, py, th, body };
+    chosen = chosen || warned;
+    if (!chosen) return fail(`Stütze ${SUPNAME[k]} (${nf(lastBad.ext, 2)} m): ${lastBad.bad[0]}.`, null, { blocked: k, blockedExt: lastBad.ext, sup });
     sup[k] = chosen;
     chosen.warns.forEach(w => issues.push(['warn', `Stütze ${SUPNAME[k]}: ${w}`]));
   }
   const road = roadAt(S, px, py), wenden = Math.abs(angDiff(th, road.h)) > rad(100);
-  return { ok: true, px, py, th, f, body, sup, issues, onWalk, wenden, road };
+  return { ok: true, px, py, th, f, body, parts, sup, issues, wenden, road, persons };
 }
 function tellerCheck(S, base, pt) {
   const bad = [], warns = [], [tx, ty] = pt, r = VEH.teller;
-  for (const c of S.cars) if (inOBB(c, tx, ty, r) || segInOBB(c, base[0], base[1], tx, ty)) { bad.push('parkendes Auto im Weg'); break; }
+  for (const c of S.cars) {
+    if (c.tall) { if (wheels(c).some(([wx, wy]) => Math.hypot(tx - wx, ty - wy) < 0.4 + r)) { bad.push('Teller trifft Rad des SUV'); break; } continue; } // X-Abstützung unterfährt hohe Fahrzeuge
+    if (inOBB(c, tx, ty, r) || segInOBB(c, base[0], base[1], tx, ty)) { bad.push('parkendes Auto im Weg'); break; }
+  }
   for (const t of S.trees) if (Math.hypot(tx - t.x, ty - t.y) < 0.8 + r) bad.push('Teller auf Baumscheibe');
   for (const l of S.lamps) if (Math.hypot(tx - l[0], ty - l[1]) < 0.3 + r) bad.push('Laterne im Weg');
   for (const m of S.manholes) if (Math.hypot(tx - m[0], ty - m[1]) < 0.45 + r) bad.push('Teller auf Schachtdeckel');
@@ -444,7 +506,7 @@ function tellerCheck(S, base, pt) {
   for (const c of S.curbs) if (distSeg(tx, ty, c) < 0.3) { warns.push('Teller auf Bordsteinkante'); break; }
   return { bad: [...new Set(bad)], warns: [...new Set(warns)] };
 }
-// Zulässige Ausladung in Richtung az: Abstand Drehkranz → Kippkante des Stützpolygons
+// Zulässige Ausladung in Richtung az: Abstand Drehkranz → Kippkante des Stützpolygons, skaliert nach Korblast
 function rmax(P, az) {
   const b = angDiff(az, P.th), d = [Math.cos(b), Math.sin(b)];
   const s = P.sup, poly = [[VEH.outA.V, -s.VL.ext], [VEH.outA.V, s.VR.ext], [VEH.outA.H, s.HR.ext], [VEH.outA.H, -s.HL.ext]];
@@ -455,8 +517,8 @@ function rmax(P, az) {
     const t = (p[0] * e[1] - p[1] * e[0]) / den, u = (p[0] * d[1] - p[1] * d[0]) / den;
     if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) best = Math.min(best, t);
   }
-  const cap = VEH.Rcap - (VEH.persons - 1) * VEH.perPerson;
-  return cap * Math.min(1, (best + VEH.mass) / (VEH.ext.voll + VEH.mass));
+  const cap = VEH.cap[P.persons] || VEH.cap[2];
+  return cap * Math.min(1, (best + VEH.mass) / (VEH.extMax + VEH.mass));
 }
 // Drehbereich: Leiterheck schwenkt von Ruhelage (nach vorn) bis zur Arbeitsrichtung
 function swingCheck(S, P, az) {
@@ -480,82 +542,138 @@ function swingCheck(S, P, az) {
   return { ok: false, hit: firstHit };
 }
 
-function reach(S, P, person, off) {
-  const st = [], fa = S.facades[person.fi], b = B(S, person.b), n = fa.n, td = fa.td;
-  const Kf = [person.W[0] + td[0] * off + n[0] * 0.3, person.W[1] + td[1] * off + n[1] * 0.3];
-  const az = Math.atan2(Kf[1] - P.py, Kf[0] - P.px), u = [Math.cos(az), Math.sin(az)], v = [-u[1], u[0]];
-  const un = u[0] * n[0] + u[1] * n[1];
-  const dP = (P.px - fa.p0[0]) * n[0] + (P.py - fa.p0[1]) * n[1];
-  const base = { ok: false, st, az, off, dP, kind: '–' };
-  if (dP < 0.5 || un > -0.08) { st.push(['bad', 'Fassade ist von hier aus nicht anleiterbar.']); return base; }
-  const phi = deg(Math.acos(clamp(-un, -1, 1))), vn = Math.abs(v[0] * n[0] + v[1] * n[1]);
-  const h = (dP - 0.3 - (VEH.korbW / 2) * vn) / (-un) - VEH.korbFwd;
-  const korbZ = brZ(b, person.floor) - 0.15, tipZ = korbZ + VEH.korbDrop, dz = tipZ - VEH.pivotH;
-  const L = Math.hypot(h, dz), a = deg(Math.atan2(dz, h)), R = h + VEH.korbFwd, Rm = rmax(P, az);
-  const kind = off === 0 ? (phi <= 15 ? 'frontal' : 'schräg') : (phi <= 30 ? 'seitlich' : 'schräg');
-  Object.assign(base, { phi, h, L, a, R, Rm, korbZ, kind, tipX: P.px + u[0] * h, tipY: P.py + u[1] * h });
-  let ok = true;
-  if (h <= 0.3) { st.push(['bad', 'Zu nah: Korb passt nicht vor die Fassade.']); ok = false; }
-  else {
-    if (a > VEH.aMax) { st.push(['bad', `Aufrichtwinkel ${a.toFixed(0)}° über ${VEH.aMax}°: zu nah aufgestellt.`]); ok = false; }
-    if (L < VEH.Lmin) { st.push(['bad', `Unter Mindestreichweite: Die eingefahrene Leiter (${VEH.Lmin} m) schießt über das Ziel hinaus.`]); ok = false; }
-    if (L > VEH.Lmax) { st.push(['bad', `Leiterlänge ${L.toFixed(1)} m reicht nicht (max. ${VEH.Lmax} m).`]); ok = false; }
-    if (R > Rm) { st.push(['bad', `Lastmomentbegrenzung: Ausladung ${R.toFixed(1)} m über zulässigen ${Rm.toFixed(1)} m in dieser Richtung.`]); ok = false; }
-  }
-  if (phi > 65) { st.push(['bad', `Anleiterwinkel ${phi.toFixed(0)}° zur Fassade: Korb kommt nicht sinnvoll ans Fenster.`]); ok = false; }
-  if (!ok) return base;
+// ---------- Korb an die Fassade: rein geometrisch ----------
+// Korb = Quader (Tiefe korbD entlang der Leiter, Breite korbW quer), dreht sich nicht gegenüber der Leiter.
+// Gültig, wenn eine Korbkante mit Abstand ~GAP an der Fassade liegt und das Fenster ausreichend überdeckt.
+function korbContact(fa, P, az, tW, dP, tP) {
+  const u = [Math.cos(az), Math.sin(az)], v = [-u[1], u[0]];
+  const un = u[0] * fa.n[0] + u[1] * fa.n[1], vn = v[0] * fa.n[0] + v[1] * fa.n[1], ut = u[0] * fa.td[0] + u[1] * fa.td[1], vt = v[0] * fa.td[0] + v[1] * fa.td[1];
+  const Kd = VEH.korbD, Kw2 = VEH.korbW / 2;
+  let h;
+  if (un < -0.06) h = (GAP - dP - Math.min(0, Kd * un) + Kw2 * Math.abs(vn)) / un;
+  else if (un <= 0.06 && Math.abs(ut) > 0.5) h = (tW - tP) / ut - Kd / 2;
+  else return null;
+  if (!(h > 0.5)) return null;
   const pts = [];
-  for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([P.px + u[0] * h * t, P.py + u[1] * h * t, VEH.pivotH + dz * t]); }
-  for (const fw of [0, VEH.korbFwd / 2, VEH.korbFwd]) for (const q of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const zz of [korbZ, korbZ + 1.1]) pts.push([base.tipX + u[0] * fw + v[0] * q, base.tipY + u[1] * fw + v[1] * q, zz]);
-  let hit = null, smoke = null;
-  outer: for (const [x, y, z] of pts) {
-    for (const t of S.trees) if (((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv) < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) { hit = 'Baumkrone'; break outer; }
-    for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) { hit = 'Laterne'; break outer; }
-    for (const bb of S.buildings) if (inOBB(bb, x, y, -0.05) && z < roofZ(bb) + 1.5) { hit = 'Gebäude'; break outer; }
+  for (let i = 0; i <= 4; i++) { const a = h + Kd * i / 4; pts.push([a, -Kw2], [a, Kw2]); }
+  for (let j = 1; j < 6; j++) { const b = -Kw2 + 2 * Kw2 * j / 6; pts.push([h, b], [h + Kd, b]); }
+  let dmin = 1e9;
+  const D = pts.map(([a, b]) => { const d = dP + a * un + b * vn; dmin = Math.min(dmin, d); return [d, tP + a * ut + b * vt]; });
+  if (dmin < 0.12 || dmin > 0.8) return null;
+  let t0 = 1e9, t1 = -1e9; for (const [d, t] of D) if (d <= dmin + 0.45) { t0 = Math.min(t0, t); t1 = Math.max(t1, t); }
+  const ov = Math.min(t1, tW + WIN / 2) - Math.max(t0, tW - WIN / 2);
+  if (ov < 0.5) return null;
+  return { h, un, phi: deg(Math.acos(clamp(-un, -1, 1))), gap: dmin, ov };
+}
+// Leiter mit Gelenkteil: Hauptleiter (L, a) + Gelenkarm (arm, Knick bend nach unten)
+function ladderFor(S, P, az, h, zt, korbZ) {
+  const u = [Math.cos(az), Math.sin(az)], v = [-u[1], u[0]], Dz = zt - VEH.pivotH, D2 = h * h + Dz * Dz, La = VEH.arm;
+  let why = null, collided = null, smoky = null;
+  for (let bd = 0; bd <= VEH.bendMax; bd += 5) {
+    const b = rad(bd), s = La * Math.sin(b);
+    if (D2 < s * s) { why = why || 'near'; continue; }
+    const L = Math.sqrt(D2 - s * s) - La * Math.cos(b);
+    const a = Math.atan2(Dz, h) + Math.atan2(s, L + La * Math.cos(b));
+    if (L > VEH.Lmax) { why = 'far'; continue; }
+    if (L < VEH.Lmin || deg(a) > VEH.aMax) { if (why !== 'far') why = 'near'; continue; }
+    if (deg(a) < VEH.aMin) { why = why || 'low'; continue; }
+    const k = { bend: bd, L, a: deg(a), hA: L * Math.cos(a), zA: VEH.pivotH + L * Math.sin(a), Ltot: L + La };
+    const c = ladderCollide(S, P, u, v, k, h, zt, korbZ);
+    if (!c.hit && !c.smoke) return Object.assign(k, { ok: true, smoke: null });
+    if (!c.hit && !smoky) smoky = Object.assign(k, { ok: true, smoke: c.smoke });
+    if (c.hit && !collided) collided = Object.assign(k, { ok: false, hit: c.hit, smoke: c.smoke });
+  }
+  if (smoky && smoky.smoke !== 'fire') return smoky;
+  if (smoky) return Object.assign(smoky, { ok: false, hit: 'Flammenbereich' });
+  return collided || { ok: false, kinWhy: why || 'near' };
+}
+function ladderCollide(S, P, u, v, k, h, zt, korbZ) {
+  const pts = [];
+  for (let i = 2; i <= 24; i++) { const t = i / 24; pts.push([k.hA * t, 0, VEH.pivotH + (k.zA - VEH.pivotH) * t]); }
+  for (let i = 1; i <= 8; i++) { const t = i / 8; pts.push([k.hA + (h - k.hA) * t, 0, k.zA + (zt - k.zA) * t]); }
+  for (const a of [0, VEH.korbD / 2, VEH.korbD]) for (const b of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const z of [korbZ, korbZ + 1.1]) pts.push([h + a, b, z]);
+  let smoke = null;
+  for (const [al, lb, z] of pts) {
+    const x = P.px + u[0] * al + v[0] * lb, y = P.py + u[1] * al + v[1] * lb;
+    for (const t of S.trees) if (((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv) < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) return { hit: 'Baumkrone' };
+    for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) return { hit: 'Laterne' };
+    for (const bb of S.buildings) if (inOBB(bb, x, y, -0.05) && z < roofZ(bb) + 1.0) return { hit: 'Gebäude' };
     for (const sm of S.smoke) {
       const fs = S.facades[sm.fi], bs = B(S, sm.b), lt = (x - fs.p0[0]) * fs.td[0] + (y - fs.p0[1]) * fs.td[1], ld = (x - fs.p0[0]) * fs.n[0] + (y - fs.p0[1]) * fs.n[1];
       const z0 = winTop(bs, sm.floor) - 0.6, z1 = z0 + 2.2 * bs.floorH, wd = 1.0 + (z - z0) * 0.2;
       if (z > z0 && z < z1 && ld > 0 && ld < 2.2 && Math.abs(lt - sm.t) < wd) smoke = sm.fire || smoke === 'fire' ? 'fire' : 'smoke';
     }
   }
-  if (hit) { st.push(['bad', `Kollision: Leiterpark oder Korb trifft ${hit}.`]); ok = false; }
-  if (smoke === 'fire') { st.push(['bad', 'Leiter oder Korb im Flammenbereich.']); ok = false; }
-  else if (smoke) st.push(['warn', 'Leiter oder Korb in der Rauchfahne: keine Sicht.']);
-  const sw = swingCheck(S, P, az); base.swing = sw;
-  if (!sw.ok) { st.push(['bad', `Drehbereich: Das Leiterheck schlägt beim Drehen an ${sw.hit} an.`]); ok = false; }
-  base.smoke = smoke; base.ok = ok;
-  return base;
+  return { hit: null, smoke };
+}
+// Horizontalflucht: Leiter führt dicht an einer vorspringenden Gebäudekante vorbei zum zurückgesetzten Ziel
+function horizCheck(S, fa, P, az, h) {
+  const T = [P.px + Math.cos(az) * h, P.py + Math.sin(az) * h];
+  for (const bb of S.buildings) for (const c of corners(bb)) {
+    const dc = (c[0] - fa.p0[0]) * fa.n[0] + (c[1] - fa.p0[1]) * fa.n[1];
+    if (dc > 0.8 && distSeg(c[0], c[1], [P.px, P.py, T[0], T[1]]) < 2.0) return true;
+  }
+  return false;
+}
+function kindOf(phi, horiz) {
+  const base = phi <= 20 ? 'frontal' : phi >= 70 ? 'vertikal' : 'schräg';
+  const label = base === 'frontal' ? (horiz ? 'Horizontalflucht' : 'frontal') : base === 'vertikal' ? (horiz ? 'Vertikal-/Horizontalflucht' : 'Vertikalflucht') : (horiz ? 'schräg mit Horizontalflucht' : 'schräg');
+  return { base, label };
+}
+const prePen = phi => phi <= 20 ? phi * 0.5 : phi >= 70 ? 8 + (85 - Math.min(85, phi)) * 0.4 : 16 + Math.min(phi - 20, 70 - phi) * 0.3;
+function reach(S, P, person, ps = 0) {
+  const fa = S.facades[person.fi], b = B(S, person.b), n = fa.n, st = [];
+  const dP = (P.px - fa.p0[0]) * n[0] + (P.py - fa.p0[1]) * n[1], tP = (P.px - fa.p0[0]) * fa.td[0] + (P.py - fa.p0[1]) * fa.td[1];
+  const korbZ = brZ(b, person.floor) - 0.15, zt = korbZ + VEH.korbDrop;
+  const base = { ok: false, st, dP, korbZ, kind: '–', score: 0 };
+  if (dP < 1.0) { st.push(['bad', 'Diese Fassade ist von hier aus nicht anleiterbar.']); return base; }
+  const az0 = Math.atan2(person.W[1] + n[1] * (GAP + VEH.korbD / 2) - P.py, person.W[0] + n[0] * (GAP + VEH.korbD / 2) - P.px);
+  const cands = [];
+  for (let k = -24; k <= 24; k++) { const az = az0 + rad(k), c = korbContact(fa, P, az, person.t, dP, tP); if (c) { c.az = az; c.pre = prePen(c.phi); cands.push(c); } }
+  if (!cands.length) { st.push(['bad', 'Der Korb kommt von hier nicht passend an das Fenster (Winkel oder Abstand zur Fassade).']); return base; }
+  cands.sort((a, b) => a.pre - b.pre);
+  let best = null, fail = null, nOk = 0, nTry = 0;
+  for (let i = 0; i < cands.length && nTry < 14 && nOk < 5; i += 2) {
+    const c = cands[i]; nTry++;
+    const R = c.h + VEH.korbD, Rm = rmax(P, c.az), lad = ladderFor(S, P, c.az, c.h, zt, korbZ);
+    const horiz = horizCheck(S, fa, P, c.az, c.h), kd = kindOf(c.phi, horiz);
+    const r = { ok: false, st: [], dP, korbZ, az: c.az, h: c.h, phi: c.phi, R, Rm, horiz, kind: kd.label, base: kd.base,
+      L: lad.L, a: lad.a, bend: lad.bend, hA: lad.hA, zA: lad.zA, Ltot: lad.Ltot, smoke: lad.smoke,
+      tipX: P.px + Math.cos(c.az) * c.h, tipY: P.py + Math.sin(c.az) * c.h };
+    let ok = true, sev = 0;
+    if (lad.kinWhy) { ok = false; sev = 3; r.st.push(['bad', lad.kinWhy === 'far' ? `Reichweite: Die Leiter (max. ${nf(VEH.Lmax + VEH.arm, 1)} m mit Gelenkteil) reicht nicht.` : lad.kinWhy === 'low' ? 'Ziel liegt zu tief für die Leiter.' : `Zu nah: Mindestlänge oder Aufrichtwinkel (max. ${VEH.aMax}°) überschritten, auch mit Gelenkteil.`]); }
+    else {
+      if (R > Rm) { ok = false; sev = 2; r.st.push(['bad', `Lastmomentbegrenzung: Ausladung ${nf(R)} m über zulässigen ${nf(Rm)} m in dieser Richtung (${P.persons} Pers. im Korb).`]); }
+      if (lad.hit) { ok = false; sev = Math.max(sev, 1); r.st.push(['bad', lad.hit === 'Flammenbereich' ? 'Leiter oder Korb im Flammenbereich.' : `Kollision: Leiterpark, Gelenkteil oder Korb trifft ${lad.hit}.`]); }
+      else if (lad.smoke) r.st.push(['warn', 'Leiter oder Korb in der Rauchfahne: keine Sicht.']);
+      const sw = swingCheck(S, P, c.az); r.swing = sw;
+      if (!sw.ok) { ok = false; sev = Math.max(sev, 1); r.st.push(['bad', `Drehbereich: Das Leiterheck schlägt beim Drehen an ${sw.hit} an.`]); }
+    }
+    r.ok = ok;
+    if (ok) { nOk++; r.score = personScore(r, ps); if (!best || r.score > best.score) best = r; }
+    else if (!fail || sev < fail.sev) { r.sev = sev; r.score = 0; fail = r; }
+  }
+  return best || fail;
 }
 function placeScore(P) {
   let s = 0;
-  for (const k of SUPS) { s -= P.sup[k].warns.reduce((a, w) => a + (/Bordstein/.test(w) ? 8 : 6), 0); if (P.sup[k].lv !== 'voll') s -= 2; }
-  if (P.onWalk) s -= 5;
+  for (const k of SUPS) s -= P.sup[k].warns.reduce((a, w) => a + (/Bordstein/.test(w) ? 8 : 6), 0);
   return s;
 }
 function personScore(r, ps) {
   let s = 100 + ps;
   if (r.smoke) s -= 25;
-  if (r.kind === 'frontal') s -= Math.max(0, r.phi - 8) * 0.6;
-  else if (r.kind === 'seitlich') s -= Math.max(0, r.phi - 15) * 0.6;
-  else s -= 12 + Math.max(0, r.phi - 20) * 0.7;
+  s -= prePen(r.phi);
+  if (r.horiz) s -= 4;
   const res = r.Rm - r.R; if (res < 2) s -= (2 - res) * 8;
   if (r.a > 70) s -= (r.a - 70) * 2;
   return Math.max(5, Math.round(s));
 }
-function evalPerson(S, P, person, ps) {
-  let best = null, fallback = null;
-  for (const off of OFFS) {
-    const r = reach(S, P, person, off);
-    if (!fallback) fallback = r;
-    if (r.ok) { r.score = personScore(r, ps); if (!best || r.score > best.score) best = r; }
-  }
-  return best || Object.assign(fallback, { score: 0 });
-}
-function evaluate(S, px, py, th, req) {
-  const P = place(S, px, py, th, req);
+function evaluate(S, px, py, th, req, persons = 2) {
+  const P = place(S, px, py, th, req, persons);
   if (!P.ok) return { P, ok: false, res: [] };
   const ps = placeScore(P);
-  const res = S.persons.map(p => evalPerson(S, P, p, ps));
+  const res = S.persons.map(p => reach(S, P, p, ps));
   return { P, ok: res.some(r => r.ok), res };
 }
 function priority(S, p) { return S.smoke.some(s => s.fi === p.fi && Math.abs(s.t - p.t) <= 4.5 && s.floor <= p.floor) ? 0 : 1; }
@@ -568,8 +686,8 @@ function rescuePlan(S, E, from, todo) {
   list.sort((a, b) => priority(S, a.p) - priority(S, b.p) || Math.abs(angDiff(a.r.az, P.th)) - Math.abs(angDiff(b.r.az, P.th)));
   let t = drive + setup; const trips = [];
   for (const o of list) {
-    const tr = Math.abs(deg(angDiff(o.r.az, P.th))) / VEH.rot, tu = Math.max(0, o.r.a) / VEH.up, te = (o.r.L - VEH.Lmin) / VEH.extSp;
-    const mv = Math.max(tr, tu, te) + 0.25 * (tr + tu + te - Math.max(tr, tu, te));
+    const ms = [Math.abs(deg(angDiff(o.r.az, P.th))) / VEH.rot, Math.max(0, o.r.a) / VEH.up, (o.r.L - VEH.Lmin) / VEH.extSp, o.r.bend / VEH.bendSp];
+    const mx = Math.max(...ms), mv = mx + 0.25 * (ms.reduce((a, b) => a + b, 0) - mx);
     const dur = mv + TIME.approach + TIME.take + mv + TIME.drop;
     trips.push({ i: o.i, id: o.p.id, t0: t, t1: t + mv + TIME.approach + TIME.take, dur }); t += dur;
   }
@@ -577,33 +695,49 @@ function rescuePlan(S, E, from, todo) {
 }
 
 const solveCache = {};
+function greedy(S, cells, need) {
+  let todo = need.slice(), from = [S.entry.x, S.entry.y], ref = [], total = 0; const sc = {};
+  while (todo.length) {
+    let best = null;
+    for (const c of cells) { const cov = todo.filter(i => c.sc[i] > 0).length; if (!cov) continue; const sum = todo.reduce((a, i) => a + c.sc[i], 0); if (!best || cov > best.cov || (cov === best.cov && sum > best.sum)) best = { c, cov, sum }; }
+    if (!best) return null;
+    const E = evaluate(S, best.c.x, best.c.y, best.c.th), plan = rescuePlan(S, E, from, todo);
+    const done = plan.trips.map(t => t.i); if (!done.length) return null;
+    done.forEach(i => sc[i] = best.c.sc[i]);
+    total += plan.total + (ref.length ? TIME.abbau : 0); ref.push(best.c);
+    todo = todo.filter(i => !done.includes(i)); from = [best.c.x, best.c.y];
+  }
+  return { ref, total, sc };
+}
 function solve(S) {
   if (solveCache[S.id]) return solveCache[S.id];
-  const cells = [], pBest = S.persons.map(() => 0), np = S.persons.length;
+  const cells = [], np = S.persons.length, pBest = S.persons.map(() => 0);
   for (let x = 0.5; x < S.W; x += 1) for (let y = 0.5; y < S.H; y += 1) {
     if (ZT[zoneAt(S, x, y)].drive === 'no') continue;
     let bc = null;
     for (let k = 0; k < 12; k++) {
       const th = k * PI / 6, E = evaluate(S, x, y, th);
       if (!E.P.ok) continue;
-      const sc = E.res.map(r => r.ok ? r.score : 0), cov = sc.filter(v => v > 0).length, sum = sc.reduce((a, b) => a + b, 0);
+      const sc = E.res.map(r => r.ok ? r.score : 0), cov = sc.filter(v => v > 0).length, sum = sc.reduce((a, b) => a + b, 0) - (E.P.wenden ? 1.5 : 0);
       sc.forEach((v, i) => pBest[i] = Math.max(pBest[i], v));
       if (cov && (!bc || cov > bc.cov || (cov === bc.cov && sum > bc.sum))) bc = { x, y, th, cov, sum, sc };
     }
     if (bc) cells.push(bc);
   }
-  let todo = S.persons.map((_, i) => i), from = [S.entry.x, S.entry.y], ref = [], total = 60;
-  while (todo.length) {
-    let best = null;
-    for (const c of cells) { const cov = todo.filter(i => c.sc[i] > 0).length; if (!cov) continue; const sum = todo.reduce((a, i) => a + c.sc[i], 0); if (!best || cov > best.cov || (cov === best.cov && sum > best.sum)) best = { c, cov, sum }; }
-    if (!best) break;
-    const E = evaluate(S, best.c.x, best.c.y, best.c.th), plan = rescuePlan(S, E, from, todo);
-    total += plan.total + (ref.length ? TIME.abbau : 0); ref.push(best.c);
-    const done = plan.trips.map(t => t.i); todo = todo.filter(i => !done.includes(i)); from = [best.c.x, best.c.y];
-    if (!done.length) break;
+  const elig = S.persons.map(p => truppOk(S, p)), all = S.persons.map((_, i) => i);
+  elig.forEach((e, i) => { if (e) pBest[i] = Math.max(pBest[i], TRUPP.score); });
+  const opts = [{ tr: -1, need: all }]; elig.forEach((e, j) => { if (e) opts.push({ tr: j, need: all.filter(i => i !== j) }); });
+  let bo = null;
+  for (const o of opts) {
+    const g = o.need.length ? greedy(S, cells, o.need) : { ref: [], total: 0, sc: {} };
+    if (!g) continue;
+    const n = g.ref.length, sum = Object.values(g.sc).reduce((a, b) => a + b, 0) + (o.tr >= 0 ? TRUPP.score : 0);
+    const T = Math.max(60 + g.total, o.tr >= 0 ? 60 + TIME.trupp : 0);
+    if (!bo || n < bo.n || (n === bo.n && (sum > bo.sum + 5 || (Math.abs(sum - bo.sum) <= 5 && T < bo.T)))) bo = Object.assign({}, o, g, { n, sum, T });
   }
+  const refSc = all.map(i => bo ? (bo.tr === i ? TRUPP.score : bo.sc[i] || pBest[i]) : pBest[i]);
   const bestCell = cells.reduce((a, c) => !a || c.cov > a.cov || (c.cov === a.cov && c.sum > a.sum) ? c : a, null);
-  return (solveCache[S.id] = { cells, pBest, ref, refTotal: total, refN: ref.length, best: bestCell, solvable: pBest.every(v => v > 0) && np > 0 });
+  return (solveCache[S.id] = { cells, pBest, elig, ref: bo ? bo.ref : [], refTotal: bo ? bo.T : 600, refN: bo ? bo.n : 9, refTrupp: bo ? bo.tr : -1, refSc, best: bestCell, solvable: !!bo && np > 0 });
 }
 
 // =====================================================================
@@ -611,14 +745,16 @@ function solve(S) {
 // =====================================================================
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
-const G = { scen: 0, mode: 'train', stepLen: 0.8, seed: 0, phase: 'menu', S: null, pl: { x: 0, y: 0, a: 0 }, walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0 };
+const G = { scen: 0, mode: 'train', stepLen: 0.8, seed: 0, phase: 'menu', S: null, pl: { x: 0, y: 0, a: 0 }, walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, persons: 2, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0, trupp: { busy: 0, ladder: -1, jacks: 0 } };
 let keys = {}, joy = null, view = { s: 10, ox: 0, oy: 0 };
 const nf = (v, d = 1) => v.toFixed(d).replace('.', ',');
 function fmtT(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 const gameTime = () => G.explore + G.sim;
-function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2400); }
+const endTime = () => Math.max(gameTime(), ...Object.values(G.rescued).map(r => r.at));
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2600); }
 const nRescued = () => Object.keys(G.rescued).length;
-const MENU = [...SCEN_DEFS.map(f => f()), { id: 'zufall', name: 'Zufallseinsatz', diff: 'neu', tags: ['1–3 Personen', 'Straße oder Eckhaus'], text: 'Jedes Mal ein neues Layout: Gebäude, Parken, Bäume, Personen und Rauch werden zufällig erzeugt.' }];
+const clone = o => JSON.parse(JSON.stringify(o));
+const MENU = [...SCEN_DEFS.map(f => f()), { id: 'zufall', name: 'Zufallseinsatz', diff: 'neu', tags: ['1–4 Personen', 'Straße, Eckhaus, Risalit'], text: 'Jedes Mal ein neues Layout: Gebäude, Parken, Bäume, Personen und Rauch werden zufällig erzeugt, immer von einer Stellung lösbar.' }];
 
 function renderMenu() {
   $('scenList').innerHTML = MENU.map((s, i) => `<button data-i="${i}" aria-pressed="${i === G.scen}"><b>${i + 1} · ${s.name}</b><span>${s.text}</span><i>${s.diff}</i>${(s.tags || []).map(t => `<i>${t}</i>`).join('')}</button>`).join('');
@@ -640,16 +776,16 @@ function startScenario(i, seed) {
     let S;
     if (MENU[i].id === 'zufall') {
       let sd = seed || (Math.floor(Math.random() * 90000) + 10000);
-      for (let k = 0; k < 25; k++) { S = genScenario(sd); if (solve(S).solvable) break; sd++; }
+      for (let k = 0; k < 30; k++) { S = genScenario(sd); const so = solve(S); if (so.solvable && so.refN === 1) break; sd++; }
       G.seed = S.seed;
     } else S = MENU[i];
     solve(S);
-    G.S = S;
-    Object.assign(G, { walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0, done: false, ended: false, result: null });
+    G.S = clone(S);
+    Object.assign(G, { walked: 0, stepBase: 0, explore: 0, sim: 0, mark: null, th: 0, req: {}, persons: 2, attempts: [], last: null, showHeat: false, rescued: {}, truckAt: null, sel: 0, elevIdx: 0, done: false, ended: false, result: null, trupp: { busy: 0, ladder: -1, jacks: 0 }, log: [] });
     G.pl = { x: S.start[0], y: S.start[1], a: -PI / 2 };
     $('bTitle').textContent = S.name; $('bText').textContent = S.text;
     $('bAlarm').textContent = `ALARM · MENSCHENRETTUNG · ${S.persons.length} ${S.persons.length > 1 ? 'Personen' : 'Person'}`;
-    $('bTips').innerHTML = (G.mode === 'train' ? S.tips : ['Einsatzmodus: keine Hilfen. Viel Erfolg.']).map(t => `<li>${t}</li>`).join('');
+    $('bTips').innerHTML = (G.mode === 'train' ? S.tips : ['Einsatzmodus: keine Hilfen. Viel Erfolg.']).map(t => `<li>${t}</li>`).join('') + `<li>Verfügbar: ein Trupp, entweder für Go-Jacks (${fmtT(TIME.gojack)} pro Auto) oder für eine Person bis 2. OG mit Steckleiter (${fmtT(TIME.trupp)}, parallel zur Drehleiter).</li>`;
     $('busy').hidden = true;
     setPhase('brief');
   }, 30);
@@ -673,6 +809,34 @@ function setPhase(p) {
   if (p === 'place') updatePlace();
 }
 
+// ---------- Trupp: Go-Jacks und Steckleiter ----------
+function updateActions() {
+  const S = G.S, x = G.pl.x, y = G.pl.y;
+  const truppFree = G.trupp.ladder < 0;
+  const ci = truppFree ? S.cars.findIndex(c => inOBB(c, x, y, 1.0)) : -1;
+  const pi = truppFree ? S.persons.findIndex((p, i) => !G.rescued[i] && truppOk(S, p) && Math.hypot(p.W[0] - x, p.W[1] - y) < 6) : -1;
+  G.nearCar = ci; G.nearP = pi;
+  const j = $('bJack'), t = $('bTrupp');
+  j.hidden = ci < 0; if (ci >= 0) { const tx = `Auto mit Go-Jacks versetzen (+${fmtT(TIME.gojack)})`; if (j.textContent !== tx) j.textContent = tx; }
+  t.hidden = pi < 0; if (pi >= 0) { const tx = `Trupp: Steckleiter zu Person ${S.persons[pi].id} (${fmtT(TIME.trupp)})`; if (t.textContent !== tx) t.textContent = tx; }
+}
+$('bJack').onclick = () => {
+  const S = G.S, i = G.nearCar; if (i == null || i < 0) return;
+  const c = S.cars.splice(i, 1)[0]; S.moved.push(c);
+  G.sim += TIME.gojack; G.trupp.jacks++; G.trupp.busy = gameTime();
+  G.log.push([`Go-Jacks: Auto versetzt`, TIME.gojack]);
+  toast(`Auto versetzt. Einsatzzeit +${fmtT(TIME.gojack)}.`);
+};
+$('bTrupp').onclick = () => {
+  const S = G.S, i = G.nearP; if (i == null || i < 0) return;
+  const start = Math.max(gameTime(), G.trupp.busy), at = start + TIME.trupp;
+  G.rescued[i] = { at, kind: 'Steckleiter (Trupp)', score: TRUPP.score, n: 0, trupp: true };
+  G.trupp.ladder = i; G.trupp.busy = at;
+  G.log.push([`Trupp rettet Person ${S.persons[i].id} mit Steckleiter (parallel)`, TIME.trupp]);
+  toast(`Trupp übernimmt Person ${S.persons[i].id}: gerettet nach ${fmtT(at)}.`);
+  if (nRescued() === S.persons.length) { G.done = true; G.last = null; setPhase('result'); renderResult(); }
+};
+
 // ---------- Aufstellen ----------
 $('bReset').onclick = () => { G.stepBase = G.walked; };
 $('bMark').onclick = () => { G.mark = { x: G.pl.x, y: G.pl.y }; G.th = roadAt(G.S, G.mark.x, G.mark.y).h; G.req = {}; setPhase('place'); };
@@ -684,10 +848,18 @@ $('bRotR').onclick = () => { G.th += rad(15); G.req = {}; updatePlace(); };
 $('bFlip').onclick = () => { G.th += PI; G.req = {}; updatePlace(); };
 $('bCancel').onclick = () => { G.mark = null; setPhase('explore'); };
 $('bConfirm').onclick = () => confirmPlacement();
+$('korbSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { G.persons = +b.dataset.n; updatePlace(); } });
 $('supGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const k = b.dataset.k, cur = G.req[k], seq = [undefined, 'voll', 'halb', 'eng'];
-  G.req[k] = seq[(seq.indexOf(cur) + 1) % seq.length]; if (!G.req[k]) delete G.req[k];
+  const k = b.dataset.k, cur = G.req[k];
+  if (b.dataset.c != null) {
+    const seq = [undefined, VEH.extMax, VEH.extHalb, VEH.extMin], idx = seq.findIndex(v => v === cur || (v != null && cur != null && Math.abs(v - cur) < 0.01));
+    G.req[k] = seq[(idx < 0 ? 0 : idx + 1) % seq.length];
+  } else {
+    const baseV = cur ?? (G.preview && G.preview.sup && G.preview.sup[k] ? G.preview.sup[k].ext : (G.preview && G.preview.blocked === k ? G.preview.blockedExt : VEH.extMax));
+    G.req[k] = clamp(Math.round((baseV + +b.dataset.d) * 10) / 10, VEH.extMin, VEH.extMax);
+  }
+  if (G.req[k] == null) delete G.req[k];
   updatePlace();
 });
 
@@ -695,22 +867,34 @@ function thLabel(th, S, x, y) {
   const r = roadAt(S, x, y), d = deg(angDiff(th, r.h));
   return `${Math.round(((deg(th) % 360) + 360) % 360)}° · ${Math.abs(d) < 1 ? 'in Fahrtrichtung' : Math.abs(d) > 100 ? 'gegen Fahrtrichtung (wenden +1:00)' : 'diagonal ' + Math.round(Math.abs(d)) + '°'}`;
 }
+// Welche Fahrzeugseite zeigt zur nächsten Fassade?
+function sideLabels(S, x, y, th) {
+  const fd = facadeDist(S, x, y), out = { L: '', R: '' }; if (!fd) return out;
+  const v = [-Math.sin(th), Math.cos(th)], d = v[0] * fd.f.n[0] + v[1] * fd.f.n[1];
+  for (const [k, sg] of [['L', -1], ['R', 1]]) { const q = sg * d; out[k] = q < -0.5 ? 'Hausseite' : q > 0.5 ? 'Straßenseite' : ''; }
+  return out;
+}
 function updatePlace() {
-  const S = G.S, P = place(S, G.mark.x, G.mark.y, G.th, G.req);
+  const S = G.S, P = place(S, G.mark.x, G.mark.y, G.th, G.req, G.persons);
   G.preview = P;
-  G.previewE = P.ok && G.mode === 'train' ? evaluate(S, G.mark.x, G.mark.y, G.th, G.req) : null;
+  G.previewE = P.ok && G.mode === 'train' ? evaluate(S, G.mark.x, G.mark.y, G.th, G.req, G.persons) : null;
   $('thV').textContent = thLabel(G.th, S, G.mark.x, G.mark.y);
+  $('korbSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === G.persons));
+  const sl = sideLabels(S, G.mark.x, G.mark.y, G.th);
   $('supGrid').innerHTML = SUPS.map(k => {
-    const sd = P.sup && P.sup[k], man = G.req[k], blk = P.blocked === k;
-    const txt = blk ? `${man || 'auto'}: blockiert` : sd ? `${sd.lv}${man ? '' : ' (auto)'}` : (man || 'auto');
-    return `<button data-k="${k}" class="${man ? 'man' : ''} ${blk ? 'blk' : ''}">${SUPNAME[k]}: ${txt}</button>`;
+    const sd = P.sup && P.sup[k], man = G.req[k] != null, blk = P.blocked === k, side = sl[k[1]];
+    const ext = blk ? P.blockedExt : sd ? sd.ext : G.req[k];
+    const txt = ext == null ? (man ? '' : 'auto') : `${nf(ext, 2)} m ${blk ? 'blockiert' : extName(ext)}${man || blk ? '' : ' (auto)'}`;
+    return `<div class="sc ${blk ? 'blk' : ''}"><small>${SUPNAME[k]}${side ? ` · <b>${side}</b>` : ''}</small><div class="sr"><button data-k="${k}" data-d="-0.1" aria-label="${SUPNAME[k]} 10 cm einfahren">−</button><button data-k="${k}" data-c="1" class="${man ? 'man' : ''}">${txt}</button><button data-k="${k}" data-d="0.1" aria-label="${SUPNAME[k]} 10 cm ausfahren">+</button></div></div>`;
   }).join('');
   const html = [];
   if (!P.ok) html.push(`<div class="st bad">${P.why}</div>`);
   else {
+    const w = SUPS.map(k => P.sup[k].ext), bw = (w[0] + w[1]).toFixed(2);
+    html.push(`<div class="st">Abstützbreite vorn ${nf(P.sup.VL.ext + P.sup.VR.ext, 2)} m, hinten ${nf(P.sup.HL.ext + P.sup.HR.ext, 2)} m (max. ${nf(2 * VEH.extMax, 2)} m).</div>`);
     if (P.wenden) html.push(`<div class="st warn">Gegen die Fahrtrichtung: Wenden kostet 1:00.</div>`);
     P.issues.forEach(([c, t]) => html.push(`<div class="st ${c}">${t}</div>`));
-    if (G.previewE) G.previewE.res.forEach((r, i) => html.push(`<div class="st ${r.ok ? 'ok' : 'bad'}">Person ${S.persons[i].id}: ${r.ok ? r.kind + ', erreichbar' : 'nicht erreichbar'}</div>`));
+    if (G.previewE) G.previewE.res.forEach((r, i) => html.push(`<div class="st ${r.ok ? 'ok' : 'bad'}">Person ${S.persons[i].id}${G.rescued[i] ? ' (schon gerettet)' : ''}: ${r.ok ? r.kind + ', erreichbar' : 'nicht erreichbar'}</div>`));
     else html.push(`<div class="st">Abstützung steht. Reichweite zeigt sich nach dem Einweisen.</div>`);
   }
   $('placeInfo').innerHTML = html.join('');
@@ -718,13 +902,13 @@ function updatePlace() {
 }
 
 function confirmPlacement() {
-  const S = G.S, E = evaluate(S, G.mark.x, G.mark.y, G.th, G.req);
+  const S = G.S, E = evaluate(S, G.mark.x, G.mark.y, G.th, G.req, G.persons);
   const todo = S.persons.map((_, i) => i).filter(i => !G.rescued[i]);
   const from = G.truckAt ? [G.truckAt.x, G.truckAt.y] : [S.entry.x, S.entry.y];
   const plan = rescuePlan(S, E, from, todo), t0 = gameTime();
   plan.trips.forEach(t => { G.rescued[t.i] = { at: t0 + t.t1, kind: E.res[t.i].kind, score: E.res[t.i].score, n: G.attempts.length + 1 }; });
   G.sim += plan.total;
-  G.attempts.push({ x: G.mark.x, y: G.mark.y, th: G.th, sup: SUPS.map(k => E.P.sup[k].lv), ok: E.ok, rescued: plan.trips.map(t => t.id), t: gameTime() });
+  G.attempts.push({ x: G.mark.x, y: G.mark.y, th: G.th, sup: SUPS.map(k => E.P.sup[k].ext), persons: G.persons, ok: E.ok, rescued: plan.trips.map(t => t.id), t: gameTime() });
   G.last = { E, plan, t0 };
   G.truckAt = { x: G.mark.x, y: G.mark.y, th: G.th };
   const firstOk = E.res.findIndex((r, i) => r.ok && todo.includes(i));
@@ -735,39 +919,42 @@ function confirmPlacement() {
 
 function finalScore() {
   const S = G.S, sol = solve(S);
-  const q = Math.round(S.persons.reduce((a, _, i) => a + (G.rescued[i] ? 100 * G.rescued[i].score / sol.pBest[i] : 0), 0) / S.persons.length);
+  const q = Math.round(S.persons.reduce((a, _, i) => a + (G.rescued[i] ? Math.min(100, 100 * G.rescued[i].score / Math.max(1, sol.refSc[i])) : 0), 0) / S.persons.length);
   const extra = Math.max(0, G.attempts.length - sol.refN), failed = G.attempts.filter(a => !a.rescued.length).length;
   const plan = Math.max(0, 100 - 25 * extra - 10 * failed);
-  const zeit = Math.round(Math.min(100, 100 * sol.refTotal / Math.max(1, gameTime())));
+  const zeit = Math.round(Math.min(100, 100 * sol.refTotal / Math.max(1, endTime())));
   return { q, plan, zeit, total: Math.round(q * 0.5 + plan * 0.25 + zeit * 0.25) };
 }
 
 function renderResult() {
-  const S = G.S, { E, plan } = G.last, n = S.persons.length, nr = nRescued();
+  const S = G.S, L = G.last, n = S.persons.length, nr = nRescued();
+  const E = L ? L.E : { P: { ok: false, why: 'Keine Drehleiter-Aufstellung.' }, res: [] }, plan = L ? L.plan : { trips: [] };
   const newly = plan.trips.length;
   $('rTitle').textContent = G.done ? (n > 1 ? 'Alle Personen gerettet' : 'Person gerettet') : newly ? `${newly} von ${n - (nr - newly)} erreichbar` : 'So kommst du nicht hin';
   $('rTitle').style.color = G.done ? 'var(--ok)' : newly ? 'var(--warn)' : 'var(--bad)';
   $('rPers').innerHTML = S.persons.map((p, i) => {
     const r = E.res[i], resc = G.rescued[i], now = plan.trips.find(t => t.i === i);
     const cls = resc ? 'ok' : (r && r.ok ? '' : 'bad');
-    const line = resc ? `gerettet nach ${fmtT(resc.at)} · ${resc.kind}${resc.n !== G.attempts.length ? ' (frühere Position)' : ''}` : r && r.ok ? r.kind + ', erreichbar' : 'von hier nicht erreichbar';
+    const line = resc ? `gerettet nach ${fmtT(resc.at)} · ${resc.kind}${!resc.trupp && resc.n !== G.attempts.length ? ' (frühere Position)' : ''}` : r && r.ok ? r.kind + ', erreichbar' : 'von hier nicht erreichbar';
     return `<button data-i="${i}" aria-pressed="${i === G.sel}"><span class="id ${cls}">${p.id}</span><span>${p.floor}. OG · ${S.facades[p.fi].name}<small>${now ? 'jetzt: ' : ''}${line}</small></span></button>`;
   }).join('');
   $('rPers').querySelectorAll('button').forEach(b => b.onclick = () => { G.sel = +b.dataset.i; renderResult(); });
   const r = E.res[G.sel];
-  $('rKv').innerHTML = r && r.h != null ? [
-    ['Abstand Fassade', nf(r.dP) + ' m'], ['Aufrichtwinkel', r.a.toFixed(0) + '°'], ['Leiterlänge', nf(r.L) + ' m'],
-    ['Ausladung', nf(r.R) + ' m'], ['zulässig', nf(r.Rm) + ' m'], ['Anleitern', r.kind + ' ' + r.phi.toFixed(0) + '°']
+  $('rKv').innerHTML = r && r.h != null && r.L != null ? [
+    ['Abstand Fassade', nf(r.dP) + ' m'], ['Aufrichtwinkel', r.a.toFixed(0) + '°'], ['Leiter + Gelenk', `${nf(r.L)} m · ${r.bend}°`],
+    ['Ausladung', nf(r.R) + ' m'], ['zulässig', nf(r.Rm) + ' m'], ['Anleitern', `${r.kind} · ${r.phi.toFixed(0)}°`]
   ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') : '';
-  const st = E.P.ok ? [...(r ? r.st : []), ...E.P.issues] : [['bad', E.P.why]];
-  if (r && r.ok) st.unshift(['ok', `Person ${S.persons[G.sel].id}: ${r.kind} anleiterbar, Reserve Ausladung ${nf(r.Rm - r.R)} m, Drehen ${r.swing.dir} ${Math.round(r.swing.delta)}°.`]);
+  const st = E.P.ok ? [...(r ? r.st : []), ...E.P.issues] : (L ? [['bad', E.P.why]] : []);
+  if (r && r.ok) st.unshift(['ok', `Person ${S.persons[G.sel].id}: ${r.kind}, Reserve Ausladung ${nf(r.Rm - r.R)} m, Drehen ${r.swing.dir} ${Math.round(r.swing.delta)}°${r.bend ? `, Gelenkteil ${r.bend}° abgeknickt` : ''}.`]);
   $('rStatus').innerHTML = st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
   $('rTl').innerHTML = [
-    ['Anfahrt / Rangieren', plan.drive], ['Abstützen' + (plan.plates ? ` (+${plan.plates} Unterlegplatten)` : '') + (plan.wenden ? ' + Wenden' : ''), plan.setup],
+    ...G.log.map(([k, v]) => [k, v]),
+    ...(L ? [['Anfahrt / Rangieren', plan.drive], ['Abstützen' + (plan.plates ? ` (+${plan.plates} Unterlegplatten)` : '') + (plan.wenden ? ' + Wenden' : ''), plan.setup]] : []),
     ...plan.trips.map(t => [`Rettung Person ${t.id}`, t.dur])
-  ].map(([k, v]) => `<div><span>${k}</span><b>${fmtT(v)}</b></div>`).join('') + `<div><span>Einsatzzeit gesamt</span><b>${fmtT(gameTime())}</b></div>`;
+  ].map(([k, v]) => `<div><span>${k}</span><b>${fmtT(v)}</b></div>`).join('') + `<div><span>Einsatzzeit bis zur letzten Rettung</span><b>${fmtT(endTime())}</b></div>`;
   let sc = '';
-  if (G.done || G.ended) { const f = finalScore(); G.result = f; sc = `<div class="score"><b>${f.total}</b><span class="note">Punkte · Qualität ${f.q} % · Planung ${f.plan} % (${G.attempts.length} Aufstellung${G.attempts.length > 1 ? 'en' : ''}, ideal ${solve(S).refN}) · Zeit ${f.zeit} % (Referenz ${fmtT(solve(S).refTotal)})</span></div>`; }
+  const sol = solve(S);
+  if (G.done || G.ended) { const f = finalScore(); G.result = f; sc = `<div class="score"><b>${f.total}</b><span class="note">Punkte · Qualität ${f.q} % · Planung ${f.plan} % (${G.attempts.length} Aufstellung${G.attempts.length !== 1 ? 'en' : ''}, ideal ${sol.refN}${sol.refTrupp >= 0 ? ' + Trupp' : ''}) · Zeit ${f.zeit} % (Referenz ${fmtT(sol.refTotal)})</span></div>`; }
   $('rScore').innerHTML = sc;
   const b = [];
   if (!G.done && !G.ended) b.push(['bMove', 'Umsetzen (Abbau +1:00)', true]);
@@ -776,23 +963,24 @@ function renderResult() {
   b.push(['bCopy', 'Ergebnis kopieren', false]);
   if (G.done || G.ended) b.push(['bNext', MENU[G.scen].id === 'zufall' ? 'Neuer Zufallseinsatz' : G.scen < MENU.length - 1 ? 'Nächstes Szenario' : 'Zum Menü', true]);
   $('rBtns').innerHTML = b.map(([id, t, pri]) => `<button id="${id}" class="${pri ? 'pri' : ''}">${t}</button>`).join('');
-  if ($('bMove')) $('bMove').onclick = () => { G.sim += TIME.abbau; G.mark = null; G.showHeat = false; setPhase('explore'); };
+  if ($('bMove')) $('bMove').onclick = () => { if (G.last) G.sim += TIME.abbau; G.mark = null; G.showHeat = false; setPhase('explore'); };
   $('bSolve').onclick = () => { G.showHeat = !G.showHeat; renderResult(); };
   if ($('bEnd')) $('bEnd').onclick = () => { G.ended = true; renderResult(); };
   $('bCopy').onclick = copyResult;
   if ($('bNext')) $('bNext').onclick = () => MENU[G.scen].id === 'zufall' ? startScenario(G.scen) : G.scen < MENU.length - 1 ? startScenario(G.scen + 1) : setPhase('menu');
-  $('rNote').textContent = G.showHeat ? 'Heatmap: Drehkranzpositionen, grün = alle Personen erreichbar (heller = besser), gelb = nur ein Teil. Sterne mit Nummer = Referenzplan. Kreise = deine Aufstellungen.' : '';
+  $('rNote').textContent = G.showHeat ? `Heatmap: Drehkranzpositionen, grün = alle Personen erreichbar (heller = besser), gelb = nur ein Teil. Sterne mit Nummer = Referenzplan${sol.refTrupp >= 0 ? `, dazu Trupp mit Steckleiter für Person ${S.persons[sol.refTrupp].id}` : ''}. Kreise = deine Aufstellungen.` : '';
   drawSide();
 }
 
 function copyResult() {
   const S = G.S, sol = solve(S), f = G.result;
   const lines = [
-    `Drehleiter.Sim Spieltest 1 v2 · ${S.name}${S.seed ? ' (Seed ' + S.seed + ')' : ''} · Modus ${G.mode === 'train' ? 'Ausbildung' : 'Einsatz'}`,
-    `Einsatzzeit ${fmtT(gameTime())} (Referenz ${fmtT(sol.refTotal)}) · gerettet ${nRescued()}/${S.persons.length} · Schrittlänge ${nf(G.stepLen, 2)} m · gegangen ${nf(G.walked)} m`,
-    ...G.attempts.map((a, i) => `Aufstellung ${i + 1}: x=${nf(a.x)} y=${nf(a.y)}, Ausrichtung ${Math.round(((deg(a.th) % 360) + 360) % 360)}°, Stützen VL/VR/HL/HR ${a.sup.join('/')}, gerettet: ${a.rescued.join(', ') || 'niemand'}`),
-    ...S.persons.map((p, i) => `Person ${p.id} (${p.floor}. OG, ${S.facades[p.fi].name}): ${G.rescued[i] ? 'gerettet ' + fmtT(G.rescued[i].at) + ', ' + G.rescued[i].kind + ', Score ' + G.rescued[i].score + '/' + sol.pBest[i] : 'nicht gerettet'}`),
-    `Referenz: ${sol.ref.map((c, i) => `${i + 1}) x=${nf(c.x)} y=${nf(c.y)} ${Math.round(deg(c.th))}°`).join(' ')}`,
+    `Drehleiter.Sim Spieltest 1 v3 · ${S.name}${S.seed ? ' (Seed ' + S.seed + ')' : ''} · Modus ${G.mode === 'train' ? 'Ausbildung' : 'Einsatz'}`,
+    `Einsatzzeit ${fmtT(endTime())} (Referenz ${fmtT(sol.refTotal)}) · gerettet ${nRescued()}/${S.persons.length} · Schrittlänge ${nf(G.stepLen, 2)} m · gegangen ${nf(G.walked)} m`,
+    G.trupp.jacks || G.trupp.ladder >= 0 ? `Trupp: ${G.trupp.jacks ? G.trupp.jacks + '× Go-Jacks' : ''}${G.trupp.jacks && G.trupp.ladder >= 0 ? ', ' : ''}${G.trupp.ladder >= 0 ? 'Steckleiter zu Person ' + S.persons[G.trupp.ladder].id : ''}` : '',
+    ...G.attempts.map((a, i) => `Aufstellung ${i + 1}: x=${nf(a.x)} y=${nf(a.y)}, Ausrichtung ${Math.round(((deg(a.th) % 360) + 360) % 360)}°, Stützen VL/VR/HL/HR ${a.sup.map(e => nf(e, 2)).join('/')} m, Korb ${a.persons} Pers., gerettet: ${a.rescued.join(', ') || 'niemand'}`),
+    ...S.persons.map((p, i) => `Person ${p.id} (${p.floor}. OG, ${S.facades[p.fi].name}): ${G.rescued[i] ? 'gerettet ' + fmtT(G.rescued[i].at) + ', ' + G.rescued[i].kind + ', Score ' + G.rescued[i].score + '/' + sol.refSc[i] : 'nicht gerettet'}`),
+    `Referenz: ${sol.ref.map((c, i) => `${i + 1}) x=${nf(c.x)} y=${nf(c.y)} ${Math.round(deg(c.th))}°`).join(' ')}${sol.refTrupp >= 0 ? ' + Trupp für ' + S.persons[sol.refTrupp].id : ''}`,
     f && (G.done || G.ended) ? `Punkte ${f.total} (Qualität ${f.q} %, Planung ${f.plan} %, Zeit ${f.zeit} %)` : ''
   ].filter(Boolean).join('\n');
   navigator.clipboard?.writeText(lines).then(() => toast('Ergebnis kopiert. Einfach im Chat einfügen.'), () => toast('Kopieren nicht erlaubt.'));
@@ -961,11 +1149,18 @@ function drawWorld(now) {
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   });
   for (const m of S.manholes) { ctx.fillStyle = '#25282c'; ctx.beginPath(); ctx.arc(sx(m[0]), sy(m[1]), 0.4 * s, 0, 7); ctx.fill(); ctx.strokeStyle = '#555b62'; ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(sx(m[0] - 0.3), sy(m[1] + k * 0.15)); ctx.lineTo(sx(m[0] + 0.3), sy(m[1] + k * 0.15)); ctx.stroke(); } }
+  for (const c of S.moved || []) {
+    ctx.save(); ctx.translate(sx(c.cx), sy(c.cy)); ctx.rotate(c.ang);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5; rrect(-c.hl * s, -c.hw * s, 2 * c.hl * s, 2 * c.hw * s, s * 0.4); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = `600 ${Math.max(9, s * 0.45)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('versetzt', 0, s * 0.18); ctx.textAlign = 'start';
+    ctx.restore();
+  }
   for (const c of S.cars) {
     ctx.save(); ctx.translate(sx(c.cx), sy(c.cy)); ctx.rotate(c.ang);
     ctx.fillStyle = 'rgba(0,0,0,.3)'; rrect(-c.hl * s + 2, -c.hw * s + 3, 2 * c.hl * s, 2 * c.hw * s, s * 0.4); ctx.fill();
     ctx.fillStyle = c.col; rrect(-c.hl * s, -c.hw * s, 2 * c.hl * s, 2 * c.hw * s, s * 0.4); ctx.fill();
     ctx.fillStyle = 'rgba(20,30,40,.75)'; rrect(-0.9 * s, (-c.hw + 0.2) * s, 2.0 * s, (2 * c.hw - 0.4) * s, s * 0.2); ctx.fill();
+    if (c.tall) { ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.1); ctx.beginPath(); ctx.moveTo(-0.9 * s, (-c.hw + 0.35) * s); ctx.lineTo(1.1 * s, (-c.hw + 0.35) * s); ctx.moveTo(-0.9 * s, (c.hw - 0.35) * s); ctx.lineTo(1.1 * s, (c.hw - 0.35) * s); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(8, s * 0.42)}px Barlow, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('SUV', 0.1 * s, s * 0.15); ctx.textAlign = 'start'; }
     ctx.restore();
   }
   for (const l of S.lamps) { const gl = ctx.createRadialGradient(sx(l[0]), sy(l[1]), 0, sx(l[0]), sy(l[1]), 2.5 * s); gl.addColorStop(0, 'rgba(255,230,160,.25)'); gl.addColorStop(1, 'rgba(255,230,160,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), 2.5 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#c9ced4'; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), Math.max(3, 0.25 * s), 0, 7); ctx.fill(); }
@@ -1036,13 +1231,14 @@ function drawTruck(P, px, py, th, ghost) {
   for (const k of SUPS) {
     const sd = P.sup && P.sup[k], blk = P.blocked === k;
     if (!sd && !blk) continue;
-    const a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1, ext = sd ? sd.ext : VEH.ext[(G.req && G.req[k]) || 'eng'];
+    const a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1, ext = sd ? sd.ext : P.blockedExt;
     const b0 = f.W(a, sg * VEH.wid / 2), b1 = f.W(a, sg * ext);
     ctx.strokeStyle = blk ? '#ff5a4f' : '#e3e3e0'; ctx.lineWidth = Math.max(3, s * 0.25); ctx.beginPath(); ctx.moveTo(sx(b0[0]), sy(b0[1])); ctx.lineTo(sx(b1[0]), sy(b1[1])); ctx.stroke();
     ctx.fillStyle = blk ? '#ff5a4f' : (sd.warns.length ? '#f2a531' : '#f1f1ee'); ctx.fillRect(sx(b1[0]) - 0.35 * s, sy(b1[1]) - 0.35 * s, 0.7 * s, 0.7 * s);
   }
   if (ghost) {
     ctx.save(); ctx.translate(sx(px), sy(py)); ctx.rotate(th);
+    if (!P.ok && P.part) { const pp = bodyParts(frame(0, 0, 0), 0).find(q => q.name === P.part); if (pp) { ctx.fillStyle = 'rgba(255,90,79,.45)'; ctx.fillRect(pp.s0 * s, -VEH.wid / 2 * s, (pp.s1 - pp.s0) * s, VEH.wid * s); } }
     ctx.setLineDash([6, 5]); ctx.strokeStyle = P.ok ? '#fff' : '#ff5a4f'; ctx.lineWidth = 2;
     ctx.strokeRect(-VEH.rear * s, -VEH.wid / 2 * s, VEH.len * s, VEH.wid * s); ctx.setLineDash([]);
     const cx = (VEH.len - VEH.rear - 1) * s; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx + 0.8 * s, 0); ctx.lineTo(cx, -0.6 * s); ctx.lineTo(cx, 0.6 * s); ctx.fill();
@@ -1050,13 +1246,20 @@ function drawTruck(P, px, py, th, ghost) {
   } else drawTruckBody(px, py, th);
 }
 function drawLadderTop(P, r) {
-  const s = view.s;
+  const s = view.s, ux = Math.cos(r.az), uy = Math.sin(r.az), hA = r.hA ?? r.h;
+  const ax = P.px + ux * hA, ay = P.py + uy * hA;
+  ctx.lineCap = 'round';
   ctx.strokeStyle = r.ok ? '#e9e6df' : '#ff5a4f'; ctx.lineWidth = Math.max(4, 0.5 * s);
-  ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(r.tipX), sy(r.tipY)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(ax), sy(ay)); ctx.stroke();
   ctx.strokeStyle = '#3a3e44'; ctx.lineWidth = Math.max(1.5, 0.15 * s); ctx.stroke();
-  ctx.strokeStyle = '#bfc3c7'; ctx.lineWidth = Math.max(4, 0.5 * s); ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(P.px - Math.cos(r.az) * VEH.swingR), sy(P.py - Math.sin(r.az) * VEH.swingR)); ctx.stroke();
+  ctx.strokeStyle = r.ok ? '#f2d27a' : '#ff8a82'; ctx.lineWidth = Math.max(3, 0.38 * s);
+  ctx.beginPath(); ctx.moveTo(sx(ax), sy(ay)); ctx.lineTo(sx(r.tipX), sy(r.tipY)); ctx.stroke();
+  ctx.fillStyle = '#3a3e44'; ctx.beginPath(); ctx.arc(sx(ax), sy(ay), Math.max(2.5, 0.22 * s), 0, 7); ctx.fill();
+  ctx.strokeStyle = '#bfc3c7'; ctx.lineWidth = Math.max(4, 0.5 * s); ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(P.px - ux * VEH.swingR), sy(P.py - uy * VEH.swingR)); ctx.stroke();
+  ctx.lineCap = 'butt';
   ctx.save(); ctx.translate(sx(r.tipX), sy(r.tipY)); ctx.rotate(r.az);
-  ctx.fillStyle = r.ok ? '#46b97f' : '#ff5a4f'; ctx.fillRect(-0.2 * s, -VEH.korbW / 2 * s, (VEH.korbFwd + 0.2) * s, VEH.korbW * s);
+  ctx.fillStyle = r.ok ? '#46b97f' : '#ff5a4f'; ctx.fillRect(0, -VEH.korbW / 2 * s, VEH.korbD * s, VEH.korbW * s);
+  ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1; ctx.strokeRect(0, -VEH.korbW / 2 * s, VEH.korbD * s, VEH.korbW * s);
   ctx.restore();
   ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(sx(P.px), sy(P.py), 0.75 * s, 0, 7); ctx.fill();
 }
@@ -1076,26 +1279,36 @@ function drawSide() {
   const c = $('side'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   c.width = r.width * dpr; c.height = r.height * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const S = G.S, E = G.last.E, Wd = r.width, Hd = r.height, rr = E.res[G.sel];
+  const S = G.S, Wd = r.width, Hd = r.height;
   g.fillStyle = '#0c0f12'; g.fillRect(0, 0, Wd, Hd);
-  if (!E.P.ok || !rr || rr.h == null) { g.fillStyle = '#a9b0b8'; g.font = '14px Barlow, sans-serif'; g.fillText(E.P.ok ? 'Für diese Person keine Leiterstellung möglich.' : 'Keine gültige Aufstellung.', 14, 26); return; }
+  const E = G.last && G.last.E, rr = E && E.res[G.sel];
+  if (!E || !E.P.ok || !rr || rr.L == null) { g.fillStyle = '#a9b0b8'; g.font = '14px Barlow, sans-serif'; g.fillText(!E ? (G.rescued[G.sel] && G.rescued[G.sel].trupp ? 'Person vom Trupp mit Steckleiter gerettet.' : 'Keine Drehleiter-Aufstellung.') : E.P.ok ? 'Für diese Person keine Leiterstellung möglich.' : 'Keine gültige Aufstellung.', 14, 26); return; }
   const P = E.P, person = S.persons[G.sel], b = B(S, person.b), fa = S.facades[person.fi];
-  const ux = Math.cos(rr.az), uy = Math.sin(rr.az), un = -(ux * fa.n[0] + uy * fa.n[1]), Df = rr.dP / un;
-  const topZ = Math.max(roofZ(b) + 2, rr.korbZ + 3);
+  const ux = Math.cos(rr.az), uy = Math.sin(rr.az), un = -(ux * fa.n[0] + uy * fa.n[1]);
+  const front = un > 0.35, Df = front ? rr.dP / un : rr.h + VEH.korbD + 1.5;
+  const zt = rr.korbZ + VEH.korbDrop, topZ = Math.max(roofZ(b) + 2, zt + 3, rr.zA + 2);
   const s = Math.min((Wd - 30) / (Df + 8), (Hd - 24) / topZ), X = d => 14 + (d + 3) * s, Z = z => Hd - 14 - z * s;
   g.fillStyle = '#23292f'; g.fillRect(0, Z(0), Wd, 14);
-  g.fillStyle = '#2b3037'; g.fillRect(X(Df), Z(roofZ(b)), Wd - X(Df), roofZ(b) * s);
-  for (let n = 0; n < b.floors; n++) { g.fillStyle = n === person.floor ? '#e8b25a' : '#171b20'; g.fillRect(X(Df) - 2, Z(winTop(b, n)), 5, (winTop(b, n) - b.sockel - n * b.floorH - 0.9) * s); }
+  if (front) {
+    g.fillStyle = '#2b3037'; g.fillRect(X(Df), Z(roofZ(b)), Wd - X(Df), roofZ(b) * s);
+    for (let n = 0; n < b.floors; n++) { g.fillStyle = n === person.floor ? '#e8b25a' : '#171b20'; g.fillRect(X(Df) - 2, Z(winTop(b, n)), 5, (winTop(b, n) - b.sockel - n * b.floorH - 0.9) * s); }
+  } else {
+    g.fillStyle = 'rgba(43,48,55,.75)'; g.fillRect(X(-3), Z(roofZ(b)), Wd, roofZ(b) * s);
+    g.fillStyle = '#e8b25a'; g.fillRect(X(rr.h + VEH.korbD / 2 - 0.6), Z(winTop(b, person.floor)), 1.2 * s, (winTop(b, person.floor) - brZ(b, person.floor)) * s);
+    g.fillStyle = '#a9b0b8'; g.font = '11px Barlow, sans-serif'; g.fillText('Fassade läuft parallel zur Leiter (dahinter)', 10, 32);
+  }
   const prj = (x, y) => { const dx = x - P.px, dy = y - P.py; return [dx * ux + dy * uy, Math.abs(-dx * uy + dy * ux)]; };
   for (const t of S.trees) { const [al, lat] = prj(t.x, t.y); if (lat < t.r && al > -3) { const k = Math.sqrt(t.r * t.r - lat * lat) / t.r; g.fillStyle = 'rgba(70,150,85,.55)'; g.beginPath(); g.ellipse(X(al), Z(t.hc), t.r * k * s, t.rv * k * s, 0, 0, 7); g.fill(); } }
   for (const l of S.lamps) { const [al, lat] = prj(l[0], l[1]); if (lat < 1.2 && al > -3) { g.strokeStyle = '#8d949c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(al), Z(0)); g.lineTo(X(al), Z(6)); g.stroke(); } }
   for (const sm of S.smoke) { const [al, lat] = prj(sm.W[0], sm.W[1]); const bs = B(S, sm.b); if (lat < 2.5) { const z0 = winTop(bs, sm.floor) - 0.6, gr = g.createLinearGradient(0, Z(z0), 0, Z(z0 + 2.2 * bs.floorH)); gr.addColorStop(0, sm.fire ? 'rgba(255,110,30,.6)' : 'rgba(120,120,125,.6)'); gr.addColorStop(1, 'rgba(120,120,125,0)'); g.fillStyle = gr; g.fillRect(X(al - 2.2), Z(z0 + 2.2 * bs.floorH), 2.2 * s, 2.2 * bs.floorH * s); } }
   g.fillStyle = '#c8231b'; g.fillRect(X(-2.5), Z(2.6), 5 * s, 2.1 * s);
-  const tipZ = rr.korbZ + VEH.korbDrop;
-  g.strokeStyle = '#bfc3c7'; g.lineWidth = Math.max(3, s * 0.35); g.lineCap = 'round'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(-VEH.swingR), Z(VEH.swingZ)); g.stroke();
-  g.strokeStyle = rr.ok ? '#e9e6df' : '#ff5a4f'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(rr.h), Z(tipZ)); g.stroke();
-  g.fillStyle = rr.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(rr.h - 0.2), Z(rr.korbZ + 1.1), (VEH.korbFwd + 0.2) * s, 1.1 * s);
-  g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText(`Schnitt entlang der Leiter · Person ${person.id}`, 10, 16);
+  g.lineCap = 'round';
+  g.strokeStyle = '#bfc3c7'; g.lineWidth = Math.max(3, s * 0.35); g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(-VEH.swingR), Z(VEH.swingZ)); g.stroke();
+  g.strokeStyle = rr.ok ? '#e9e6df' : '#ff5a4f'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(rr.hA), Z(rr.zA)); g.stroke();
+  g.strokeStyle = rr.ok ? '#f2d27a' : '#ff8a82'; g.lineWidth = Math.max(2.5, s * 0.28); g.beginPath(); g.moveTo(X(rr.hA), Z(rr.zA)); g.lineTo(X(rr.h), Z(zt)); g.stroke();
+  g.lineCap = 'butt';
+  g.fillStyle = rr.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(rr.h), Z(rr.korbZ + 1.1), VEH.korbD * s, 1.1 * s);
+  g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText(`Schnitt entlang der Leiter · Person ${person.id} · Gelenkteil ${rr.bend}°`, 10, 16);
 }
 
 // ---------- Hauptschleife ----------
@@ -1119,6 +1332,7 @@ function loop(now) {
     $('hSteps').textContent = steps;
     if (G.mode === 'train') { const fd = facadeDist(G.S, G.pl.x, G.pl.y); $('hDist').textContent = fd ? nf(fd.d) + ' m' : '–'; $('hStepM').textContent = nf(steps * G.stepLen) + ' m'; }
   }
+  if (G.phase === 'explore' && G.S) updateActions();
   fitView(); drawWorld(now);
   requestAnimationFrame(loop);
 }
