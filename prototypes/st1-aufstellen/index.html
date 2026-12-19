@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Drehleiter Spieltest 1: Aufstellen</title>
+<meta name="claude:search" content="Browser-Prototyp für ein Drehleiter-Einsatzspiel: Der Spieler erkundet als Drehleiterführer eine Straße in der Draufsicht, schreitet Abstände ab, schätzt die Höhe an der Fassade und markiert die Drehkranzmitte. Danach wertet das Spiel Reichweite, Abstützung und Kollisionen aus und zeigt eine Heatmap der besten Aufstellpositionen. Top-down-Simulation mit Touch- und Tastatursteuerung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#d7261e;--red2:#a51c15;--ink:#f1efe9;--mut:#a9b0b8;--pan:rgba(20,23,27,.92);--line:#343b44;--ok:#46b97f;--warn:#f2a531;--bad:#ff5a4f;--blue:#5aa7ee}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0e1013;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:600 15px Barlow,system-ui,sans-serif;color:var(--ink);background:#2a3038;border:1px solid #3d454f;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--red);border-color:#ff5148}
+button.pri:active{background:var(--red2)}
+button:disabled{opacity:.45}
+h1,h2,h3{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1.05}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.chip{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:8px;min-height:44px}
+.chip small{color:var(--mut);font-size:12px;display:block;line-height:1.1}
+.chip b{font:700 19px "Barlow Condensed",sans-serif;line-height:1.1}
+.chip.train b{color:#8fc8ff}
+.actions{position:absolute;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.actions button{min-width:190px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.hint{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));max-width:330px;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--mut);font-size:13px}
+.hint b{color:var(--ink)}
+.ovl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,11,.72);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.ovl[hidden],.sheet[hidden],.hud[hidden],.actions[hidden],.hint[hidden]{display:none}
+.box{background:#15181c;border:1px solid var(--line);border-radius:16px;max-width:880px;width:100%;max-height:100%;overflow:auto;padding:20px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.brand svg{flex:none}
+.brand h1{font-size:34px}
+.brand h1 span{color:var(--red)}
+.lead{color:var(--mut);margin:4px 0 16px;max-width:640px}
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.scen button{display:block;text-align:left;height:auto;padding:12px 14px;border-radius:12px;background:#1d2228}
+.scen button[aria-pressed=true]{border-color:var(--red);background:#2a1918}
+.scen b{font:700 20px "Barlow Condensed",sans-serif;display:block}
+.scen span{color:var(--mut);font-weight:400;font-size:13px;display:block;margin-top:2px}
+.scen i{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2b3138;color:var(--mut);margin-top:8px;display:inline-block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#1d2228}
+.seg button[aria-pressed=true]{background:#3a4552;color:#fff}
+label.rng{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}
+label.rng input{accent-color:var(--red);width:150px}
+.sheet{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(10px + env(safe-area-inset-bottom));width:min(400px,calc(100% - 20px));background:#15181c;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.sheet h2{font-size:24px}
+.sheet canvas{width:100%;height:180px;background:#0c0f12;border-radius:10px;border:1px solid var(--line);display:block}
+.st{font-size:14px;padding:7px 10px;border-radius:8px;background:#1d2228;border-left:3px solid var(--line)}
+.st.ok{border-left-color:var(--ok)}.st.warn{border-left-color:var(--warn)}.st.bad{border-left-color:var(--bad)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kv div{background:#1d2228;border-radius:8px;padding:6px 8px}
+.kv small{display:block;color:var(--mut);font-size:12px}
+.kv b{font:700 18px "Barlow Condensed",sans-serif}
+.score{display:flex;align-items:baseline;gap:10px}
+.score b{font:700 44px "Barlow Condensed",sans-serif}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 140px}
+.note{font-size:12px;color:var(--mut)}
+#elev{position:absolute;inset:0;background:#0c0f12}
+#elev canvas{width:100%;height:100%;display:block}
+#elev .close{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+#elev .cap{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:440px;font-size:13px;color:var(--mut)}
+#elev .cap b{color:var(--ink)}
+.brief{border-left:4px solid var(--red);padding:4px 0 4px 14px;margin:10px 0 14px}
+.brief .alarm{font:700 14px "Barlow Condensed",sans-serif;color:var(--red);letter-spacing:.5px}
+.brief p{margin:4px 0 0;font-size:18px}
+ul.tips{color:var(--mut);margin:0;padding-left:18px;font-size:14px}
+.toast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#222830;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;pointer-events:none;transition:opacity .3s}
+@media (max-width:700px),(max-height:500px){.actions button{min-width:150px}.brand h1{font-size:26px}.hint{display:none}.sheet{top:calc(58px + env(safe-area-inset-top))}}
+@media (max-height:500px){.sheet canvas{height:130px}}
+@media (max-width:760px){.sheet{top:auto;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));width:auto;height:52%}}
+.rot{display:none}.rot[hidden]{display:none!important}
+@media (orientation:portrait) and (max-width:600px){.rot{display:block;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;color:var(--mut);white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <button id="bMenu" aria-label="Menü">☰</button>
+    <div class="chip"><div><small>Einsatz</small><b id="hScen">–</b></div></div>
+    <div class="chip"><div><small>Einsatzzeit</small><b id="hTime">0:00</b></div></div>
+    <div class="chip"><div><small>Schritte</small><b id="hSteps">0</b></div><button id="bReset" style="min-height:34px;padding:0 10px" aria-label="Schrittzähler zurücksetzen">↺ 0</button></div>
+    <div class="chip train" id="hTrain"><div><small>Abstand Fassade</small><b id="hDist">–</b></div><div><small>Schritte in m</small><b id="hStepM">–</b></div></div>
+  </div>
+
+  <div class="hint" id="hint" hidden>
+    <b>Gehen:</b> WASD/Pfeiltasten oder links auf den Bildschirm tippen und ziehen. <b>Fassade ansehen</b> zum Schätzen der Höhe. Stelle dich auf die gewünschte Drehkranzmitte und markiere sie.
+  </div>
+
+  <div class="actions" id="actions" hidden>
+    <button id="bElev">Fassade ansehen</button>
+    <button id="bMark" class="pri">Drehkranzmitte markieren</button>
+  </div>
+
+  <div class="sheet" id="placeSheet" hidden>
+    <h2>Aufstellung festlegen</h2>
+    <p class="note" style="margin:0">Die Markierung ist die Drehkranzmitte. Wähle die Fahrtrichtung. Der Umriss zeigt Fahrzeug und Abstützung (voll, wo Platz ist, sonst schmal).</p>
+    <div class="seg" role="group" aria-label="Fahrtrichtung">
+      <button id="bDirL" aria-pressed="false">◀ nach links</button>
+      <button id="bDirR" aria-pressed="true">nach rechts ▶</button>
+    </div>
+    <div id="placeInfo"></div>
+    <div class="btns">
+      <button id="bCancel">Zurück</button>
+      <button id="bConfirm" class="pri">Maschinist einweisen</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="resSheet" hidden>
+    <h2 id="rTitle">Ergebnis</h2>
+    <canvas id="side"></canvas>
+    <div class="kv" id="rKv"></div>
+    <div id="rStatus" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div id="rScore"></div>
+    <div class="btns" id="rBtns"></div>
+    <p class="note" id="rNote"></p>
+  </div>
+
+  <div id="elev" hidden>
+    <canvas id="ecv"></canvas>
+    <div class="cap" id="eCap"></div>
+    <button class="close pri" id="bElevClose">Zurück zur Karte</button>
+  </div>
+
+  <div class="ovl" id="menu">
+    <div class="box">
+      <div class="brand">
+        <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="30" width="38" height="14" rx="3" fill="#d7261e"/><rect x="36" y="25" width="14" height="19" rx="3" fill="#a51c15"/><circle cx="12" cy="45" r="5" fill="#111"/><circle cx="42" cy="45" r="5" fill="#111"/><g stroke="#e9e6df" stroke-width="3" stroke-linecap="round"><line x1="14" y1="29" x2="44" y2="6"/></g><rect x="40" y="2" width="10" height="7" rx="1.5" fill="#46b97f"/></svg>
+        <div><div class="note">Spieltest 1 von 6</div><h1>Drehleiter<span>.</span>Sim · Aufstellen</h1></div>
+      </div>
+      <p class="lead">Du bist Drehleiterführer. Erkunde die Lage, schreite Abstände ab, schätze die Höhe und bestimme die Drehkranzmitte. Der erste Versuch zählt am meisten.</p>
+      <div class="scen" id="scenList"></div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Modus">
+          <button id="mTrain" aria-pressed="true">Ausbildung</button>
+          <button id="mOps" aria-pressed="false">Einsatz</button>
+        </div>
+        <label class="rng">Deine Schrittlänge <input type="range" id="stepLen" min="0.6" max="0.95" step="0.01" value="0.8"> <b id="stepLenV">0,80 m</b></label>
+      </div>
+      <p class="note" id="modeNote" style="margin:8px 0 0"></p>
+      <div class="row"><button class="pri" id="bStart" style="min-width:200px">Einsatz starten</button></div>
+      <p class="note" style="margin-top:14px">Prototyp mit vereinfachten, fiktiv-plausiblen Fahrzeugwerten (Klasse 23/12). Kein Ersatz für Ausbildung.</p>
+    </div>
+  </div>
+
+  <div class="ovl" id="briefOvl" hidden>
+    <div class="box" style="max-width:560px">
+      <h2 style="font-size:28px" id="bTitle">–</h2>
+      <div class="brief"><div class="alarm">ALARM · H-RETTUNG</div><p id="bText">–</p></div>
+      <ul class="tips" id="bTips"></ul>
+      <div class="row"><button class="pri" id="bGo" style="min-width:180px">Aussteigen und erkunden</button></div>
+    </div>
+  </div>
+
+  <div class="rot" id="rot">Tipp: Querformat spielt sich besser</div>
+  <div class="toast" id="toast" style="opacity:0"></div>
+</div>
+
+<script>
+{
+// =====================================================================
+//  SIM-CORE: Fahrzeug, Platzierung, Reichweite, Kollision, Bewertung
+// =====================================================================
+const VEH = {
+  len: 10.0, wid: 2.5, rear: 2.3,      // Fahrzeuglänge, -breite, Drehkranz ab Heck [m]
+  pivotH: 3.0, Lmin: 9.0, Lmax: 30.0, aMin: -15, aMax: 75,
+  korbDrop: 0.9, korbFwd: 1.2, korbW: 1.8,
+  outLong: [-1.4, 3.4],                 // Abstützungen längs, relativ zum Drehkranz
+  supFull: 2.75, supNarrow: 1.6,        // seitlich, Mitte bis Tellermitte
+  teller: 0.25,
+  RmaxFull: 16.5, RmaxNarrow: 10.0, perPerson: 1.2, persons: 2
+};
+const STEP_PENALTY = 150; // Sekunden fürs Umsetzen
+
+const SCEN = [
+  {
+    id: 'neubau', name: 'Neubau, freie Straße', diff: 'leicht',
+    text: 'Zimmerbrand in Mehrfamilienhaus. Person am Fenster im 3. OG, Treppenraum verraucht.',
+    tips: ['Wie hoch liegt die Brüstung im 3. OG? Schau dir die Fassade an.', 'Achte auf parkende Autos gegenüber: Die Abstützung braucht Platz.', 'Zu nah ist auch falsch: Die eingefahrene Leiter hat eine Mindestlänge.'],
+    W: 50, H: 24, F: 10, type: 'Neubau', floors: 5, floorH: 2.8, sockel: 0.4, bx: [4, 46], axis0: 5.5, axisSp: 3.0,
+    target: { x: 23.5, floor: 3 }, smoke: [],
+    sidewalks: [[10, 13], [20, 23]], curbs: [13, 20], road: [13, 20], garden: null,
+    cars: [[8, 19.1, 0], [13.2, 19.1, 1], [31, 19.1, 2], [36.3, 19.1, 3], [43, 19.1, 0]],
+    trees: [], lamps: [[19.5, 12.6], [37, 12.6]], manholes: [[23.5, 16.6]],
+    start: [3, 15.5]
+  },
+  {
+    id: 'altbau', name: 'Altbau mit Rauch, Parkstreifen', diff: 'mittel',
+    text: 'Wohnungsbrand im 2. OG, Rauch aus dem Fenster. Person ruft am Fenster im 3. OG daneben.',
+    tips: ['Altbau: hohe Geschosse und Hochparterre. Höhe nicht unterschätzen.', 'Nicht durch die Rauchfahne anleitern.', 'Parkende Autos auf der Hausseite: Wo passen die Stützteller hin?'],
+    W: 50, H: 24, F: 10, type: 'Altbau', floors: 4, floorH: 3.5, sockel: 1.0, bx: [3, 47], axis0: 5, axisSp: 3.0,
+    target: { x: 20, floor: 3 }, smoke: [{ x: 23, floor: 2, fire: false }],
+    sidewalks: [[10, 12.5], [20.5, 23]], curbs: [12.5, 20.5], road: [12.5, 20.5], garden: null,
+    cars: [[3.5, 13.6, 1], [8.8, 13.6, 2], [14, 13.6, 0], [26.5, 13.6, 3], [31.8, 13.6, 1], [37, 13.6, 2], [42.5, 13.6, 0], [19, 19.4, 3], [30, 19.4, 0]],
+    trees: [], lamps: [[11.5, 11], [29, 11]], manholes: [[20.5, 17.2], [36, 16]],
+    start: [3, 17]
+  },
+  {
+    id: 'allee', name: 'Allee mit Vorgarten, 4. OG', diff: 'schwer',
+    text: 'Kellerbrand, Treppenraum unpassierbar. Person am Fenster im 4. OG. Vorgärten und Straßenbäume.',
+    tips: ['Die Baumkronen hängen über Gehweg und Straße. Wo ist die Lücke?', 'Großer Abstand zur Fassade: Lastmoment beachten.', 'Stützteller nicht auf Bordsteinkante oder Schachtdeckel.'],
+    W: 50, H: 25, F: 6, type: 'Neubau', floors: 6, floorH: 3.0, sockel: 0.5, bx: [3, 47], axis0: 5, axisSp: 3.0,
+    target: { x: 26, floor: 4 }, smoke: [{ x: 29, floor: 0, fire: false }],
+    sidewalks: [[12, 15], [22, 25]], curbs: [15, 22], road: [15, 22], garden: { y0: 6, y1: 12, gate: [27.5, 29.5] },
+    cars: [[9, 21, 1], [40, 21, 2]],
+    trees: [[6, 14.2], [14, 14.2], [22, 14.2], [30, 14.2], [38, 14.2], [46, 14.2]].map(([x, y]) => ({ x, y, r: 3.2, hc: 7.5, rv: 3.0 })),
+    lamps: [[10, 12.4], [34, 12.4]], manholes: [[26, 18.6], [18, 17]],
+    start: [2, 18.5]
+  }
+];
+const CAR_L = 4.4, CAR_W = 1.8, CAR_COL = ['#3b6fb6', '#c9c9c4', '#2f2f33', '#8a3a2e'];
+
+const brZ = (S, n) => S.sockel + n * S.floorH + 0.9;          // Brüstung n. OG
+const winTop = (S, n) => S.sockel + n * S.floorH + 2.3;
+const roofZ = S => S.sockel + S.floors * S.floorH;
+
+function vehFrame(px, py, dir) { // Längsachse u = (dir,0); Hausseite = -y
+  return { L: (a, lat) => [px + dir * a, py + lat] }; // lat negativ = Richtung Haus
+}
+function inRect(x, y, cx, cy, hw, hh) { return Math.abs(x - cx) <= hw && Math.abs(y - cy) <= hh; }
+function segHitsRect(ax, ay, bx, by, cx, cy, hw, hh) {
+  for (let i = 0; i <= 12; i++) { const t = i / 12; if (inRect(ax + (bx - ax) * t, ay + (by - ay) * t, cx, cy, hw, hh)) return true; }
+  return false;
+}
+
+// Platzierung prüfen: Fahrzeug + Abstützung (automatisch voll/schmal)
+function place(S, px, py, dir) {
+  const issues = [];
+  const f = vehFrame(px, py, dir);
+  const a0 = -VEH.rear, a1 = VEH.len - VEH.rear, hw = VEH.wid / 2;
+  const top = S.garden ? S.garden.y1 : S.F;
+  // Fahrzeugfläche
+  const corners = [[a0, -hw], [a1, -hw], [a0, hw], [a1, hw]].map(([a, l]) => f.L(a, l));
+  const minX = Math.min(...corners.map(c => c[0])), maxX = Math.max(...corners.map(c => c[0]));
+  if (minX < 0 || maxX > S.W) return { ok: false, why: 'Fahrzeug ragt aus dem Einsatzbereich.' };
+  if (py - hw < top || py + hw > S.sidewalks[1][1]) return { ok: false, why: 'Fahrzeug steht nicht auf befahrbarer Fläche.' };
+  const cx = (minX + maxX) / 2;
+  for (const c of S.cars) if (Math.abs(c[0] - cx) < (maxX - minX) / 2 + CAR_L / 2 && Math.abs(c[1] - py) < hw + CAR_W / 2) return { ok: false, why: 'Fahrzeug kollidiert mit parkendem Auto.' };
+  for (const t of S.trees) if (Math.abs(t.x - cx) < (maxX - minX) / 2 + 0.7 && Math.abs(t.y - py) < hw + 0.7) return { ok: false, why: 'Fahrzeug steht auf einer Baumscheibe.' };
+  for (const l of S.lamps) if (Math.abs(l[0] - cx) < (maxX - minX) / 2 + 0.25 && Math.abs(l[1] - py) < hw + 0.25) return { ok: false, why: 'Fahrzeug kollidiert mit einer Laterne.' };
+  if (S.sidewalks.some(([y0, y1]) => py - hw < y1 && py + hw > y0) && !(py - hw >= S.road[0] && py + hw <= S.road[1])) issues.push(['warn', 'Fahrzeug steht teilweise auf dem Gehweg (Tragfähigkeit prüfen).']);
+  // Abstützungen je Seite
+  const sides = {};
+  for (const [side, sgn] of [['haus', -1], ['strasse', 1]]) {
+    let chosen = null;
+    for (const [mode, dist] of [['voll', VEH.supFull], ['schmal', VEH.supNarrow]]) {
+      const res = tellerCheck(S, f, sgn, dist, top);
+      if (res.bad.length === 0) { chosen = { mode, dist, warns: res.warns, pts: res.pts }; break; }
+      if (mode === 'schmal') chosen = { mode: 'blockiert', dist, bad: res.bad, pts: res.pts };
+    }
+    sides[side] = chosen;
+    if (chosen.mode === 'blockiert') return { ok: false, why: `Abstützung ${side === 'haus' ? 'Hausseite' : 'Straßenseite'} nicht möglich: ${chosen.bad[0]}`, sides, px, py, dir };
+    chosen.warns.forEach(w => issues.push(['warn', w]));
+  }
+  return { ok: true, issues, sides, px, py, dir };
+}
+function tellerCheck(S, f, sgn, dist, top) {
+  const bad = [], warns = [], pts = [];
+  for (const a of VEH.outLong) {
+    const [tx, ty] = f.L(a, sgn * dist); pts.push([tx, ty]);
+    const [bx, by] = f.L(a, sgn * VEH.wid / 2);
+    const r = VEH.teller;
+    for (const c of S.cars) {
+      if (inRect(tx, ty, c[0], c[1], CAR_L / 2 + r, CAR_W / 2 + r) || segHitsRect(bx, by, tx, ty, c[0], c[1], CAR_L / 2, CAR_W / 2)) { bad.push('parkendes Auto im Weg'); }
+    }
+    for (const t of S.trees) if (Math.hypot(tx - t.x, ty - t.y) < 0.8 + r) bad.push('Teller auf Baumscheibe');
+    for (const l of S.lamps) if (Math.hypot(tx - l[0], ty - l[1]) < 0.3 + r) bad.push('Laterne im Weg');
+    for (const m of S.manholes) if (Math.hypot(tx - m[0], ty - m[1]) < 0.45 + r) bad.push('Teller auf Schachtdeckel');
+    if (ty < top + 0.2 || ty > S.H - 0.2) bad.push('kein Platz bis zur Grundstücksgrenze');
+    for (const cy of S.curbs) if (Math.abs(ty - cy) < 0.3) { warns.push('Stützteller auf Bordsteinkante: Unterlegplatte und Ausrichtung prüfen.'); break; }
+  }
+  return { bad: [...new Set(bad)], warns: [...new Set(warns)], pts };
+}
+
+// Reichweite und Kollisionen für eine gültige Platzierung
+function reach(S, P) {
+  const st = [];
+  const tx = S.target.x, F = S.F, px = P.px, py = P.py;
+  const dxh = tx - px, dyh = F - py; // dyh negativ
+  const D = Math.hypot(dxh, dyh);
+  const cosPhi = (py - F) / D, phi = Math.acos(Math.max(-1, Math.min(1, cosPhi))) * 180 / Math.PI;
+  const az = Math.atan2(dyh, dxh);
+  const oblique = (VEH.korbW / 2) * Math.tan(Math.min(phi, 70) * Math.PI / 180);
+  const h = D - 0.3 - VEH.korbFwd - oblique;
+  const korbZ = brZ(S, S.target.floor) - 0.15;
+  const tipZ = korbZ + VEH.korbDrop, dz = tipZ - VEH.pivotH;
+  const L = Math.hypot(h, dz), a = Math.atan2(dz, h) * 180 / Math.PI;
+  const R = h + VEH.korbFwd;
+  // zulässige Ausladung je nach Abstützung in Ausfahrrichtung
+  const rel = az - (P.dir > 0 ? 0 : Math.PI);
+  const sLat = Math.abs(Math.sin(rel));
+  const sideUsed = Math.sin(az) < 0 ? 'haus' : 'strasse';
+  const narrow = P.sides[sideUsed].mode === 'schmal';
+  const full = VEH.RmaxFull - (VEH.persons - 1) * VEH.perPerson;
+  const nar = VEH.RmaxNarrow - (VEH.persons - 1) * VEH.perPerson;
+  const Rm = narrow ? full - (full - nar) * sLat * sLat : full;
+  let ok = true;
+  if (h <= 0.3) { st.push(['bad', 'Zu nah: Korb passt nicht vor die Fassade.']); ok = false; }
+  else {
+    if (a > VEH.aMax) { st.push(['bad', `Aufrichtwinkel ${a.toFixed(0)}° über ${VEH.aMax}°: zu nah aufgestellt.`]); ok = false; }
+    if (L < VEH.Lmin) { st.push(['bad', `Unter Mindestreichweite: Die eingefahrene Leiter (${VEH.Lmin} m) schießt über das Ziel hinaus. Weiter weg aufstellen.`]); ok = false; }
+    if (L > VEH.Lmax) { st.push(['bad', `Leiterlänge ${L.toFixed(1)} m reicht nicht (max. ${VEH.Lmax} m).`]); ok = false; }
+    if (R > Rm) { st.push(['bad', `Lastmomentbegrenzung: Ausladung ${R.toFixed(1)} m über zulässigen ${Rm.toFixed(1)} m${narrow ? ' (schmale Abstützung auf dieser Seite)' : ''}.`]); ok = false; }
+  }
+  if (phi > 65) { st.push(['bad', `Anleiterwinkel zur Fassade ${phi.toFixed(0)}°: Korb kommt nicht sinnvoll ans Fenster.`]); ok = false; }
+  else if (phi > 45) st.push(['warn', `Sehr schräges Anleitern (${phi.toFixed(0)}° zur Fassade): Übersteigen für die Person schwierig.`]);
+  // 3D-Kollision entlang Leiter und Korb
+  const ux = Math.cos(az), uy = Math.sin(az);
+  const tipX = px + ux * h, tipY = py + uy * h;
+  const pts = [];
+  if (h > 0.3) {
+    for (let i = 0; i <= 50; i++) { const t = i / 50; pts.push([px + (tipX - px) * t, py + (tipY - py) * t, VEH.pivotH + dz * t, 'leiter']); }
+    const vx = -uy, vy = ux; // quer
+    for (const fw of [0, VEH.korbFwd * 0.5, VEH.korbFwd]) for (const q of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const zz of [korbZ, korbZ + 1.1])
+      pts.push([tipX + ux * fw + vx * q, tipY + uy * fw + vy * q, zz, 'korb']);
+  }
+  let hitTree = false, hitLamp = false, hitBuild = false, inSmoke = null;
+  for (const [x, y, z, part] of pts) {
+    for (const t of S.trees) {
+      const e = ((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv);
+      if (e < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) hitTree = true;
+    }
+    for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) hitLamp = true;
+    if (y < F - 0.05 && z < roofZ(S) + 1) hitBuild = true;
+    for (const sm of S.smoke) {
+      const z0 = winTop(S, sm.floor) - 0.6, z1 = z0 + 2.2 * S.floorH;
+      const wdt = 1.4 + (z - z0) * 0.25;
+      if (z > z0 && z < z1 && Math.abs(x - sm.x) < wdt && y > F && y < F + 2.2) inSmoke = inSmoke === 'fire' ? 'fire' : (sm.fire ? 'fire' : 'smoke');
+    }
+  }
+  if (hitTree) { st.push(['bad', 'Kollision mit Baumkrone: Leiterpark oder Korb läuft durch den Baum.']); ok = false; }
+  if (hitLamp) { st.push(['bad', 'Kollision mit Laterne.']); ok = false; }
+  if (hitBuild) { st.push(['bad', 'Kollision mit dem Gebäude.']); ok = false; }
+  if (inSmoke === 'fire') { st.push(['bad', 'Leiter oder Korb im Flammenbereich: Hitzeschaden, Rückzug.']); ok = false; }
+  else if (inSmoke === 'smoke') st.push(['warn', 'Leiter oder Korb durchquert die Rauchfahne: keine Sicht, Atemschutz nötig.']);
+  return { ok, st, D, phi, h, L, a, R, Rm, korbZ, tipX, tipY, az, narrow, sideUsed, horiz: py - F };
+}
+
+function evaluate(S, px, py, dir) {
+  const P = place(S, px, py, dir);
+  if (!P.ok) return { P, R: null, ok: false, score: 0, st: [['bad', P.why]] };
+  const R = reach(S, P);
+  const st = [...R.st, ...P.issues];
+  let score = 0;
+  if (R.ok) {
+    score = 100;
+    for (const [c, t] of P.issues) score -= /Bordstein/.test(t) ? 10 : 6;
+    if (P.sides.haus.mode === 'schmal') score -= 8;
+    if (P.sides.strasse.mode === 'schmal') score -= 8;
+    if (R.st.some(s => /Rauch/.test(s[1]))) score -= 25;
+    if (R.phi > 20) score -= (R.phi - 20) * 0.7;
+    const res = R.Rm - R.R; if (res < 2) score -= (2 - res) * 10;
+    if (R.a > 70) score -= (R.a - 70) * 2;
+    score = Math.max(5, Math.round(score));
+  }
+  if (R.ok) st.unshift(['ok', `Person im ${S.target.floor}. OG erreichbar. Reserve Ausladung ${(R.Rm - R.R).toFixed(1)} m.`]);
+  return { P, R, ok: R.ok, score, st };
+}
+
+const bestCache = {};
+function solve(S) {
+  if (bestCache[S.id]) return bestCache[S.id];
+  const cells = []; let best = null;
+  const top = (S.garden ? S.garden.y1 : S.F) + 1.25, bot = S.sidewalks[1][1] - 1.25;
+  for (let x = 0.25; x < S.W; x += 0.5) for (let y = top; y <= bot; y += 0.5) {
+    let bs = 0, bd = 1;
+    for (const dir of [1, -1]) { const e = evaluate(S, x, y, dir); if (e.score > bs) { bs = e.score; bd = dir; } }
+    cells.push([x, y, bs, bd]);
+    if (!best || bs > best[2]) best = [x, y, bs, bd];
+  }
+  return (bestCache[S.id] = { cells, best });
+}
+
+// =====================================================================
+//  SPIELZUSTAND
+// =====================================================================
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const G = {
+  scen: 0, mode: 'train', stepLen: 0.8,
+  phase: 'menu', // menu | brief | explore | place | result | debrief
+  S: null, pl: { x: 0, y: 0, a: 0 }, walked: 0, stepBase: 0, t0: 0, penalty: 0, moves: 0,
+  mark: null, dir: 1, attempts: [], last: null, showHeat: false, wait: null
+};
+let keys = {}, joy = null, view = { s: 10, ox: 0, oy: 0 };
+
+function fmtT(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+const nf = (v, d = 1) => v.toFixed(d).replace('.', ',');
+function gameTime() { return (G.t1 ?? performance.now()) / 1000 - G.t0 / 1000 + G.penalty; }
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.opacity = 0, 2200); }
+
+// ---------- Menü ----------
+function renderMenu() {
+  $('scenList').innerHTML = SCEN.map((s, i) => `<button data-i="${i}" aria-pressed="${i === G.scen}"><b>${i + 1} · ${s.name}</b><span>${s.text}</span><i>${s.diff}</i></button>`).join('');
+  $('mTrain').setAttribute('aria-pressed', G.mode === 'train'); $('mOps').setAttribute('aria-pressed', G.mode === 'ops');
+  $('modeNote').textContent = G.mode === 'train' ? 'Ausbildung: Abstand zur Fassade und Schritte in Metern werden angezeigt, Höhenmaßstab an der Fassade, Klick/Tipp auf die Karte versetzt dich direkt.' : 'Einsatz: keine Messhilfen. Nur Schritte zählen und schätzen. Jedes Umsetzen kostet 2:30 min.';
+  $('stepLen').value = G.stepLen; $('stepLenV').textContent = nf(G.stepLen, 2) + ' m';
+}
+$('scenList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { G.scen = +b.dataset.i; renderMenu(); save(); } });
+$('mTrain').onclick = () => { G.mode = 'train'; renderMenu(); save(); };
+$('mOps').onclick = () => { G.mode = 'ops'; renderMenu(); save(); };
+$('stepLen').oninput = e => { G.stepLen = +e.target.value; $('stepLenV').textContent = nf(G.stepLen, 2) + ' m'; save(); };
+$('bStart').onclick = () => startScenario(G.scen);
+$('bMenu').onclick = () => setPhase('menu');
+
+function startScenario(i) {
+  G.scen = i; G.S = SCEN[i];
+  Object.assign(G, { walked: 0, stepBase: 0, penalty: 0, moves: 0, mark: null, dir: 1, attempts: [], last: null, showHeat: false, t1: null });
+  G.pl = { x: G.S.start[0], y: G.S.start[1], a: -Math.PI / 2 };
+  $('bTitle').textContent = G.S.name; $('bText').textContent = G.S.text;
+  $('bTips').innerHTML = (G.mode === 'train' ? G.S.tips : ['Einsatzmodus: keine Hilfen. Viel Erfolg.']).map(t => `<li>${t}</li>`).join('');
+  setPhase('brief');
+  setTimeout(() => solve(G.S), 30); // Ideallösung im Hintergrund vorberechnen
+}
+$('bGo').onclick = () => { G.t0 = performance.now(); setPhase('explore'); };
+
+function setPhase(p) {
+  G.phase = p;
+  $('menu').hidden = p !== 'menu';
+  $('briefOvl').hidden = p !== 'brief';
+  const inGame = !['menu', 'brief'].includes(p);
+  $('hud').hidden = !inGame;
+  $('actions').hidden = p !== 'explore';
+  $('hint').hidden = p !== 'explore';
+  $('placeSheet').hidden = p !== 'place';
+  $('resSheet').hidden = !['result', 'debrief'].includes(p);
+  $('hTrain').hidden = G.mode !== 'train';
+  $('rot').hidden = p !== 'explore';
+  if (p === 'menu') renderMenu();
+  if (G.S) $('hScen').textContent = G.S.name;
+  if (p === 'place') updatePlace();
+}
+
+// ---------- Erkunden ----------
+$('bReset').onclick = () => { G.stepBase = G.walked; };
+$('bMark').onclick = () => { G.mark = { x: G.pl.x, y: G.pl.y }; setPhase('place'); };
+$('bElev').onclick = () => openElev();
+$('bElevClose').onclick = () => { $('elev').hidden = true; };
+$('bDirL').onclick = () => { G.dir = -1; updatePlace(); };
+$('bDirR').onclick = () => { G.dir = 1; updatePlace(); };
+$('bCancel').onclick = () => { G.mark = null; setPhase('explore'); };
+$('bConfirm').onclick = () => confirmPlacement();
+
+function updatePlace() {
+  $('bDirL').setAttribute('aria-pressed', G.dir < 0); $('bDirR').setAttribute('aria-pressed', G.dir > 0);
+  const P = place(G.S, G.mark.x, G.mark.y, G.dir);
+  const html = [];
+  if (!P.ok) html.push(`<div class="st bad">${P.why}</div>`);
+  else {
+    html.push(`<div class="st ok">Abstützung Hausseite: <b>${P.sides.haus.mode}</b> · Straßenseite: <b>${P.sides.strasse.mode}</b></div>`);
+    P.issues.forEach(([c, t]) => html.push(`<div class="st ${c}">${t}</div>`));
+  }
+  $('placeInfo').innerHTML = html.join('');
+  $('bConfirm').disabled = !P.ok;
+  G.preview = P;
+}
+
+function confirmPlacement() {
+  const e = evaluate(G.S, G.mark.x, G.mark.y, G.dir);
+  if (G.attempts.length) { G.penalty += STEP_PENALTY; G.moves++; }
+  G.attempts.push({ x: G.mark.x, y: G.mark.y, dir: G.dir, ok: e.ok, score: e.score, t: gameTime() });
+  G.last = e;
+  if (e.ok || G.mode === 'train') G.t1 = e.ok ? performance.now() : null;
+  setPhase('result'); renderResult();
+}
+
+function renderResult() {
+  const e = G.last, S = G.S, R = e.R;
+  $('rTitle').textContent = e.ok ? 'Person erreichbar' : 'So kommst du nicht hin';
+  $('rTitle').style.color = e.ok ? 'var(--ok)' : 'var(--bad)';
+  $('rKv').innerHTML = R ? [
+    ['Abstand Fassade', nf(R.horiz) + ' m'], ['Aufrichtwinkel', R.a.toFixed(0) + '°'], ['Leiterlänge', nf(R.L) + ' m'],
+    ['Ausladung', nf(R.R) + ' m'], ['zulässig', nf(R.Rm) + ' m'], ['Korbboden', nf(R.korbZ) + ' m']
+  ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('') : '';
+  $('rStatus').innerHTML = e.st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
+  const sol = solve(S);
+  let sc = '';
+  if (e.ok) {
+    const q = Math.round(100 * e.score / sol.best[2]);
+    const plan = Math.max(0, 100 - G.moves * 30);
+    const total = Math.round(q * 0.6 + plan * 0.4);
+    G.result = { q, plan, total };
+    sc = `<div class="score"><b>${total}</b><span class="note">Punkte · Qualität ${q} % · Planung ${plan} % (${G.moves}× umgesetzt) · Zeit ${fmtT(gameTime())}</span></div>`;
+  } else if (G.mode === 'ops') sc = `<p class="note">Umsetzen kostet ${fmtT(STEP_PENALTY)} Einsatzzeit.</p>`;
+  $('rScore').innerHTML = sc;
+  const b = [];
+  if (!e.ok || G.phase === 'result') b.push(['bMove', e.ok ? 'Nochmal aufstellen' : 'Umsetzen', !e.ok]);
+  b.push(['bSolve', G.showHeat ? 'Auflösung ausblenden' : 'Auflösung zeigen', false]);
+  b.push(['bCopy', 'Ergebnis kopieren', false]);
+  b.push(['bNext', G.scen < SCEN.length - 1 ? 'Nächstes Szenario' : 'Zum Menü', e.ok]);
+  $('rBtns').innerHTML = b.map(([id, t, pri]) => `<button id="${id}" class="${pri ? 'pri' : ''}">${t}</button>`).join('');
+  $('bMove').onclick = () => { G.mark = null; G.showHeat = false; G.t1 = null; setPhase('explore'); };
+  $('bSolve').onclick = () => { G.showHeat = !G.showHeat; renderResult(); };
+  $('bCopy').onclick = copyResult;
+  $('bNext').onclick = () => G.scen < SCEN.length - 1 ? startScenario(G.scen + 1) : setPhase('menu');
+  $('rNote').textContent = G.showHeat ? 'Heatmap: grün = gute Drehkranzpositionen (heller = besser), Stern = beste Position. Rot umrandet: deine Versuche.' : '';
+  drawSide();
+}
+
+function copyResult() {
+  const S = G.S, e = G.last, sol = solve(S);
+  const lines = [
+    `Drehleiter.Sim Spieltest 1 · ${S.name} · Modus ${G.mode === 'train' ? 'Ausbildung' : 'Einsatz'}`,
+    `Zeit ${fmtT(gameTime())} · Versuche ${G.attempts.length} · Schrittlänge ${nf(G.stepLen, 2)} m · gegangen ${nf(G.walked)} m`,
+    ...G.attempts.map((a, i) => `Versuch ${i + 1}: Drehkranz x=${nf(a.x)} y=${nf(a.y - S.F)} m vor Fassade, Richtung ${a.dir > 0 ? 'rechts' : 'links'}, ${a.ok ? 'erreichbar' : 'nicht erreichbar'}, Score ${a.score}`),
+    `Optimum: x=${nf(sol.best[0])}, ${nf(sol.best[1] - S.F)} m vor Fassade, Score ${sol.best[2]}`,
+    ...e.st.map(([c, t]) => `- [${c}] ${t}`),
+    G.result && e.ok ? `Punkte ${G.result.total} (Qualität ${G.result.q} %, Planung ${G.result.plan} %)` : ''
+  ].filter(Boolean).join('\n');
+  navigator.clipboard?.writeText(lines).then(() => toast('Ergebnis kopiert. Einfach im Chat einfügen.'), () => toast('Kopieren nicht erlaubt.'));
+}
+
+// ---------- Eingabe ----------
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === 'Escape' && !$('elev').hidden) $('elev').hidden = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => keys = {});
+cv.addEventListener('pointerdown', e => {
+  if (G.phase !== 'explore') return;
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (e.pointerType === 'mouse') {
+    if (G.mode === 'train') { const w = toWorld(mx, my); tryMove(w[0] - G.pl.x, w[1] - G.pl.y, true); }
+    return;
+  }
+  if (mx < r.width * 0.55 && !joy) { joy = { id: e.pointerId, x: mx, y: my, dx: 0, dy: 0 }; cv.setPointerCapture(e.pointerId); }
+  else if (G.mode === 'train') { const w = toWorld(mx, my); tryMove(w[0] - G.pl.x, w[1] - G.pl.y, true); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!joy || e.pointerId !== joy.id) return;
+  const r = cv.getBoundingClientRect(); joy.dx = e.clientX - r.left - joy.x; joy.dy = e.clientY - r.top - joy.y;
+});
+const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; };
+cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+
+function blocked(S, x, y) {
+  const top = S.F + 0.3;
+  if (x < 0.3 || x > S.W - 0.3 || y < top || y > S.H - 0.3) return true;
+  if (S.garden) {
+    const g = S.garden;
+    if (Math.abs(y - g.y1) < 0.25 && !(x > g.gate[0] && x < g.gate[1])) return true;
+  }
+  for (const c of S.cars) if (inRect(x, y, c[0], c[1], CAR_L / 2 + 0.25, CAR_W / 2 + 0.25)) return true;
+  for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.55) return true;
+  for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35) return true;
+  return false;
+}
+function tryMove(dx, dy, teleport) {
+  const S = G.S;
+  if (teleport) {
+    const nx = G.pl.x + dx, ny = G.pl.y + dy;
+    if (!blocked(S, nx, ny)) { G.pl.x = nx; G.pl.y = ny; }
+    return;
+  }
+  const d = Math.hypot(dx, dy); if (!d) return;
+  let moved = 0;
+  if (!blocked(S, G.pl.x + dx, G.pl.y)) { G.pl.x += dx; moved += Math.abs(dx); }
+  if (!blocked(S, G.pl.x, G.pl.y + dy)) { G.pl.y += dy; moved += Math.abs(dy); }
+  if (moved) { G.walked += Math.min(d, moved); G.pl.a = Math.atan2(dy, dx); }
+}
+
+// ---------- Fassadenansicht ----------
+function openElev() {
+  $('elev').hidden = false;
+  $('eCap').innerHTML = G.mode === 'train'
+    ? `<b>Fassade ${G.S.type}</b>: Geschosshöhe ${nf(G.S.floorH)} m, Brüstung ${G.S.target.floor}. OG bei <b>${nf(brZ(G.S, G.S.target.floor))} m</b>. Die Figur unten bist du (1,80 m).`
+    : `<b>Fassade ${G.S.type}</b>. Die Figur unten bist du (1,80 m). Schätze die Brüstungshöhe.`;
+  drawElev();
+}
+function drawElev() {
+  const c = $('ecv'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  if ($('elev').hidden || r.width < 50 || r.height < 80) return;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const S = G.S, W = r.width, H = r.height, topZ = roofZ(S) + 4;
+  const s = Math.min(W / (S.W + 2), (H - 40) / topZ), ox = (W - S.W * s) / 2, gy = H - 24;
+  const X = x => ox + x * s, Z = z => gy - z * s;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#1c2533'); sky.addColorStop(1, '#3a3b44');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#2a2c30'; g.fillRect(0, gy, W, H - gy);
+  // Gebäude
+  const [x0, x1] = S.bx, rz = roofZ(S);
+  g.fillStyle = S.type === 'Altbau' ? '#b9a58a' : '#c9c6bd'; g.fillRect(X(x0), Z(rz), (x1 - x0) * s, rz * s);
+  g.fillStyle = '#6e4a3c'; g.beginPath(); g.moveTo(X(x0 - .4), Z(rz)); g.lineTo(X(x0 + 2), Z(rz + 3.2)); g.lineTo(X(x1 - 2), Z(rz + 3.2)); g.lineTo(X(x1 + .4), Z(rz)); g.fill();
+  if (S.type === 'Altbau') { g.fillStyle = '#a8957a'; for (let n = 1; n <= S.floors; n++) g.fillRect(X(x0), Z(S.sockel + n * S.floorH) - 2, (x1 - x0) * s, 4); g.fillRect(X(x0), Z(S.sockel), (x1 - x0) * s, S.sockel * s); }
+  for (let ax = S.axis0; ax < x1 - 1; ax += S.axisSp) for (let n = 0; n < S.floors; n++) {
+    const z0 = S.sockel + n * S.floorH + 0.9, z1 = S.sockel + n * S.floorH + (S.type === 'Altbau' ? 2.9 : 2.3);
+    const isT = Math.abs(ax - S.target.x) < 0.1 && n === S.target.floor;
+    const sm = S.smoke.find(m => Math.abs(m.x - ax) < 0.1 && m.floor === n);
+    g.fillStyle = isT ? '#e8b25a' : sm ? (sm.fire ? '#ff7a1a' : '#5d5f63') : '#2f3a46';
+    g.fillRect(X(ax - 0.6), Z(z1), 1.2 * s, (z1 - z0) * s);
+    if (n === 0 && Math.abs(ax - (S.axis0 + S.axisSp * 6)) < 0.1) { g.fillStyle = '#4a3326'; g.fillRect(X(ax - 0.6), Z(S.sockel + 2.2), 1.2 * s, (S.sockel + 2.2) * s); }
+    if (isT) { // Person
+      g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(X(ax), Z(z0 + 0.95), 0.2 * s, 0, 7); g.fill(); g.fillRect(X(ax - 0.22), Z(z0 + 0.75), 0.44 * s, 0.75 * s);
+      g.strokeStyle = '#1b1b1b'; g.lineWidth = Math.max(2, s * 0.08); g.beginPath(); g.moveTo(X(ax + 0.2), Z(z0 + 0.6)); g.lineTo(X(ax + 0.55), Z(z0 + 1.2 + Math.sin(performance.now() / 200) * 0.15)); g.stroke();
+    }
+    if (sm) {
+      for (let k = 0; k < 6; k++) { const zz = z1 + k * 0.9, rr = (0.7 + k * 0.35) * s; g.fillStyle = sm.fire && k < 1 ? 'rgba(255,120,30,.75)' : `rgba(90,90,95,${0.55 - k * 0.07})`; g.beginPath(); g.arc(X(ax + Math.sin(k + performance.now() / 900) * 0.4), Z(zz), rr, 0, 7); g.fill(); }
+    }
+  }
+  // Bäume, Laternen
+  for (const t of S.trees) { g.fillStyle = '#5a3e28'; g.fillRect(X(t.x) - 0.2 * s, Z(t.hc), 0.4 * s, t.hc * s); g.fillStyle = 'rgba(70,140,80,.85)'; g.beginPath(); g.ellipse(X(t.x), Z(t.hc), t.r * s, t.rv * s, 0, 0, 7); g.fill(); }
+  for (const l of S.lamps) { g.strokeStyle = '#8d949c'; g.lineWidth = Math.max(2, 0.15 * s); g.beginPath(); g.moveTo(X(l[0]), Z(0)); g.lineTo(X(l[0]), Z(6)); g.lineTo(X(l[0] + 0.8), Z(6)); g.stroke(); }
+  // Spieler
+  const px = G.pl.x;
+  g.fillStyle = '#e4e37a'; g.fillRect(X(px - 0.25), Z(1.45), 0.5 * s, 0.85 * s);
+  g.fillStyle = '#20262c'; g.fillRect(X(px - 0.22), Z(0.6), 0.44 * s, 0.6 * s);
+  g.fillStyle = '#f2f0e8'; g.beginPath(); g.arc(X(px), Z(1.62), 0.18 * s, 0, 7); g.fill();
+  // Maßstab
+  if (G.mode === 'train') {
+    g.strokeStyle = '#8fc8ff'; g.fillStyle = '#8fc8ff'; g.lineWidth = 2; g.font = '600 12px Barlow, sans-serif';
+    const rx = X(x0) - 18; g.beginPath(); g.moveTo(rx, Z(0)); g.lineTo(rx, Z(rz)); g.stroke();
+    for (let z = 0; z <= rz; z += 1) { const big = z % 5 === 0; g.beginPath(); g.moveTo(rx - (big ? 8 : 4), Z(z)); g.lineTo(rx, Z(z)); g.stroke(); if (big) g.fillText(z + ' m', rx - 40, Z(z) + 4); }
+    const bz = brZ(S, S.target.floor);
+    g.setLineDash([6, 5]); g.beginPath(); g.moveTo(rx, Z(bz)); g.lineTo(X(S.target.x), Z(bz)); g.stroke(); g.setLineDash([]);
+    g.fillText('Brüstung ' + nf(bz) + ' m', rx + 6, Z(bz) - 6);
+  }
+  if (!$('elev').hidden) requestAnimationFrame(drawElev);
+}
+
+// =====================================================================
+//  RENDERING DRAUFSICHT
+// =====================================================================
+function resize() {
+  const dpr = devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  cv.width = r.width * dpr; cv.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+function fitView() {
+  const r = cv.getBoundingClientRect(), S = G.S || SCEN[G.scen];
+  const open = ['place', 'result'].includes(G.phase);
+  const sheet = open && r.width > 760 ? Math.min(420, r.width * 0.42) : 0;
+  const topPad = r.width < 600 ? 126 : 64, botPad = open && r.width <= 760 ? r.height * 0.52 + 16 : (r.width <= 760 ? 120 : 10);
+  const aw = r.width - sheet - 20, ah = r.height - topPad - botPad;
+  view.s = Math.min(aw / S.W, ah / S.H);
+  view.ox = 10 + (aw - S.W * view.s) / 2; view.oy = topPad + (ah - S.H * view.s) / 2;
+}
+const sx = x => view.ox + x * view.s, sy = y => view.oy + y * view.s;
+const toWorld = (mx, my) => [(mx - view.ox) / view.s, (my - view.oy) / view.s];
+
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+function drawWorld(now) {
+  const S = G.S || SCEN[G.scen], s = view.s, r = cv.getBoundingClientRect();
+  ctx.fillStyle = '#0e1013'; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(sx(0), sy(0), S.W * s, S.H * s); ctx.clip();
+  // Grundflächen
+  ctx.fillStyle = '#4c6b43'; ctx.fillRect(sx(0), sy(0), S.W * s, S.H * s);
+  ctx.fillStyle = '#3a3e44'; ctx.fillRect(sx(0), sy(S.road[0]), S.W * s, (S.road[1] - S.road[0]) * s);
+  for (const [y0, y1] of S.sidewalks) {
+    ctx.fillStyle = '#9b9890'; ctx.fillRect(sx(0), sy(y0), S.W * s, (y1 - y0) * s);
+    ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1;
+    for (let x = 0; x < S.W; x += 0.6) { ctx.beginPath(); ctx.moveTo(sx(x), sy(y0)); ctx.lineTo(sx(x), sy(y1)); ctx.stroke(); }
+  }
+  for (const cy of S.curbs) { ctx.strokeStyle = '#d6d3cb'; ctx.lineWidth = Math.max(2, s * 0.18); ctx.beginPath(); ctx.moveTo(sx(0), sy(cy)); ctx.lineTo(sx(S.W), sy(cy)); ctx.stroke(); }
+  // Mittellinie
+  ctx.strokeStyle = 'rgba(240,240,230,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.12); ctx.setLineDash([3 * s, 3 * s]);
+  const mid = (S.road[0] + S.road[1]) / 2 + (S.id === 'altbau' ? 1.1 : 0);
+  ctx.beginPath(); ctx.moveTo(sx(0), sy(mid)); ctx.lineTo(sx(S.W), sy(mid)); ctx.stroke(); ctx.setLineDash([]);
+  // Vorgarten
+  if (S.garden) {
+    const g = S.garden; ctx.fillStyle = '#4f7a43'; ctx.fillRect(sx(0), sy(g.y0), S.W * s, (g.y1 - g.y0) * s);
+    ctx.fillStyle = '#8a8378'; ctx.fillRect(sx(g.gate[0]), sy(g.y0), (g.gate[1] - g.gate[0]) * s, (g.y1 - g.y0) * s);
+    ctx.strokeStyle = '#6b4f33'; ctx.lineWidth = Math.max(2, s * 0.12);
+    ctx.beginPath(); ctx.moveTo(sx(0), sy(g.y1)); ctx.lineTo(sx(g.gate[0]), sy(g.y1)); ctx.moveTo(sx(g.gate[1]), sy(g.y1)); ctx.lineTo(sx(S.W), sy(g.y1)); ctx.stroke();
+  }
+  // Gebäude (Dachaufsicht)
+  const [x0, x1] = S.bx;
+  ctx.fillStyle = '#2b2f35'; ctx.fillRect(sx(0), sy(0), S.W * s, S.F * s);
+  ctx.fillStyle = '#7a4b3a'; ctx.fillRect(sx(x0), sy(0), (x1 - x0) * s, S.F * s);
+  ctx.fillStyle = '#8c5644'; ctx.fillRect(sx(x0), sy(S.F / 2), (x1 - x0) * s, S.F / 2 * s);
+  ctx.strokeStyle = '#5a362a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx(x0), sy(S.F / 2)); ctx.lineTo(sx(x1), sy(S.F / 2)); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `600 ${Math.max(11, s * 0.7)}px Barlow, sans-serif`;
+  ctx.fillText(`${S.type} · ${S.floors} Geschosse + Dach`, sx(x0 + 0.6), sy(1.4));
+  // Fenster an der Fassade
+  for (let ax = S.axis0; ax < x1 - 1; ax += S.axisSp) {
+    const isT = Math.abs(ax - S.target.x) < 0.1;
+    ctx.fillStyle = isT ? '#e8b25a' : '#cfd6dd'; ctx.fillRect(sx(ax - 0.6), sy(S.F) - Math.max(3, s * 0.2), 1.2 * s, Math.max(3, s * 0.2));
+  }
+  // Rauch / Feuer (driftet Richtung Straße)
+  for (const sm of S.smoke) {
+    for (let k = 0; k < 7; k++) {
+      const ph = (now / 2400 + k / 7) % 1;
+      const yy = S.F + ph * 6, rr = (0.6 + ph * 2.2) * s;
+      ctx.fillStyle = sm.fire ? `rgba(${255 - ph * 140},${110 - ph * 40},40,${0.55 * (1 - ph)})` : `rgba(110,110,115,${0.6 * (1 - ph)})`;
+      ctx.beginPath(); ctx.arc(sx(sm.x + Math.sin(k * 2.1 + now / 1000) * 0.5), sy(yy), rr, 0, 7); ctx.fill();
+    }
+  }
+  // Person (Pulsring)
+  const pr = (now / 900) % 1;
+  ctx.strokeStyle = `rgba(242,165,49,${1 - pr})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(sx(S.target.x), sy(S.F), (0.5 + pr * 2) * s, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#f2a531'; ctx.beginPath(); ctx.arc(sx(S.target.x), sy(S.F - 0.45), Math.max(4, 0.35 * s), 0, 7); ctx.fill();
+  ctx.fillStyle = '#1a1a1a'; ctx.font = `700 ${Math.max(10, s * 0.6)}px Barlow, sans-serif`;
+  const lab = `Person ${S.target.floor}. OG`; ctx.fillStyle = 'rgba(0,0,0,.6)'; const tw = ctx.measureText(lab).width;
+  ctx.fillRect(sx(S.target.x) - tw / 2 - 5, sy(S.F - 2.2) - 12, tw + 10, 18); ctx.fillStyle = '#f2a531'; ctx.fillText(lab, sx(S.target.x) - tw / 2, sy(S.F - 2.2) + 2);
+  // Schachtdeckel
+  for (const m of S.manholes) { ctx.fillStyle = '#25282c'; ctx.beginPath(); ctx.arc(sx(m[0]), sy(m[1]), 0.4 * s, 0, 7); ctx.fill(); ctx.strokeStyle = '#555b62'; ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(sx(m[0] - 0.3), sy(m[1] + k * 0.15)); ctx.lineTo(sx(m[0] + 0.3), sy(m[1] + k * 0.15)); ctx.stroke(); } }
+  // Autos
+  S.cars.forEach(c => {
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; rrect(sx(c[0] - CAR_L / 2) + 2, sy(c[1] - CAR_W / 2) + 3, CAR_L * s, CAR_W * s, s * 0.4); ctx.fill();
+    ctx.fillStyle = CAR_COL[c[2]]; rrect(sx(c[0] - CAR_L / 2), sy(c[1] - CAR_W / 2), CAR_L * s, CAR_W * s, s * 0.4); ctx.fill();
+    ctx.fillStyle = 'rgba(20,30,40,.75)'; rrect(sx(c[0] - 0.9), sy(c[1] - CAR_W / 2 + 0.2), 2.0 * s, (CAR_W - 0.4) * s, s * 0.2); ctx.fill();
+  });
+  // Laternen
+  for (const l of S.lamps) {
+    const gl = ctx.createRadialGradient(sx(l[0]), sy(l[1]), 0, sx(l[0]), sy(l[1]), 2.5 * s); gl.addColorStop(0, 'rgba(255,230,160,.25)'); gl.addColorStop(1, 'rgba(255,230,160,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), 2.5 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c9ced4'; ctx.beginPath(); ctx.arc(sx(l[0]), sy(l[1]), Math.max(3, 0.25 * s), 0, 7); ctx.fill();
+  }
+  // Heatmap
+  if (G.showHeat && G.phase === 'result') {
+    const sol = solve(S), b = sol.best[2];
+    for (const [x, y, sc] of sol.cells) if (sc > 0) { ctx.fillStyle = `rgba(70,230,140,${0.12 + 0.6 * (sc / b) ** 3})`; ctx.fillRect(sx(x - 0.25), sy(y - 0.25), 0.5 * s + 0.5, 0.5 * s + 0.5); }
+  }
+  // Fahrzeug: Vorschau / gesetzt
+  if (G.phase === 'place' && G.mark && G.preview) drawTruck(G.mark.x, G.mark.y, G.dir, G.preview, true);
+  if (G.phase === 'result' && G.last) {
+    drawTruck(G.last.P.px, G.last.P.py, G.last.P.dir, G.last.P, false);
+    if (G.last.R && G.last.R.h > 0.3) drawLadderTop(G.last);
+  }
+  // Bäume (über Fahrzeug, weil Krone darüber hängt)
+  for (const t of S.trees) {
+    ctx.fillStyle = '#5b4632'; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), 0.8 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(52,120,62,.62)'; ctx.beginPath(); ctx.arc(sx(t.x), sy(t.y), t.r * s, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(25,70,35,.8)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(90,160,95,.5)'; ctx.beginPath(); ctx.arc(sx(t.x - 0.8), sy(t.y - 0.8), t.r * 0.45 * s, 0, 7); ctx.fill();
+  }
+  // Versuche und Optimum
+  if (G.phase === 'result') {
+    G.attempts.forEach(a => { ctx.strokeStyle = a.ok ? '#46b97f' : '#ff5a4f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(a.x), sy(a.y), 0.5 * s, 0, 7); ctx.stroke(); });
+    if (G.showHeat) { const [bx, by] = solve(S).best; star(sx(bx), sy(by), Math.max(8, 0.7 * s)); }
+  }
+  // Markierung
+  if (G.mark && G.phase === 'place') chalk(G.mark.x, G.mark.y);
+  // Wartendes Fahrzeug am Rand
+  if (G.phase === 'explore' || G.phase === 'brief') {
+    const wy = (S.road[0] + S.road[1]) / 2 + 1.5;
+    ctx.globalAlpha = 0.85; drawTruckBody(-5.5, wy, 1); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `600 ${Math.max(10, s * 0.55)}px Barlow, sans-serif`; ctx.fillText('Drehleiter wartet', sx(0.3), sy(wy + 2.2));
+  }
+  // Spieler
+  if (['explore', 'place'].includes(G.phase)) drawPlayer();
+  ctx.restore();
+  // Joystick
+  if (joy) {
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(joy.x, joy.y, 50, 0, 7); ctx.stroke();
+    const m = Math.min(1, Math.hypot(joy.dx, joy.dy) / 50), a = Math.atan2(joy.dy, joy.dx);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(joy.x + Math.cos(a) * m * 50, joy.y + Math.sin(a) * m * 50, 22, 0, 7); ctx.fill();
+  }
+}
+function star(x, y, r) { ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+function chalk(x, y) {
+  const s = view.s; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, s * 0.12);
+  ctx.beginPath(); ctx.arc(sx(x), sy(y), 0.6 * s, 0, 7); ctx.moveTo(sx(x - 0.9), sy(y)); ctx.lineTo(sx(x + 0.9), sy(y)); ctx.moveTo(sx(x), sy(y - 0.9)); ctx.lineTo(sx(x), sy(y + 0.9)); ctx.stroke();
+}
+function drawTruckBody(px, py, dir) {
+  const s = view.s, hw = VEH.wid / 2, a0 = -VEH.rear, a1 = VEH.len - VEH.rear;
+  const xA = px + dir * a0, xB = px + dir * a1, xl = Math.min(xA, xB);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(sx(xl) + 3, sy(py - hw) + 4, VEH.len * s, VEH.wid * s, s * 0.3); ctx.fill();
+  ctx.fillStyle = '#c8231b'; rrect(sx(xl), sy(py - hw), VEH.len * s, VEH.wid * s, s * 0.3); ctx.fill();
+  const cabX = dir > 0 ? xB - 2.2 : xB; ctx.fillStyle = '#9b1a14'; rrect(sx(cabX), sy(py - hw), 2.2 * s, VEH.wid * s, s * 0.3); ctx.fill();
+  ctx.fillStyle = '#1e2a35'; ctx.fillRect(sx(dir > 0 ? xB - 0.6 : xB + 0.2), sy(py - hw + 0.2), 0.4 * s, (VEH.wid - 0.4) * s);
+  // Leiterpark in Ruhelage (Richtung Fahrerhaus)
+  ctx.fillStyle = '#d9dcdf'; ctx.fillRect(Math.min(sx(px), sx(px + dir * 8.5)), sy(py - 0.55), 8.5 * s, 0.25 * s); ctx.fillRect(Math.min(sx(px), sx(px + dir * 8.5)), sy(py + 0.3), 8.5 * s, 0.25 * s);
+  ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(sx(px), sy(py), 0.75 * s, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c8231b'; ctx.beginPath(); ctx.arc(sx(px), sy(py), 0.35 * s, 0, 7); ctx.fill();
+}
+function drawTruck(px, py, dir, P, ghost) {
+  const s = view.s;
+  if (P && P.sides) {
+    for (const [side, sgn] of [['haus', -1], ['strasse', 1]]) {
+      const sd = P.sides[side]; if (!sd) continue;
+      for (const a of VEH.outLong) {
+        const x = px + dir * a, y2 = py + sgn * sd.dist;
+        ctx.strokeStyle = sd.mode === 'blockiert' ? '#ff5a4f' : '#e3e3e0'; ctx.lineWidth = Math.max(3, s * 0.25);
+        ctx.beginPath(); ctx.moveTo(sx(x), sy(py + sgn * VEH.wid / 2)); ctx.lineTo(sx(x), sy(y2)); ctx.stroke();
+        ctx.fillStyle = sd.mode === 'blockiert' ? '#ff5a4f' : (sd.warns && sd.warns.length ? '#f2a531' : '#f1f1ee');
+        ctx.fillRect(sx(x - 0.35), sy(y2 - 0.35), 0.7 * s, 0.7 * s);
+      }
+    }
+  }
+  if (ghost) {
+    const hw = VEH.wid / 2, a0 = -VEH.rear, xl = Math.min(px + dir * a0, px + dir * (VEH.len - VEH.rear));
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = P && P.ok ? '#ffffff' : '#ff5a4f'; ctx.lineWidth = 2;
+    ctx.strokeRect(sx(xl), sy(py - hw), VEH.len * s, VEH.wid * s); ctx.setLineDash([]);
+    const cx = px + dir * (VEH.len - VEH.rear - 1);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(sx(cx + dir * 0.8), sy(py)); ctx.lineTo(sx(cx), sy(py - 0.6)); ctx.lineTo(sx(cx), sy(py + 0.6)); ctx.fill();
+  } else drawTruckBody(px, py, dir);
+}
+function drawLadderTop(e) {
+  const s = view.s, R = e.R, P = e.P;
+  ctx.strokeStyle = e.ok ? '#e9e6df' : '#ff5a4f'; ctx.lineWidth = Math.max(4, 0.5 * s);
+  ctx.beginPath(); ctx.moveTo(sx(P.px), sy(P.py)); ctx.lineTo(sx(R.tipX), sy(R.tipY)); ctx.stroke();
+  ctx.strokeStyle = '#3a3e44'; ctx.lineWidth = Math.max(1.5, 0.15 * s); ctx.stroke();
+  ctx.save(); ctx.translate(sx(R.tipX), sy(R.tipY)); ctx.rotate(R.az);
+  ctx.fillStyle = e.ok ? '#46b97f' : '#ff5a4f'; ctx.fillRect(-0.2 * s, -VEH.korbW / 2 * s, (VEH.korbFwd + 0.2) * s, VEH.korbW * s);
+  ctx.restore();
+  ctx.fillStyle = '#e9e6df'; ctx.beginPath(); ctx.arc(sx(P.px), sy(P.py), 0.75 * s, 0, 7); ctx.fill();
+}
+function drawPlayer() {
+  const s = view.s, p = G.pl, r = Math.max(5, 0.38 * s);
+  ctx.save(); ctx.translate(sx(p.x), sy(p.y)); ctx.rotate(p.a);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(2, 3, r * 1.2, r, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#26303a'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.9, r * 1.35, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e4e37a'; ctx.fillRect(-r * 0.25, -r * 1.3, r * 0.5, r * 2.6);
+  ctx.fillStyle = '#f2f0e8'; ctx.beginPath(); ctx.arc(r * 0.15, 0, r * 0.62, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c8231b'; ctx.beginPath(); ctx.moveTo(r * 1.5, 0); ctx.lineTo(r * 0.8, -r * 0.4); ctx.lineTo(r * 0.8, r * 0.4); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- Seitenansicht im Ergebnis ----------
+function drawSide() {
+  const c = $('side'), r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const e = G.last, S = G.S, W = r.width, H = r.height;
+  g.fillStyle = '#0c0f12'; g.fillRect(0, 0, W, H);
+  if (!e.R) { g.fillStyle = '#a9b0b8'; g.font = '14px Barlow, sans-serif'; g.fillText('Keine gültige Aufstellung.', 14, 26); return; }
+  const R = e.R, Dist = R.D, topZ = Math.max(roofZ(S) + 2, R.korbZ + 3);
+  const s = Math.min((W - 30) / (Dist + 6), (H - 24) / topZ), X = d => 14 + (d + 2) * s, Z = z => H - 14 - z * s;
+  g.fillStyle = '#23292f'; g.fillRect(0, Z(0), W, 14);
+  // Gebäude in Leiterebene (Fassade bei D * cos phi, gemessen entlang Azimut bis Fassade = D)
+  g.fillStyle = '#2b3037'; g.fillRect(X(Dist), Z(roofZ(S)), W - X(Dist), roofZ(S) * s);
+  for (let n = 0; n < S.floors; n++) { g.fillStyle = n === S.target.floor ? '#e8b25a' : '#171b20'; g.fillRect(X(Dist) - 2, Z(S.sockel + n * S.floorH + 2.3), 5, 1.4 * s); }
+  // Hindernisse im Schnitt
+  const ux = Math.cos(R.az), uy = Math.sin(R.az), P = e.P;
+  for (const t of S.trees) {
+    const dx = t.x - P.px, dy = t.y - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux);
+    if (lat < t.r && along > -2) { const rr = Math.sqrt(t.r * t.r - lat * lat) ; g.fillStyle = 'rgba(70,150,85,.55)'; g.beginPath(); g.ellipse(X(along), Z(t.hc), rr * s, t.rv * s * rr / t.r, 0, 0, 7); g.fill(); }
+  }
+  for (const l of S.lamps) { const dx = l[0] - P.px, dy = l[1] - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux); if (lat < 1.2 && along > 0) { g.strokeStyle = '#8d949c'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(along), Z(0)); g.lineTo(X(along), Z(6)); g.stroke(); } }
+  for (const sm of S.smoke) { const dx = sm.x - P.px, dy = S.F + 1 - P.py, along = dx * ux + dy * uy, lat = Math.abs(-dx * uy + dy * ux); if (lat < 2.5) { const z0 = winTop(S, sm.floor) - 0.6; const gr = g.createLinearGradient(0, Z(z0), 0, Z(z0 + 2.2 * S.floorH)); gr.addColorStop(0, sm.fire ? 'rgba(255,110,30,.6)' : 'rgba(120,120,125,.6)'); gr.addColorStop(1, 'rgba(120,120,125,0)'); g.fillStyle = gr; g.fillRect(X(along - 1.4), Z(z0 + 2.2 * S.floorH), 2.8 * s, 2.2 * S.floorH * s); } }
+  // Fahrzeug + Leiter
+  g.fillStyle = '#c8231b'; g.fillRect(X(-2), Z(2.6), 4.5 * s, 2.1 * s);
+  const tipD = R.h, tipZ = R.korbZ + VEH.korbDrop;
+  g.strokeStyle = e.ok ? '#e9e6df' : '#ff5a4f'; g.lineWidth = Math.max(3, s * 0.35); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(tipD), Z(tipZ)); g.stroke();
+  g.fillStyle = e.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(tipD - 0.2), Z(R.korbZ + 1.1), (VEH.korbFwd + 0.2) * s, 1.1 * s);
+  g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText('Schnitt entlang der Leiter', 10, 16);
+}
+
+// ---------- Hauptschleife ----------
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (G.phase === 'explore' && $('elev').hidden) {
+    let mx = 0, my = 0;
+    if (keys['w'] || keys['arrowup']) my -= 1; if (keys['s'] || keys['arrowdown']) my += 1;
+    if (keys['a'] || keys['arrowleft']) mx -= 1; if (keys['d'] || keys['arrowright']) mx += 1;
+    if (joy) { const m = Math.min(1, Math.hypot(joy.dx, joy.dy) / 50); if (m > 0.12) { const a = Math.atan2(joy.dy, joy.dx); mx = Math.cos(a) * m; my = Math.sin(a) * m; } }
+    const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+    const sp = (keys['shift'] ? 0.7 : 1.5) * dt;
+    if (mx || my) tryMove(mx * sp, my * sp);
+  }
+  if (G.S && !['menu', 'brief'].includes(G.phase)) {
+    $('hTime').textContent = fmtT(gameTime());
+    const steps = Math.floor((G.walked - G.stepBase) / G.stepLen);
+    $('hSteps').textContent = steps;
+    if (G.mode === 'train') { $('hDist').textContent = nf(G.pl.y - G.S.F) + ' m'; $('hStepM').textContent = nf(steps * G.stepLen) + ' m'; }
+  }
+  fitView(); drawWorld(now);
+  requestAnimationFrame(loop);
+}
+
+// ---------- Hot-Reload-Zustand (Menüeinstellungen) ----------
+function save() { try { localStorage.setItem('dl-st1', JSON.stringify({ scen: G.scen, mode: G.mode, stepLen: G.stepLen })); } catch (e) {} }
+function boot(d) {
+  let st = d && d.scen != null ? d : null;
+  if (!st) try { st = JSON.parse(localStorage.getItem('dl-st1') || 'null'); } catch (e) {}
+  if (st) { G.scen = st.scen | 0; G.mode = st.mode === 'ops' ? 'ops' : 'train'; G.stepLen = +st.stepLen || 0.8; }
+  resize(); setPhase('menu'); requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, mode: G.mode, stepLen: G.stepLen }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+
+window.__st1 = { SCEN, VEH, place, reach, evaluate, solve, G };
+}
+</script>
+</body>
+</html>
