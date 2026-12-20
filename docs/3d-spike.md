@@ -2,6 +2,13 @@
 
 Prototyp: [`prototypes/3d-spike/index.html`](../prototypes/3d-spike/index.html). Er lädt Three.js r187 per CDN, braucht also eine Internetverbindung. Einen Build-Schritt gibt es nicht.
 
+## Versionen
+
+| Version | Inhalt |
+|---|---|
+| v1 | Gemeinsamer Sim-Kern, 3D-Szene, Referenzpose per Knopf, Regler, Kameras Umlauf / zu Fuß / Korb |
+| v2 | Bedienstand im Korb (zwei Joysticks, Taster „Nächste Grenze“, Anzeige wie am Bedienstand), Person im Fenster, Anleiterkriterium Brüstung/Sims, Gelenk erst bei ausgefahrenem Leitersatz, Kollision = Game Over |
+
 ## Ziel
 
 Die zwei größten technischen Risiken auf dem Weg zum 3D-Spiel früh prüfen:
@@ -49,6 +56,27 @@ Die Werte sind weit unter dem, was ein aktuelles iPhone schafft. Die fps aus dem
 - **Designregel 3 hält.** Die 3D-Szene nutzt die Sim-Funktionen unverändert. Es gab keine einzige Anpassung am Modell, nur Darstellung.
 - **Das Modell braucht für 3D mehr Geometrie, die es heute nicht kennt:** Dachform (heute flach, Kollision bis Dach +1 m), Fensterlaibung (die Person steht heute vor der Fassade), echte Bauteilmaße der Leiter (Breite, Höhe der Holme). Für das Spielgefühl ist das nötig, für die Wertung nicht.
 - **Regler sind keine Leiterbedienung.** Für den Spike reichen sie, für ST3 braucht es eine Bedienung wie am Bedienstand (zwei Joysticks, Totmann, Achsen gleichzeitig) oder eine bewusst vereinfachte Touch-Steuerung. Das ist die Kernfrage von ST3.
+
+## v2: Bedienstand und neue Regeln (aus PO-Feedback)
+
+- **Joysticks wie am Magirus-Bedienstand:** links Drehen (◀ ▶) sowie Aus- und Einfahren (▲ ▼), rechts Aufrichten und Senken (▲ ▼) sowie Gelenk strecken und knicken (◀ ▶). Die Geschwindigkeit hängt vom Ausschlag ab (quadratische Kennlinie), alle Achsen laufen gleichzeitig. Tastatur: W/S, A/D, I/K, J/L. Gamepad: beide Sticks. Der Taster ist die Leertaste bzw. die A-Taste am Gamepad.
+- **Korbbetrieb mit Abschaltgrenzen 3, 2 und 1 Person:** Der Lastmomentbegrenzer stoppt an der aktiven Grenze. Der Taster „Nächste Grenze“ schaltet weiter (bei Magirus: eingeschränkter Korbbetrieb zur Ausladungserweiterung). Zurück auf die vorherige Grenze geht es automatisch, sobald man mindestens 0,3 m innerhalb der vorherigen Grenze ist (Annahme).
+- **Bedienstand-Anzeige:** Ampelbalken Ausladung/zulässig, Korbhöhe, Ausladung, Leiterlänge, Aufrichtung, Drehung, Gelenk, Benutzungsfeld (Seitenansicht mit den Grenzen 3/2/1 Pers.) und eine Meldezeile. Ein Tipp auf den Titel verkleinert die Anzeige.
+- **Person im Fenster:** Die Wände sind jetzt Schalen mit echter Fensteröffnung, dahinter liegt ein Raum. Die Person steht innen, davor sitzt ein Fenstersims.
+- **Angeleitert**, wenn der Korb am Fenster ist und die Oberkante der Korbbrüstung höchstens 20 cm von der Oberkante des Fenstersimses entfernt ist (`VEH.korbTol`). Die Referenzlösung zielt jetzt ebenfalls darauf: Korbboden = Sims − 1,10 m (`VEH.korbH`). Vorher lag der Korbboden 0,15 m unter dem Sims.
+- **Gelenkregel:** In der Ruhelage ist der Leitersatz vollständig eingezogen. Das Gelenk lässt sich erst knicken, wenn der Leitersatz bis zum Gelenk ausgefahren ist (`VEH.bendMinL` = 10,0 m, Schätzwert). Eingefahren wird erst, wenn das Gelenk gestreckt ist. Das gilt für Joysticks, Regler, die automatische Anfahrt und die Referenzlösung im Sim-Kern.
+- **Kollision = Game Over:** Leitersatz, Gelenk, Korb oder Leiterheck dürfen in Gebäude, Bäume oder Laternen fahren, das beendet aber den Einsatz. Danach Neustart in der Ruhelage. Das gilt für Joysticks, Tastatur, Gamepad und Regler. Lastmoment und Boden sperren weiterhin, so wie die Maschine selbst.
+
+**Auswirkung auf Spieltest 1 (Repo-Stand, das ST1-Artifact ist noch v3):** Beide Regeln stecken im gemeinsamen Sim-Kern und ändern deshalb die Referenzlösungen. Bei „Neubau“ ist frontal nicht mehr erreichbar, weil die Leiter ohne Gelenk mindestens 10 m lang ist und die gegenüber parkenden Autos den nötigen Abstand verhindern. Die Referenz ist dort jetzt Vertikalflucht. Die Szenario-Tipps passen an dieser Stelle noch nicht. Alle festen Szenarien bleiben von einer Stellung lösbar.
+
+## Stand und offene Punkte (für die nächste Sitzung)
+
+1. **Werte vom PO bestätigen:** Ab welcher Leiterlänge ist das Gelenk frei (`bendMinL`, heute 10,0 m)? Stimmen die Joystick-Richtungen (z. B. ▲ = Aufrichten)? Wie wird die Grenze zurückgeschaltet?
+2. **Neubau-Szenario** an die neuen Regeln anpassen: Tipps ändern oder Parken gegenüber reduzieren, damit frontal wieder möglich ist.
+3. **iPhone-Messung** (fps in Umlauf und Korb) steht noch aus.
+4. **„In 3D ansehen“** aus dem Ergebnis von Spieltest 1, mit der eigenen Aufstellung.
+5. **ST1-Artifact** erst nach dem v3-Test auf den neuen Sim-Stand bringen.
+6. Später: Totmannschalter, Bedienung am Hauptbedienstand, Korbdrehung, Wind und Schwingung.
 
 ## Feedback-Fragen zum Spike
 

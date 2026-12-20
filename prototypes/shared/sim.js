@@ -46,7 +46,9 @@ const VEH = {
   name: 'DLAK 23/12 mit Gelenkteil, X-Abstützung',
   len: 10.1, wid: 2.5, rear: 2.3, cab: 2.3, pivotH: 3.0,
   Lmin: 6.0, Lmax: 26.5, arm: 4.0, bendMax: 75, aMax: 75, aMin: -10,
-  korbDrop: 0.9, korbD: 1.0, korbW: 1.9,
+  korbDrop: 0.9, korbD: 1.0, korbW: 1.9, korbH: 1.1, // Korbboden unter der Spitze, Tiefe, Breite, Brüstungshöhe
+  bendMinL: 10.0, // Gelenk erst nutzbar, wenn der Leitersatz bis zum Gelenk ausgefahren ist (Schätzwert: Lmin + Gelenkteil)
+  korbTol: 0.2, // angeleitert: Oberkante Korbbrüstung höchstens 20 cm von Oberkante Fenstersims
   outA: { V: 3.6, H: -1.9 }, extMin: 1.25, extMax: 2.6, extHalb: 1.95, teller: 0.25,
   cap: { 1: 18, 2: 16, 3: 14, 4: 12 }, mass: 1.0,
   swingR: 2.4, swingZ: 2.6,
@@ -385,6 +387,7 @@ function ladderFor(S, P, az, h, zt, korbZ) {
     const a = Math.atan2(Dz, h) + Math.atan2(s, L + La * Math.cos(b));
     if (L > VEH.Lmax) { why = 'far'; continue; }
     if (L < VEH.Lmin || deg(a) > VEH.aMax) { if (why !== 'far') why = 'near'; continue; }
+    if (bd > 0 && L < VEH.bendMinL) { if (why !== 'far') why = 'near'; continue; } // Gelenk noch im Leitersatz
     if (deg(a) < VEH.aMin) { why = why || 'low'; continue; }
     const k = { bend: bd, L, a: deg(a), hA: L * Math.cos(a), zA: VEH.pivotH + L * Math.sin(a), Ltot: L + La };
     const c = ladderCollide(S, P, u, v, k, h, zt, korbZ);
@@ -400,7 +403,7 @@ function ladderCollide(S, P, u, v, k, h, zt, korbZ) {
   const pts = [];
   for (let i = 2; i <= 24; i++) { const t = i / 24; pts.push([k.hA * t, 0, VEH.pivotH + (k.zA - VEH.pivotH) * t]); }
   for (let i = 1; i <= 8; i++) { const t = i / 8; pts.push([k.hA + (h - k.hA) * t, 0, k.zA + (zt - k.zA) * t]); }
-  for (const a of [0, VEH.korbD / 2, VEH.korbD]) for (const b of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const z of [korbZ, korbZ + 1.1]) pts.push([h + a, b, z]);
+  for (const a of [0, VEH.korbD / 2, VEH.korbD]) for (const b of [-VEH.korbW / 2, 0, VEH.korbW / 2]) for (const z of [korbZ, korbZ + VEH.korbH]) pts.push([h + a, b, z]);
   let smoke = null;
   for (const [al, lb, z] of pts) {
     const x = P.px + u[0] * al + v[0] * lb, y = P.py + u[1] * al + v[1] * lb;
@@ -433,7 +436,8 @@ const prePen = phi => phi <= 20 ? phi * 0.5 : phi >= 70 ? 8 + (85 - Math.min(85,
 function reach(S, P, person, ps = 0) {
   const fa = S.facades[person.fi], b = B(S, person.b), n = fa.n, st = [];
   const dP = (P.px - fa.p0[0]) * n[0] + (P.py - fa.p0[1]) * n[1], tP = (P.px - fa.p0[0]) * fa.td[0] + (P.py - fa.p0[1]) * fa.td[1];
-  const korbZ = brZ(b, person.floor) - 0.15, zt = korbZ + VEH.korbDrop;
+  // Anleitern: Oberkante Korbbrüstung auf Höhe Oberkante Fenstersims (Brüstung)
+  const korbZ = brZ(b, person.floor) - VEH.korbH, zt = korbZ + VEH.korbDrop;
   const base = { ok: false, st, dP, korbZ, kind: '–', score: 0 };
   if (dP < 1.0) { st.push(['bad', 'Diese Fassade ist von hier aus nicht anleiterbar.']); return base; }
   const az0 = Math.atan2(person.W[1] + n[1] * (GAP + VEH.korbD / 2) - P.py, person.W[0] + n[0] * (GAP + VEH.korbD / 2) - P.px);

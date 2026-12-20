@@ -769,7 +769,7 @@ function drawSide() {
   g.strokeStyle = rr.ok ? '#e9e6df' : '#ff5a4f'; g.beginPath(); g.moveTo(X(0), Z(VEH.pivotH)); g.lineTo(X(rr.hA), Z(rr.zA)); g.stroke();
   g.strokeStyle = rr.ok ? '#f2d27a' : '#ff8a82'; g.lineWidth = Math.max(2.5, s * 0.28); g.beginPath(); g.moveTo(X(rr.hA), Z(rr.zA)); g.lineTo(X(rr.h), Z(zt)); g.stroke();
   g.lineCap = 'butt';
-  g.fillStyle = rr.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(rr.h), Z(rr.korbZ + 1.1), VEH.korbD * s, 1.1 * s);
+  g.fillStyle = rr.ok ? '#46b97f' : '#ff5a4f'; g.fillRect(X(rr.h), Z(rr.korbZ + VEH.korbH), VEH.korbD * s, VEH.korbH * s);
   g.fillStyle = '#a9b0b8'; g.font = '12px Barlow, sans-serif'; g.fillText(`Schnitt entlang der Leiter · Person ${person.id} · Gelenkteil ${rr.bend}°`, 10, 16);
 }
 

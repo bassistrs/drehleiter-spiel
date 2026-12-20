@@ -37,6 +37,8 @@ Offen: Kalibrierung an einem echten Arbeitsbereichsdiagramm (Ausladung über Abs
 
 - **Aufstellung:** Fahrzeugkontur in drei Teilen (Heck, Aufbau, Führerhaus). Kollisionen werden mit dem jeweiligen Bauteil gemeldet. Die Fahrzeugkontur darf nur auf der Fahrbahn stehen.
 - **Abstützung:** Auto wählt pro Stütze die breiteste Stellung ohne Warnung (z. B. Bordsteinkante), manuell geht es in 10-cm-Schritten. Die zulässige Ausladung ergibt sich richtungsabhängig aus dem Abstand des Drehkranzes zur Kippkante des Stützpolygons.
+- **Korbhöhe am Fenster:** Oberkante Korbbrüstung (1,10 m) auf Oberkante Fenstersims, Toleranz ±20 cm (seit 3D-Spike v2, vorher Korbboden 0,15 m unter dem Sims).
+- **Gelenk:** erst nutzbar ab 10,0 m Leiterlänge (Leitersatz bis zum Gelenk ausgefahren, Schätzwert), seit 3D-Spike v2.
 - **Korb an der Fassade:** Eine Korbkante liegt mit etwa 0,3 m Abstand an der Fassade und überdeckt das Fenster um mindestens 0,5 m. Gesucht wird über die Azimutrichtung (±24°).
 - **Kinematik:** Für die Korbposition wird der Knickwinkel des Gelenkteils in 5°-Schritten probiert und daraus Hauptleiterlänge und Aufrichtwinkel berechnet. Gewählt wird die erste Lösung ohne Kollision (Gebäude, Baumkronen, Laternen, Flammen), möglichst auch ohne Rauch.
 - **Drehbereich:** Das Leiterheck (Radius 2,4 m) schwenkt von der Ruhelage zur Arbeitsrichtung. Beide Drehrichtungen werden geprüft.
