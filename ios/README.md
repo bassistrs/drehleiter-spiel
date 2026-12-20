@@ -138,9 +138,9 @@ verifizierten Kennfelder des im Spiel zusätzlich modellierten Gelenkteils.
 
 ## Erkundung und eigene Aufstellung (OTA 4)
 
-Jeder neue Einsatz beginnt zu Fuß, bevor die Drehleiter aufgestellt ist. Links
-ziehen (oder WASD/Pfeiltasten) bewegt die Spielfigur, rechts ziehen ändert den
-Blick. „Drehkranz hier setzen“ übernimmt den Standort und zeigt die
+Jeder neue Einsatz beginnt zu Fuß, bevor die Drehleiter aufgestellt ist.
+Seit OTA 5 bewegt der sichtbare Joystick (oder die WASD/Pfeiltasten) die
+Spielfigur; auf der freien Szene zu wischen ändert ausschließlich den Blick. „Drehkranz hier setzen“ übernimmt den Standort und zeigt die
 Bodenprojektion einschließlich voraussichtlicher Abstützung. Die Fahrzeugfront
 ist mit einem Pfeil markiert, die Richtung lässt sich in 15°-Schritten anpassen.
 Ein rot markierter, physisch unzulässiger Stellplatz kann nicht aufgebaut
@@ -158,3 +158,14 @@ Die Drehgeschwindigkeit ist nach Magirus-Bedienungsanleitung (01/2006, S. 32,
 Aufrichten und Ausfahren im Hase-Modus bleiben wie in OTA 3. Die konkrete
 Abbremskurve ist eine Spielnäherung. `node tools/check-placement.cjs` ergänzt
 die Geometrie- und Rettungstests um die Aufstellprüfung und Drehrate.
+
+## Eindeutige Laufsteuerung (OTA 5)
+
+Im Modus „Zu Fuß“ steht ein sichtbarer Joystick „Gehen“ links. Nur Berührungen
+auf diesem Joystick bewegen die Figur; das Ziehen auf der freien 3D-Szene
+dreht ausschließlich den Blick (auch auf der linken Bildschirmhälfte).
+Beide Finger können gleichzeitig benutzt werden. Die Rollen bleiben bis zum
+Loslassen getrennt, auch wenn ein Finger den ursprünglichen Bereich verlässt.
+Aktive Gesten werden hervorgehoben. In der Aufstellphase bleibt der Joystick
+im Hochformat oberhalb und im Querformat neben der Aufstellkarte. Nach Aufbau
+ist im Modus „Zu Fuß“ das Leiterpanel ausgeblendet; „Umlauf“ zeigt es wieder.
