@@ -119,8 +119,8 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
   </div>
   <div class="row"><button id="bMotorPanel" class="motor">Motor Stopp</button><button id="bLimit">Nächste Grenze</button><button id="bRelocate" hidden>Neue Aufstellung</button></div>
   <div class="sl"><span>Drehen</span><input type="range" id="sAz" min="-180" max="180" step="1"><b id="vAz"></b></div>
-  <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-18" max="75" step="0.5"><b id="vA"></b></div>
-  <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26.5" step="0.1"><b id="vL"></b></div>
+  <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-17" max="75" step="0.5"><b id="vA"></b></div>
+  <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26" step="0.1"><b id="vL"></b></div>
   <div class="sl"><span>Gelenkteil</span><input type="range" id="sB" min="0" max="75" step="1"><b id="vB"></b></div>
   <div id="stat" style="display:flex;flex-direction:column;gap:6px"></div>
   <p class="note">Spielmodell: Iveco/Magirus nach Remscheider Außenmaßen, angenäherte Kontur und Freistellungsgrenzen. Kein Herstellerdiagramm.</p>
@@ -159,7 +159,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 {
 const D = window.DLSim;
-const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderJointL, ladderCollide, rmax, swingCheck, truppOk, B, nf, poseKinematics, vehicleContour, ownContour, pickupContact, pickupDecision, groundExitPoints, groundClear, motionIssue, planMotion, planGround, poseAt, segmentSteps } = D;
+const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderJointL, ladderNominalL, ladderCollide, rmax, swingCheck, truppOk, B, nf, poseKinematics, vehicleContour, ownContour, pickupContact, pickupDecision, groundExitPoints, groundClear, motionIssue, planMotion, planGround, poseAt, segmentSteps } = D;
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------------
@@ -376,9 +376,9 @@ function buildTruck() {
       for(let z=1.22;z<2.17;z+=.13)truck.add(mesh(boxG,M('#797f83'),len-.15,.025,.02,x,z,sign*(VEH.wid/2+.046),false));
     }
     truck.add(mesh(boxG,M('#f1eee8'),cab0+VEH.rear-.12,.10,.045,(cab0-VEH.rear)/2,1.05,sign*(VEH.wid/2+.025),false));
-    truck.add(mesh(boxG,M('#2b6fd6',{emissive:'#2b6fd6',emissiveIntensity:.55}),.25,.13,.48,cab0+.32,VEH.cabTop+.03,sign*.77));
+    truck.add(mesh(boxG,M('#2b6fd6',{emissive:'#2b6fd6',emissiveIntensity:.55}),.25,.13,.32,cab0+.32,VEH.cabTop+.03,sign*.93));
   }
-  for(const x of [-.75,a1-2.0]) for(const sign of [1,-1]){
+  for(const x of [-VEH.rear+VEH.rearOverhang,a1-VEH.frontOverhang]) for(const sign of [1,-1]){
     const wheel=mesh(cylG,DARK,.5,.38,.5,x,.5,sign*(VEH.wid/2-.16));wheel.rotation.x=PI/2;truck.add(wheel);
     const hub=mesh(cylG,M('#aaaeb1'),.25,.05,.25,x,.5,sign*(VEH.wid/2+.042));hub.rotation.x=PI/2;truck.add(hub);
   }
@@ -386,7 +386,7 @@ function buildTruck() {
   // Drehturm (am Drehkranz, Höhe pivotH)
   turret.add(mesh(cylG, M('#e9e6df', { roughness: 0.5 }), 0.85, 0.5, 0.85, 0, -0.25, 0));
   turret.add(mesh(boxG, M('#bfc3c7', { metalness: 0.4 }), VEH.swingR - 0.8, 0.8, 1.5, -(VEH.swingR + 0.8) / 2, -0.25, 0)); // Leiterheck mit Bedienstand
-  turret.add(mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, 0.75), mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, -0.75)); // Lagerböcke
+  turret.add(mesh(boxG, RED, 1.2, 0.65, 0.25, 0, 0.075, 0.75), mesh(boxG, RED, 1.2, 0.65, 0.25, 0, 0.075, -0.75)); // Lagerböcke
   // Leiterpark (4 Teile, teleskopisch)
   for (let k = 0; k < 4; k++) { const s = ladderSection(SEC, 1.05 - k * 0.11, k % 2 ? M('#c2c6ca', { metalness: 0.6, roughness: 0.35 }) : METAL); s.position.y = 0.035 * k; main.add(s); secs.push(s); }
   turret.add(main);
@@ -742,7 +742,7 @@ function moveChecked(to,manual){
 }
 function stepPose(dt){
   if(!G.motor||G.over||G.complete||!G.route.length)return;
-  const p=G.pose,t=G.route[0],duration=Math.max(Math.abs(deg(angDiff(t.az,p.az)))/VEH.rot,Math.abs(t.a-p.a)/VEH.up,Math.abs(t.L-p.L)/VEH.extSp,Math.abs(t.bend-p.bend)/VEH.bendSp),f=duration<=1e-8?1:Math.min(1,G.speed*dt/duration);
+  const p=G.pose,t=G.route[0],duration=Math.max(Math.abs(deg(angDiff(t.az,p.az)))/VEH.rot,Math.abs(t.a-p.a)/VEH.up,Math.abs(ladderJointL(t.L)-ladderJointL(p.L))/VEH.extSp,Math.abs(t.bend-p.bend)/VEH.bendSp),f=duration<=1e-8?1:Math.min(1,G.speed*dt/duration);
   if(!moveChecked(poseAt(p,t,f),false)){stopMovement();renderPanel();return;}
   if(f>=1){G.route.shift();if(!G.route.length){G.target=null;renderPanel();}}
 }
@@ -753,7 +753,8 @@ function driveStep(dt,inp){
   const f=G.speed*dt;
   for(const [key,ik,sp] of AX){
     if(!inp[ik])continue;
-    const c={...G.pose};c[key]+=sp(inp[ik])*f;
+    const c={...G.pose};const delta=sp(inp[ik])*f;
+    if(key==='L')c.L=ladderNominalL(ladderJointL(c.L)+delta);else c[key]+=delta;
     c.a=clamp(c.a,VEH.aMin,VEH.aMax);c.L=clamp(c.L,VEH.Lmin,VEH.Lmax);c.bend=clamp(c.bend,0,VEH.bendMax);
     if(!moveChecked(c,true)&&G.over)return;
   }
@@ -789,7 +790,7 @@ function status() {
   if (G.cam === 'korb') hud(k, R, Rm, c, win);
   $('sAz').value = Math.round(deg(angDiff(p.az, P.th))); $('vAz').textContent = Math.round(deg(angDiff(p.az, P.th))) + '°';
   $('sA').value = p.a; $('vA').textContent = Math.round(p.a) + '°';
-  $('sL').value = p.L; $('vL').textContent = nf(p.L) + ' m';
+  $('sL').value = p.L; $('vL').textContent = nf(ladderJointL(p.L)+VEH.arm) + ' m';
   $('sB').value = p.bend; $('vB').textContent = Math.round(p.bend) + '°';
 }
 
@@ -798,7 +799,7 @@ function hud(k, R, Rm, c, win) {
   const p = G.pose, q = R / Rm, bar = $('dBar');
   $('dStage').textContent = `Korb ${occupied()}/${VEH.capacity} · G${activeLimit()}`;
   bar.style.width = Math.min(100, q * 100) + '%'; bar.style.background = q >= 0.999 ? 'var(--bad)' : q > 0.85 ? 'var(--warn)' : 'var(--ok)';
-  $('dVals').innerHTML = [['Korbhöhe', nf(k.korbZ) + ' m'], ['Ausladung', `${nf(R)} / ${nf(Rm)} m`], ['Leiter', nf(p.L) + ' m'], ['Aufrichtung', Math.round(p.a) + '°'], ['Drehung', Math.round(deg(angDiff(p.az, G.P.th))) + '°'], ['Gelenk', p.L < VEH.bendMinL ? 'gesperrt' : Math.round(p.bend) + '°']].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
+  $('dVals').innerHTML = [['Korbhöhe', nf(k.korbZ) + ' m'], ['Ausladung', `${nf(R)} / ${nf(Rm)} m`], ['Leiter', nf(ladderJointL(p.L)+VEH.arm) + ' m'], ['Aufrichtung', Math.round(p.a) + '°'], ['Drehung', Math.round(deg(angDiff(p.az, G.P.th))) + '°'], ['Gelenk', p.L < VEH.bendMinL ? 'gesperrt' : Math.round(p.bend) + '°']].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
   const m = G.stopT > 0 && G.stop ? [G.stopKind, G.stop] : c.hit ? ['bad', `Kollision: ${c.hit}`] : win ? win : c.smoke ? ['warn', c.smoke === 'fire' ? 'Flammenbereich' : 'Rauchfahne: keine Sicht'] : ['', `Gerettet ${saved()}/${G.people.length}`];
   $('dMsg').className = 'dmsg ' + m[0]; $('dMsg').textContent = m[1];
   // Benutzungsfeld (Seitenansicht in Leiterrichtung)

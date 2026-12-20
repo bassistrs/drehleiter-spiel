@@ -45,20 +45,26 @@ function obbSeg(o, s) { const c = corners(o); for (let i = 0; i < 4; i++) if (se
 // =====================================================================
 const VEH = {
   name: 'Iveco/Magirus 23/12 · Spielmodell',
-  len: 8.6, totalLen: 9.7, overallH: 3.25, wid: 2.5, rear: 2.3, cab: 2.2, pivotH: 2.85, bodyTop: 2.32, cabTop: 2.73, capacity: 3, groundMin: 0.1, groundExit: 0.35,
-  Lmin: 6.0, Lmax: 26.5, arm: 4.0, bendMax: 75, aMax: 75, aMin: -18,
+  // Maßzeichnung Magirus 01/2006, S. 31–32: 1.315 + 4.815 + 1.940 = 8.070 m Fahrgestell.
+  // Lage des Drehpunkts (ca. 0.49 m hinter Hinterachse), Aufbauhöhen und Gelenk weiterhin Spielannahmen.
+  len: 8.07, totalLen: 9.7, overallH: 3.25, wid: 2.5, rear: 1.45, wheelbase: 4.815, frontOverhang: 1.315, rearOverhang: 1.94,
+  cab: 2.2, pivotH: 2.85, bodyTop: 2.32, cabTop: 2.73, capacity: 3, groundMin: 0.1, groundExit: 0.35,
+  Lmin: 6.0, Lmax: 26.0, arm: 4.0, bendMax: 75, aMax: 75, aMin: -17,
   korbDrop: 0.9, korbD: 1.0, korbW: 1.9, korbH: 1.1, // Korbboden unter der Spitze, Tiefe, Breite, Brüstungshöhe
-  bendMinL: 10.0, // Gelenk erst nutzbar, wenn der Leitersatz bis zum Gelenk ausgefahren ist (Schätzwert: Lmin + Gelenkteil)
+  bendMinL: 7.0, // Spielmodell: Gelenkachse ist nach kurzer Teleskopfahrt frei vor dem Grundteil
   korbTol: 0.2, // angeleitert: Oberkante Korbbrüstung höchstens 20 cm von Oberkante Fenstersims
-  outA: { V: 3.6, H: -1.9 }, extMin: 1.25, extMax: 2.6, extHalb: 1.95, teller: 0.25,
-  cap: { 1: 18, 2: 16, 3: 14, 4: 12 }, mass: 1.0,
-  swingR: 2.4, swingZ: 2.6,
+  outA: { V: 3.9, H: -1.25 }, extMin: 1.0, extMax: 2.35, extHalb: 1.675, teller: 0.25,
+  // Referenzradien ab Drehpunkt (S. 90): 19.75 m bei 3 Personen / voller,
+  // 12.05 m bei minimaler Stützung, Laststufen-Differenzen aus Tabelle.
+  // Für das Gelenkmodell nur interpolierte Spielgrenzen, kein Herstellerkennfeld.
+  cap: { 1: 24.35, 2: 21.85, 3: 19.75, 4: 17.65 }, minCap: { 1: 16.65, 2: 14.15, 3: 12.05, 4: 9.95 },
+  swingR: 1.4, swingZ: 2.6,
   rot: 7, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
 };
 // Beim Einfahren taucht das Gelenkteil in den Leitersatz ein. Der Korb sitzt
-// in Fahrstellung unmittelbar vor dem Fahrerhaus (10 cm Abstand zum Aufbau).
+// in Fahrstellung vor dem Fahrerhaus (Überhang gemäß Gesamtlänge).
 // Modellmaße sind Näherungswerte, keine Hersteller-Kinematik.
-const JOINT_OVERLAP = Math.max(0, Math.min(VEH.arm, VEH.Lmin + VEH.arm - (VEH.len - VEH.rear + 0.1)));
+const JOINT_OVERLAP = Math.max(0, Math.min(VEH.arm, VEH.Lmin + VEH.arm - (VEH.totalLen - VEH.rear - VEH.korbD)));
 const JOINT_TUCK_RATIO = JOINT_OVERLAP / (VEH.bendMinL - VEH.Lmin);
 function ladderJointL(L) {
   return L - JOINT_OVERLAP * clamp((VEH.bendMinL - L) / (VEH.bendMinL - VEH.Lmin), 0, 1);
@@ -420,19 +426,17 @@ function tellerCheck(S, base, pt) {
   for (const c of S.curbs) if (distSeg(tx, ty, c) < 0.3) { warns.push('Teller auf Bordsteinkante'); break; }
   return { bad: [...new Set(bad)], warns: [...new Set(warns)] };
 }
-// Zulässige Ausladung in Richtung az: Abstand Drehkranz → Kippkante des Stützpolygons, skaliert nach Korblast
+// Spiel-Arbeitsbereich: Interpolation der dokumentierten Radien nach
+// Abstützweite in der Arbeitsrichtung. Längsrichtung darf nicht künstlich
+// kleiner werden, nur weil der Drehkranz nahe der Hinterachse sitzt.
 function rmax(P, az) {
-  const b = angDiff(az, P.th), d = [Math.cos(b), Math.sin(b)];
-  const s = P.sup, poly = [[VEH.outA.V, -s.VL.ext], [VEH.outA.V, s.VR.ext], [VEH.outA.H, s.HR.ext], [VEH.outA.H, -s.HL.ext]];
-  let best = 1e9;
-  for (let i = 0; i < 4; i++) {
-    const p = poly[i], q = poly[(i + 1) % 4], e = [q[0] - p[0], q[1] - p[1]];
-    const den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) continue;
-    const t = (p[0] * e[1] - p[1] * e[0]) / den, u = (p[0] * d[1] - p[1] * d[0]) / den;
-    if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) best = Math.min(best, t);
-  }
-  const cap = VEH.cap[P.persons] || VEH.cap[2];
-  return cap * Math.min(1, (best + VEH.mass) / (VEH.extMax + VEH.mass));
+  const b=angDiff(az,P.th), c=Math.cos(b), y=Math.sin(b), s=P.sup;
+  const frac=k=>clamp((s[k].ext-VEH.extMin)/(VEH.extMax-VEH.extMin),0,1);
+  const front=(frac('VL')+frac('VR'))/2, rear=(frac('HL')+frac('HR'))/2;
+  const left=(frac('VL')+frac('HL'))/2, right=(frac('VR')+frac('HR'))/2;
+  const width=(c>=0?front:rear)*c*c+(y>=0?right:left)*y*y;
+  const cap=VEH.cap[P.persons]||VEH.cap[2], min=VEH.minCap[P.persons]||VEH.minCap[2];
+  return min+(cap-min)*width;
 }
 // Drehbereich: Leiterheck schwenkt von Ruhelage (nach vorn) bis zur Arbeitsrichtung
 function swingCheck(S, P, az) {
@@ -540,7 +544,8 @@ function pickupDecision(S,P,p,person,occupancy,k=poseKinematics(p)){
   return {ok:true,reason:'ready',limit,...contact};
 }
 function motionIssue(S,P,p,limitPersons,boxes=vehicleContour(P),k=poseKinematics(p)){
-  if(p.L<VEH.Lmin-1e-6||p.L>VEH.Lmax+1e-6||p.a<VEH.aMin-1e-6||p.a>VEH.aMax+1e-6||p.bend<0||p.bend>VEH.bendMax||p.bend>.001&&p.L<VEH.bendMinL-1e-6)return {kind:'joint',msg:'Gelenk-/Leitergrenze'};
+  if(p.bend>.001&&p.L<VEH.bendMinL-1e-6)return {kind:'joint',msg:'Gelenk noch eingefahren – Leitersatz etwas ausfahren'};
+  if(p.L<VEH.Lmin-1e-6||p.L>VEH.Lmax+1e-6||p.a<VEH.aMin-1e-6||p.a>VEH.aMax+1e-6||p.bend<0||p.bend>VEH.bendMax)return {kind:'joint',msg:'Gelenk-/Leitergrenze'};
   if(k.korbZ<VEH.groundMin-1e-7)return {kind:'ground',msg:'Bodenbegrenzung'};
   const own=ownContour(P,p,k,boxes);if(own)return {kind:'self',msg:'Eigenkonturschutz: '+own};
   const R=k.h+VEH.korbD,Rm=rmax({...P,persons:limitPersons},p.az);
@@ -551,10 +556,10 @@ function motionIssue(S,P,p,limitPersons,boxes=vehicleContour(P),k=poseKinematics
   return null;
 }
 function poseAt(from,to,t){
-  return {az:from.az+angDiff(to.az,from.az)*t,a:from.a+(to.a-from.a)*t,L:from.L+(to.L-from.L)*t,bend:from.bend+(to.bend-from.bend)*t};
+  return {az:from.az+angDiff(to.az,from.az)*t,a:from.a+(to.a-from.a)*t,L:ladderNominalL(ladderJointL(from.L)+(ladderJointL(to.L)-ladderJointL(from.L))*t),bend:from.bend+(to.bend-from.bend)*t};
 }
 function segmentSteps(from,to){
-  return Math.max(1,Math.ceil(Math.max(Math.abs(deg(angDiff(to.az,from.az)))/1.25,Math.abs(to.a-from.a)/1.25,Math.abs(to.L-from.L)/.16,Math.abs(to.bend-from.bend)/1.25)));
+  return Math.max(1,Math.ceil(Math.max(Math.abs(deg(angDiff(to.az,from.az)))/1.25,Math.abs(to.a-from.a)/1.25,Math.abs(ladderJointL(to.L)-ladderJointL(from.L))/.16,Math.abs(to.bend-from.bend)/1.25)));
 }
 function planMotion(S,P,from,to,limitPersons,boxes=vehicleContour(P)){
   const safe=p=>!motionIssue(S,P,p,limitPersons,boxes);

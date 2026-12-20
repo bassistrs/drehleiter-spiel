@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const D = require('../prototypes/shared/sim.js'), v = D.VEH;
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' != '+b);
 // Stowed basket begins in front of the cab; the arm is nested in the ladder.
-near(D.ladderJointL(v.Lmin)+v.arm,v.len-v.rear+.1);
+near(D.ladderJointL(v.Lmin)+v.arm,v.totalLen-v.rear-v.korbD);
 for(let L=v.Lmin;L<=v.Lmax;L+=.05){
   near(D.ladderNominalL(D.ladderJointL(L)),L);
   assert.ok(D.ladderJointL(L+.05)>D.ladderJointL(L));

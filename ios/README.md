@@ -120,3 +120,18 @@ der nativen Laufzeit muss die Runtime-Kennung gewechselt werden.
   Rettungsfenster; die ursprüngliche 2D-Mission bleibt erhalten.
 - Regression: `node tools/check-rescue.cjs` prüft alle sechs festen
   Rettungsszenarien, Eigenschutz, Überlastabweisung und Bodenausstieg.
+
+## Konturkorrektur und Gelenkfreigabe (OTA 3)
+
+Referenz: [Magirus-Bedienungsanleitung DLK 23-12 Vario CS (01/2006), S. 31–32 und 90](https://lb18-info.de/wp-content/uploads/2022/10/Bedienungsanleitung-Magirus-DLAK-23-12-n.B.-Vario-CS.pdf).
+Das Fahrgestell ist nach der Maßzeichnung 8,070 m lang (Radstand 4,815 m)
+und hat mit Korb weiterhin 9,700 m Gesamtlänge. Der geschätzte Drehpunkt ist
+nun näher am Heck; Aufrichten/Neigen von −17° bis +75°; Stützteller
+Außenbreite im Spiel 2,50–5,20 m. Der gerade, eingefahrene Leitersatz lässt
+sich bei freier Umgebung nach hinten bodennah senken. Der Konturschutz bleibt
+für tatsächliche Überschneidungen aktiv. Das Spiel hat ein interpoliertes
+Benutzungsfeld nach den Referenzradien des Handbuchs und eine verkürzte
+Gelenk-Freigabestrecke. Die Leitersatzlänge in der Anzeige berücksichtigt
+das Gelenkteil; Teleskopgeschwindigkeit und Kollisionsschritte basieren
+auf der geometrischen Länge. Die Daten der geraden Vario CS sind keine
+verifizierten Kennfelder des im Spiel zusätzlich modellierten Gelenkteils.
