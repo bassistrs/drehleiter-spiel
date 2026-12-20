@@ -1,0 +1,16 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const {manifestFor, sourcePath} = require('./ota-manifest.cjs');
+const source = fs.readFileSync(sourcePath), commit = 'a'.repeat(40);
+const release = manifestFor(1, commit, source);
+assert.equal(release.runtime, 'ios-web-v1');
+assert.equal(release.channel, 'internal-test');
+assert.equal(release.bytes, source.length);
+assert.equal(release.sha256, crypto.createHash('sha256').update(source).digest('hex'));
+assert.notEqual(release.sha256, manifestFor(2, commit, Buffer.concat([source, Buffer.from('\n')])).sha256);
+assert.throws(()=>manifestFor(0, commit, source));
+assert.throws(()=>manifestFor(1, 'https://other.invalid/', source));
+assert.throws(()=>manifestFor(1, commit, Buffer.from(source.toString().replace('DLSim-OTA-Runtime: ios-web-v1','DLSim-OTA-Runtime: wrong'))));
+assert.throws(()=>manifestFor(1, commit, Buffer.concat([source, Buffer.from('<script src="https://invalid.example/a.js"></script>')])));
+console.log('OTA manifest validation: OK');

@@ -23,7 +23,10 @@ app=app.replace("renderer.render(scene, camera);", "renderer.render(scene, camer
 const compiled=await build({stdin:{contents:app,resolveDir:toolDir,sourcefile:'app.js'},bundle:true,format:'iife',platform:'browser',target:['safari17','chrome110'],minify:true,legalComments:'inline',write:false});
 const js=compiled.outputFiles[0].text;
 const guard=`<script>\n(function () {\n  var load = document.getElementById('load');\n  window.__dlPreviewFailed = false;\n  window.__dlFirstFrame = false;\n  window.__dlPreviewError = function (message) {\n    if (window.__dlPreviewFailed) return;\n    window.__dlPreviewFailed = true;\n    load.hidden = false;\n    load.textContent = '3D-Start fehlgeschlagen: ' + message;\n  };\n  window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'LINK') return; if (e.message || (e.target && e.target.tagName === 'SCRIPT')) window.__dlPreviewError(e.message || 'JavaScript-Skript konnte nicht geladen werden.'); }, true);\n  window.addEventListener('unhandledrejection', function (e) { window.__dlPreviewError(String(e.reason && e.reason.message || e.reason || 'Unbekannter Fehler')); });\n  setTimeout(function () { if (!window.__dlFirstFrame && !window.__dlPreviewFailed) window.__dlPreviewError('Nach 30 Sekunden wurde keine 3D-Szene angezeigt. Möglicherweise blockiert die Vorschau WebGL oder die Spielskripte.'); }, 30000);\n})();\n</script>`;
-const html=src.replace(/^<link.*(?:fonts\.googleapis\.com).*\n/gm,'')
+const html=src.replace('<head>', `<head>
+<!-- DLSim-OTA-Runtime: ios-web-v1 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'">
+`).replace(/^<link.*(?:fonts\.googleapis\.com).*\n/gm,'')
  .replace('<title>Drehleiter 3D-Spike</title>','<title>Drehleiter.Sim – iOS-Test</title>')
  .replace('</style>',`@media(max-width:500px) and (orientation:portrait){
   .top{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px;z-index:5}

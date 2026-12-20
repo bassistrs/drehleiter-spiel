@@ -1,4 +1,4 @@
-# Drehleiter.Sim – iPhone-Spieltest (0.1.0, Build 1)
+# Drehleiter.Sim – iPhone-Spieltest (0.1.2, Build 3)
 
 Ein minimales iOS-Testprojekt für den bestehenden **3D-Spike v2**. SwiftUI öffnet die lokal mitgelieferte HTML-Datei über eine native WKWebView mit aktiviertem JavaScript. Three.js r187, OrbitControls und Simulationskern sind eingebettet; für das Spiel ist kein Internetzugang nötig. Die Spielphysik und die Szenarien bleiben identisch zur 3D-Quelle. Zusätzlich wurden Fehlerdiagnose, eingebettete Gamepad-Kompatibilität und iPhone-Bedienflächen aus dem vorherigen Preview-Export übernommen.
 
@@ -22,7 +22,7 @@ Dieses native Projekt ist zusätzlich für Expo EAS vorbereitet. Der bestehende 
 - In App Store Connect den Build nach Verarbeitung unter **TestFlight → Internal Testing** einer internen Gruppe zuordnen und deinen Account als Tester hinzufügen. Gegebenenfalls die Export-Compliance-Fragen anhand der tatsächlichen App beantworten. Keine Annahmen zu App-Store-Freigaben oder Verschlüsselung eintragen.
 - Auf dem iPhone TestFlight öffnen, Einladung annehmen und Build installieren. Für spätere Uploads mindestens die Buildnummer (`CURRENT_PROJECT_VERSION`) erhöhen.
 
-Apple-Dokumentation: [Interne TestFlight-Tester](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) · [Entwicklermodus](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device/). Apple Developer Team, Signierung, App-Store-Connect-Eintrag und Upload müssen noch im Account eingerichtet werden; es gibt keine hinterlegten Zugangsdaten.
+Apple-Dokumentation: [Interne TestFlight-Tester](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) · [Entwicklermodus](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device/). Apple-Team, App-Store-Connect-Eintrag und interne Testgruppe sind inzwischen eingerichtet; Zugangsdaten befinden sich nicht im Spiel-Repository.
 
 ## Weiterentwicklung
 
@@ -37,3 +37,61 @@ npm run build
 Der Export nutzt exakt festgelegte Three.js- und esbuild-Versionen und erzeugt eine einzelne HTML-Datei mit klassischen Skripten. Three.js steht unter MIT-Lizenz, deren Hinweise erhalten bleiben. Das iOS-Projekt ist bewusst noch keine final gestaltete App. Die fachlichen Fahrzeugwerte sind weiterhin Simulator-Schätzwerte, kein Ersatz für Ausbildung oder Herstellerdiagramme.
 
 Der Web-Bundle wurde im mobilen Chromium-Test mit offline und sandboxed iframe gerendert; der native iOS-Build soll in der EAS-Cloud erfolgen; die tatsächliche WebKit-/GPU-Leistung bleibt erst auf dem iPhone verifizierbar.
+
+## Interner OTA-Testkanal (ab Build 3)
+
+Die native App bleibt SwiftUI/WKWebView. Der separate EAS-Build-Profileintrag
+`testflight` verwendet das Xcode-Schema `DrehleiterSimInternal` und die
+Konfiguration `InternalTest`. Nur darin wird `DLSIM_OTA_TEST` gesetzt. Der
+normale Release-Build (auch EAS-Profil `production`) enthält keinen aktiven
+OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben.
+
+### Auf dem iPhone
+
+- Einmal Build 3 über TestFlight installieren. Unten in der Mitte erscheint
+  „OTA 0“. Die App prüft beim Start und beim Wiederaufruf im Vordergrund auf
+  Updates. Das Menü ermöglicht eine sofortige manuelle Prüfung.
+- Eine neue Version wird im Hintergrund heruntergeladen und nicht mitten im
+  Einsatz gestartet. Über „Update N“ → „OTA N laden“ oder beim nächsten
+  Kaltstart wird sie aktiviert. Ein Einsatz beginnt dann neu.
+- Die alte Version bleibt zunächst als Rückfall erhalten. Erfolgreicher Start
+  wird anhand des ersten berechneten 3D-Bilds bestätigt. Bei unterbrochenem
+  oder fehlgeschlagenem Start wird das Update nicht automatisch erneut
+  versucht. Das Menü bietet auch die Rückkehr zur mitgelieferten Version.
+- Keine Internetverbindung erforderlich, wenn das Spiel installiert ist.
+  Ohne Internet ist nur die Update-Prüfung nicht möglich.
+
+### Ein kompatibles OTA veröffentlichen
+
+1. Spielquellen ändern, `npm --prefix ios/tools run build` und
+   `node tools/check-kinematics.cjs && node tools/check-ota.cjs` ausführen.
+2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
+   Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
+   öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.
+3. Die aktuelle Sequenz in `codex/ota-test:ota/manifest.json` prüfen.
+   Mit der nächsten ganzen Zahl und dem **exakten unveränderlichen
+   Quell-Commit** die Manifestdatei erzeugen:
+   
+   ```sh
+   node tools/ota-manifest.cjs 2 <COMMIT_SHA> > manifest.json
+   ```
+   
+   Die Skript-Ausgabe auf SHA-256 und Dateigröße des tatsächlich eingecheckten
+   HTML-Bundles prüfen. Danach gezielt ausschließlich
+   `ota/manifest.json` auf `codex/ota-test` aktualisieren (mit geprüftem
+   aktuellem Blob-SHA). Dadurch wird die OTA-Version erst bewusst veröffentlicht.
+4. Zum Rollback eine **höhere** Sequenz erzeugen, die auf die unveränderte
+   zuletzt funktionierende HTML-Datei verweist. Bereits verworfene
+   Sequenzen werden nicht automatisch wieder eingespielt.
+
+Der Testkanal nutzt HTTPS zu einer fest kodierten GitHub-Quelle, unveränderliche
+Commit-Adressen, Versionsverträglichkeit (`ios-web-v1`), Größenbegrenzung,
+SHA-256-Prüfung und atomare lokale Speicherung. Die Spiel-WebView hat keine
+native JavaScript-Brücke und externe Netzwerkanfragen sind gesperrt. Der
+öffentliche GitHub-Branch dient als Transport; GitHub-Schreibrechte und TLS
+sichern die Veröffentlichungsquelle, es gibt **keine separate kryptografische
+Manifest-Signatur**. Keine Zugangsdaten im iPhone-Bundle! Dieser Kanal ist nur
+für den internen Test vorgesehen. Für öffentliche Verteilung Apple-Vorgaben
+beachten; native Änderungen, neue Berechtigungen oder grundlegende neue
+Funktionen als neuen App-Build einreichen. Bei inkompatiblen Änderungen an
+der nativen Laufzeit muss die Runtime-Kennung gewechselt werden.

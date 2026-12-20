@@ -20,6 +20,15 @@
         "buildConfiguration": "Debug",
         "simulator": true
       }
+    },
+    "testflight": {
+      "distribution": "store",
+      "autoIncrement": false,
+      "ios": {
+        "image": "latest",
+        "scheme": "DrehleiterSimInternal",
+        "buildConfiguration": "InternalTest"
+      }
     }
   },
   "submit": {
