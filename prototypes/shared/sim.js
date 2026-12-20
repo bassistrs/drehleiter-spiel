@@ -59,7 +59,7 @@ const VEH = {
   // Für das Gelenkmodell nur interpolierte Spielgrenzen, kein Herstellerkennfeld.
   cap: { 1: 24.35, 2: 21.85, 3: 19.75, 4: 17.65 }, minCap: { 1: 16.65, 2: 14.15, 3: 12.05, 4: 9.95 },
   swingR: 1.4, swingZ: 2.6,
-  rot: 7, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
+  rot: 90/19, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
 };
 // Beim Einfahren taucht das Gelenkteil in den Leitersatz ein. Der Korb sitzt
 // in Fahrstellung vor dem Fahrerhaus (Überhang gemäß Gesamtlänge).
@@ -77,6 +77,13 @@ function poseKinematics(p) {
   const hA = L * Math.cos(a), zA = VEH.pivotH + L * Math.sin(a);
   const h = hA + VEH.arm * Math.cos(a-b), zt = zA + VEH.arm * Math.sin(a-b);
   return { hA, zA, h, zt, korbZ: zt-VEH.korbDrop };
+}
+// Magirus: max. Drehgeschwindigkeit eingefahren ca. 90° in 19 s.
+// Abnehmende Winkelgeschwindigkeit hält die Spiel-Korbumfangsgeschwindigkeit
+// bei größerer horizontaler Ausladung im selben Größenbereich.
+function rotationRate(p,k=poseKinematics(p)){
+  const R0=VEH.totalLen-VEH.rear, R=k.h+VEH.korbD;
+  return VEH.rot*Math.min(1,R0/Math.max(R0,R));
 }
 function basketBox(P, p, k=poseKinematics(p)) {
   return {cx:P.px+Math.cos(p.az)*(k.h+VEH.korbD/2),cy:P.py+Math.sin(p.az)*(k.h+VEH.korbD/2),hl:VEH.korbD/2,hw:VEH.korbW/2,ang:p.az};
@@ -385,6 +392,7 @@ function place(S, px, py, th, req = {}, persons = 2) {
     if (z.drive === 'no') return fail(`${partAt(a)} stünde ${zt === 'building' ? 'im Gebäude' : 'auf ' + z.dwhy}.`, partAt(a));
   }
   for (const p of parts) {
+    for (const b of S.buildings) if (obbOverlap(p,b)) return fail(p.name+' kollidiert mit Gebäude.',p.name);
     for (const c of S.cars) if (obbOverlap(p, c)) return fail(`${p.name} kollidiert mit geparktem Auto.`, p.name);
     for (const t of S.trees) if (obbCircle(p, t.x, t.y, 0.8)) return fail(`${p.name} steht auf einer Baumscheibe.`, p.name);
     for (const l of S.lamps) if (obbCircle(p, l[0], l[1], 0.25)) return fail(`${p.name} kollidiert mit einer Laterne.`, p.name);
@@ -408,6 +416,19 @@ function place(S, px, py, th, req = {}, persons = 2) {
   }
   const road = roadAt(S, px, py), wenden = Math.abs(angDiff(th, road.h)) > rad(100);
   return { ok: true, px, py, th, f, body, parts, sup, issues, wenden, road, persons };
+}
+// Prüft einen selbst gewählten Aufstellpunkt samt Abstützung und
+// eingefahrener Leiter. Anleiterbarkeit der Rettungsfenster wird erst
+// nach dem Aufbau bewertet; eine taktisch schlechte, physisch gültige
+// Wahl ist damit möglich und kann durch Umsetzen korrigiert werden.
+function checkSetup(S, px, py, th, req={}){
+  const P=place(S,px,py,th,req,2);
+  if(!P.ok)return {ok:false,P,reason:P.why};
+  const rest={az:P.th,a:0,L:VEH.Lmin,bend:0},boxes=vehicleContour(P);
+  if(corners(basketBox(P,rest)).some(([x,y])=>x<0||x>S.W||y<0||y>S.H))return {ok:false,P,reason:'Rettungskorb ragt aus dem Einsatzbereich.'};
+  const issue=motionIssue(S,P,rest,3,boxes);
+  if(issue)return {ok:false,P,reason:'Ruhelage: '+issue.msg,issue};
+  return {ok:true,P,rest,boxes,warnings:P.issues.map(x=>x[1])};
 }
 function tellerCheck(S, base, pt) {
   const bad = [], warns = [], [tx, ty] = pt, r = VEH.teller;
@@ -743,7 +764,7 @@ const api = {
   PI, rad, deg, clamp, angDiff, mulberry, axesOf, corners, obbOverlap, inOBB, obbCircle, segInOBB, segSeg, distSeg, obbSeg,
   VEH, SUPS, SUPNAME, extName, TIME, TRUPP, GAP, WIN, ZT, CAR_COL,
   makeStreet, car, wheels, tree, finalize, B, brZ, winTop, roofZ, zoneAt, truppOk, SCEN_DEFS, genScenario,
-  frame, roadAt, partAt, bodyParts, place, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
+  frame, roadAt, partAt, bodyParts, place, checkSetup, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, rotationRate, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
   kindOf, prePen, reach, placeScore, personScore, evaluate, priority, rescuePlan, greedy, solve, nf
 };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.DLSim = api;

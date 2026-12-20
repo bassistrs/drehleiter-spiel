@@ -64,7 +64,7 @@ OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben
 ### Ein kompatibles OTA veröffentlichen
 
 1. Spielquellen ändern, `npm --prefix ios/tools run build` und
-   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-ota.cjs` ausführen.
+   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-ota.cjs` ausführen.
 2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
    Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
    öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.
@@ -135,3 +135,26 @@ Gelenk-Freigabestrecke. Die Leitersatzlänge in der Anzeige berücksichtigt
 das Gelenkteil; Teleskopgeschwindigkeit und Kollisionsschritte basieren
 auf der geometrischen Länge. Die Daten der geraden Vario CS sind keine
 verifizierten Kennfelder des im Spiel zusätzlich modellierten Gelenkteils.
+
+## Erkundung und eigene Aufstellung (OTA 4)
+
+Jeder neue Einsatz beginnt zu Fuß, bevor die Drehleiter aufgestellt ist. Links
+ziehen (oder WASD/Pfeiltasten) bewegt die Spielfigur, rechts ziehen ändert den
+Blick. „Drehkranz hier setzen“ übernimmt den Standort und zeigt die
+Bodenprojektion einschließlich voraussichtlicher Abstützung. Die Fahrzeugfront
+ist mit einem Pfeil markiert, die Richtung lässt sich in 15°-Schritten anpassen.
+Ein rot markierter, physisch unzulässiger Stellplatz kann nicht aufgebaut
+werden. Bei einem zulässigen Standort übernimmt „Aufbauen“ exakt die gewählte
+Position und Richtung; die Anfahrt und das Ausfahren der Stützen bleiben
+in dieser Spielphase automatisiert. Auch taktisch ungünstige Standorte sind
+zulässig: die Erreichbarkeit wird anschließend am Bedienstand bewertet.
+„Neue Aufstellung“ ist bei eingefahrener Leiter in Ruhelage ohne Passagiere
+möglich; gerettete Personen bleiben gerettet. „Üben: Referenz“ zeigt optional
+eine Referenzposition, die ebenfalls bestätigt werden muss.
+
+Geschwindigkeit: Hase (1×, Standard) bzw. Schildkröte (70 % für alle Achsen).
+Die Drehgeschwindigkeit ist nach Magirus-Bedienungsanleitung (01/2006, S. 32,
+95) auf ca. 90°/19 s begrenzt und nimmt mit horizontaler Ausladung ab.
+Aufrichten und Ausfahren im Hase-Modus bleiben wie in OTA 3. Die konkrete
+Abbremskurve ist eine Spielnäherung. `node tools/check-placement.cjs` ergänzt
+die Geometrie- und Rettungstests um die Aufstellprüfung und Drehrate.

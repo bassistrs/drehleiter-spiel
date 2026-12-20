@@ -66,6 +66,18 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 #success .box{max-width:380px;background:#15241d;border:2px solid var(--ok);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px}
 #success h2{color:#7fe0b2;font-size:30px}
 #missionProgress{font-weight:650;color:#9fe0b8;margin:0}
+#setupCard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(410px,calc(100% - 20px));padding:10px 12px;border:1px solid #49545d;border-radius:14px;background:rgba(16,21,25,.94);display:flex;flex-direction:column;gap:8px;z-index:4}
+#setupCard h2{font-size:20px}#setupCard p{margin:0}
+#setupCard .sh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#setupCard .sh small{font-weight:600;color:var(--mut);font-size:12px;white-space:nowrap}
+#setupStatus{font-size:13px;border-left:3px solid #617486;padding:3px 8px;min-height:26px}
+#setupStatus.ok{border-color:var(--ok);color:#abebc7}#setupStatus.warn{border-color:var(--warn);color:#ffd69c}#setupStatus.bad{border-color:var(--bad);color:#ffaaa3}
+#setupCard .primary{background:#275d43;border-color:#509e75;color:#fff;flex:2}
+#setupCard .row button{min-height:44px;padding:0 7px;font-size:14px}#setupCard .row{flex-wrap:nowrap}
+#setupCard .mini{flex:0 0 auto;min-height:34px;font-size:12px;padding:0 8px;white-space:nowrap}
+#setupAngles{align-items:center}#setupAngles button{flex:0 1 28%}#setupAngle{flex:1;text-align:center;color:#d4dfeb;font-weight:650;font-size:13px}
+#setupCard .note{font-size:12px}#setupCard #bMark{flex:1.6}
+@media (orientation:landscape){#setupCard{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;width:min(330px,43vw)}}
 @media(max-width:360px){#bGrenze{left:calc(100px + env(safe-area-inset-left));width:54px;height:54px}#bMotor{right:calc(100px + env(safe-area-inset-right));width:54px;height:54px}}
 .disp{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));width:min(360px,46vw);background:rgba(8,12,10,.9);border:1px solid #3b4a42;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13px}
 .disp .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#9fe0b8}
@@ -115,7 +127,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
   <div class="pers" id="pers"></div>
   <div class="row">
     <button id="bRest">Ruhelage</button><button id="bGround">Zum Boden</button>
-    <div class="seg" role="group" aria-label="Tempo"><button data-sp="1" aria-pressed="false">1×</button><button data-sp="4" aria-pressed="true">4×</button></div>
+    <div class="seg" role="group" aria-label="Tempo"><button data-sp="1" aria-pressed="true" aria-label="Hase, normale Geschwindigkeit">🐇 Hase</button><button data-sp="0.7" aria-pressed="false" aria-label="Schildkröte, langsame Geschwindigkeit">🐢 70%</button></div>
   </div>
   <div class="row"><button id="bMotorPanel" class="motor">Motor Stopp</button><button id="bLimit">Nächste Grenze</button><button id="bRelocate" hidden>Neue Aufstellung</button></div>
   <div class="sl"><span>Drehen</span><input type="range" id="sAz" min="-180" max="180" step="1"><b id="vAz"></b></div>
@@ -126,10 +138,17 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
   <p class="note">Spielmodell: Iveco/Magirus nach Remscheider Außenmaßen, angenäherte Kontur und Freistellungsgrenzen. Kein Herstellerdiagramm.</p>
 </div>
 
+<div id="setupCard" hidden>
+  <div class="sh"><h2>Aufstellung</h2><small id="setupProgress"></small></div>
+  <p id="setupStatus" role="status">Gehe zum geplanten Drehkranz.</p>
+  <div class="row" id="setupAngles" hidden><button id="bTurnLeft" aria-label="Fahrzeug 15 Grad nach links drehen">−15°</button><span id="setupAngle">0°</span><button id="bTurnRight" aria-label="Fahrzeug 15 Grad nach rechts drehen">+15°</button></div>
+  <div class="row"><button id="bMark">Drehkranz hier setzen</button><button id="bSetup" class="primary" hidden disabled>Aufbauen</button></div>
+  <div class="row"><p class="note" id="setupHelp" style="flex:1">Links ziehen: gehen. Rechts ziehen: umsehen.</p><button id="bReference" class="mini" title="Referenzaufstellung zum Üben anzeigen">Üben: Referenz</button></div>
+</div>
 <div class="hint" id="hint"></div>
 <div id="bed" hidden>
   <div class="disp small">
-    <div class="dh"><button id="dTitle" type="button" aria-expanded="false" aria-controls="dVals dFeld" title="Bedienstand ein- oder ausklappen">Details ▸</button><span id="dStage"></span><button id="bTempo">Tempo 4×</button></div>
+    <div class="dh"><button id="dTitle" type="button" aria-expanded="false" aria-controls="dVals dFeld" title="Bedienstand ein- oder ausklappen">Details ▸</button><span id="dStage"></span><button id="bTempo" aria-label="Geschwindigkeit: Hase" title="Hase / Schildkröte">🐇 Hase</button></div>
     <div class="amp" title="Ausladung im Verhältnis zur zulässigen Ausladung"><i id="dBar"></i></div>
     <div class="dv" id="dVals"></div>
     <canvas id="dFeld" aria-label="Benutzungsfeld: Seitenansicht mit zulässiger Ausladung"></canvas>
@@ -422,6 +441,35 @@ function buildSupports(P) {
   }
 }
 scene.add(truck, turret);
+// Bodenprojektion im Planungsmodus: tatsächliche Fahrzeuglänge, Richtung,
+// Drehkranz, Stützlinien und Teller. Das Fahrzeug selbst wird erst aufgebaut.
+const setupPreview=new THREE.Group(), previewCone=new THREE.ConeGeometry(1,1,3), previewRing=new THREE.RingGeometry(.26,.39,32);
+scene.add(setupPreview);setupPreview.visible=false;
+const previewColors={ok:'#5af0a0',bad:'#ff6660',warn:'#ffbd67'};
+const previewMats={};
+function previewMat(kind,fill=false){
+  const key=kind+fill;
+  return previewMats[key] ||= new THREE.MeshBasicMaterial({color:previewColors[kind],transparent:fill,opacity:fill ? .20 : 1,depthWrite:!fill,side:THREE.DoubleSide});
+}
+function drawSetupPreview(d){
+  setupPreview.clear();
+  if(!d){setupPreview.visible=false;return;}
+  const result=d.result,P=result.P,kind=!result.ok?'bad':result.warnings.length?'warn':'ok',m=previewMat(kind),fill=previewMat(kind,true);
+  setupPreview.visible=true;setupPreview.position.copy(V(d.x,d.y));setupPreview.rotation.y=-d.th;
+  const lo=-VEH.rear,hi=VEH.totalLen-VEH.rear,front=VEH.len-VEH.rear,w=VEH.wid/2,c=(lo+hi)/2;
+  setupPreview.add(mesh(boxG,fill,hi-lo,.025,VEH.wid,c,.034,0,false));
+  for(const z of [-w,w])setupPreview.add(mesh(boxG,m,hi-lo,.045,.055,c,.045,z,false));
+  for(const x of [lo,hi,front])setupPreview.add(mesh(boxG,m,.055,.045,VEH.wid,x,.045,0,false));
+  const ring=new THREE.Mesh(previewRing,m);ring.rotation.x=-PI/2;ring.position.y=.075;setupPreview.add(ring);
+  setupPreview.add(mesh(boxG,m,.8,.04,.095,front-.9,.078,0,false));
+  const arrow=mesh(previewCone,m,.28,.52,.28,front-.25,.105,0,false);arrow.rotation.z=-PI/2;setupPreview.add(arrow);
+  for(const key of SUPS){
+    const a=VEH.outA[key[0]],sign=key[1]==='L'?-1:1,ext=P.sup?.[key]?.ext??VEH.extMax,start=VEH.wid/2-.2;
+    setupPreview.add(mesh(boxG,m,.07,.045,Math.abs(ext-start)+.07,a,.045,sign*(ext+start)/2,false));
+    setupPreview.add(mesh(cylG,m,VEH.teller,.045,VEH.teller,a,.065,sign*ext,false));
+  }
+}
+
 
 // ---------------------------------------------------------------------
 //  Zustand
@@ -437,7 +485,7 @@ const MENU = [...SCEN_DEFS.map(f => {
 }), {id:'zufall',name:'Zufallseinsatz'}];
 const STAGES=[3,2,1];
 const PREFERRED={neubau:[22.5,15.5,0],altbau:[18.5,16.5,0],allee:[25.5,20.5,0],'eckhaus-rettung':[33.5,16.5,150],risalit:[30.5,15.5,150],drei:[29.5,14.5,0]};
-const G = { scen:0,S:null,E:null,P:null,sol:null,contour:[],cam:'orbit',speed:4,pose:null,target:null,route:[],targetP:-1,stage:0,stop:null,stopKind:'warn',stopT:0,motor:true,people:[],transfers:[],savedPositions:[],complete:false,over:null,walk:{x:0,y:0,yaw:0,pitch:0},look:{yaw:0,pitch:-.15}};
+const G = { scen:0,S:null,E:null,P:null,sol:null,contour:[],cam:'walk',phase:'planning',draft:null,refE:null,speed:1,pose:null,target:null,route:[],targetP:-1,stage:0,stop:null,stopKind:'warn',stopT:0,motor:true,people:[],transfers:[],savedPositions:[],complete:false,over:null,walk:{x:0,y:0,yaw:0,pitch:0},look:{yaw:0,pitch:-.15}};
 const restPose=()=>({az:G.P.th,a:0,L:VEH.Lmin,bend:0});
 const kin=poseKinematics;
 const occupied=()=>1+G.people.filter(v=>v==='aboard'||v==='boarding'||v==='leaving').length;
@@ -449,16 +497,17 @@ const stageP=()=>({...G.P,persons:activeLimit()});
 const isRest=()=>G.pose&&Math.abs(G.pose.a)<.1&&Math.abs(G.pose.L-VEH.Lmin)<.01&&Math.abs(G.pose.bend)<.1&&Math.abs(angDiff(G.pose.az,G.P.th))<.01;
 function stopMovement(){G.target=null;G.route=[];G.targetP=-1;}
 function resetMission(){
-  stopMovement();G.stage=0;G.stop=null;G.stopT=0;G.motor=true;G.people=G.S.persons.map(()=> 'waiting');G.transfers=[];G.savedPositions=[];G.complete=false;G.over=null;
+  stopMovement();G.stage=0;G.stop=null;G.stopT=0;G.motor=G.phase==='rescue';G.people=G.S.persons.map(()=> 'waiting');G.transfers=[];G.savedPositions=[];G.complete=false;G.over=null;
   $('over').hidden=true;$('success').hidden=true;
   for(const p of G.S.persons){if(p.fig){world.add(p.fig);p.fig.position.copy(p.home);p.fig.rotation.set(0,p.homeY,0);p.fig.visible=true;p.label.visible=true;}}
-  G.pose=restPose();applyPose();
+  G.pose=G.P?restPose():null;if(G.P)applyPose();
 }
 function choosePosition(S,sol,need,prefer=true,requireAll=false){
   const pref=prefer&&PREFERRED[S.id];
   const rank=sol.cells.slice().sort((a,b)=>{const ca=need.filter(i=>a.sc[i]>0).length,cb=need.filter(i=>b.sc[i]>0).length;return cb-ca||need.reduce((n,i)=>n+b.sc[i]-a.sc[i],0);});
   const candidates=pref?[{x:pref[0],y:pref[1],th:rad(pref[2])},...rank]:rank;
   for(const c of candidates.slice(0,40)){
+    const setup=D.checkSetup(S,c.x,c.y,c.th);if(!setup.ok)continue;
     const E=evaluate(S,c.x,c.y,c.th),P=E.P;if(!P.ok||!need.some(i=>E.res[i]?.ok)||(requireAll&&!need.every(i=>E.res[i]?.ok)))continue;
     const boxes=vehicleContour(P),rest={az:P.th,a:0,L:VEH.Lmin,bend:0};
     if(motionIssue(S,P,rest,3,boxes))continue;
@@ -472,11 +521,13 @@ function choosePosition(S,sol,need,prefer=true,requireAll=false){
   return null;
 }
 function installPosition(E){
-  G.E=E;G.P=E.P;G.contour=vehicleContour(G.P);buildSupports(G.P);
+  G.phase='rescue';G.E=E;G.P=E.P;G.contour=vehicleContour(G.P);buildSupports(G.P);
+  truck.visible=true;turret.visible=true;drawSetupPreview(null);G.draft=null;
   truck.position.copy(V(G.P.px,G.P.py));truck.rotation.y=-G.P.th;
   stopMovement();G.pose=restPose();G.stage=0;G.motor=true;applyPose();
 }
 function applyPose() {
+  if(!G.P||!G.pose)return;
   const p = G.pose, P = G.P;
   turret.position.copy(V(P.px, P.py, VEH.pivotH)); turret.rotation.y = -p.az;
   main.rotation.z = rad(p.a);
@@ -503,20 +554,101 @@ function loadScenario(i, seed) {
     }else{S=MENU[i];sol=solve(S);E=choosePosition(S,sol,S.persons.map((_,i)=>i));}
     if(!E){$('load').textContent='Kein geeigneter DLK-Stellplatz gefunden.';return;}
     if(G.S)for(const p of G.S.persons)if(p.fig?.parent===korb)korb.remove(p.fig);
-    G.scen=i;G.S=S;G.sol=sol;
-    buildWorld(S);installPosition(E);resetMission();
-    const sx = S.persons.reduce((a, p) => a + p.W[0], 0) / Math.max(1, S.persons.length);
-    G.center = V((sx + G.P.px) / 2, (S.y.F + G.P.py) / 2, 6);
-    // Startpunkt zu Fuß: gegenüberliegender Gehweg neben dem Fahrzeug, Blick zur ersten Person
-    const f = D.frame(G.P.px, G.P.py, G.P.th), cand = [[G.P.px + 8, S.y.y3 + 1.3], [G.P.px - 8, S.y.y3 + 1.3], f.W(-VEH.rear - 4, 0), f.W(VEH.len - VEH.rear + 4, 0), [S.W / 2, S.y.y3 - 0.6]];
-    const [wx, wy] = cand.find(([x, y]) => !blocked(S, x, y)) || cand[4], tp = S.persons[0] ? S.persons[0].W : [G.P.px, S.y.F];
-    G.walk = { x: wx, y: wy, yaw: Math.atan2(tp[1] - wy, tp[0] - wx), pitch: 0.3 };
-    resetOrbit(); sun.position.copy(G.center).add(new THREE.Vector3(-25, 45, 30)); sun.target.position.copy(G.center);
-    renderPanel(); $('scen').value = String(i);
+    G.scen=i;G.S=S;G.sol=sol;G.refE=E;
+    G.phase='planning';G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;
+    buildWorld(S);resetMission();
+    beginPlanning(false);
+    $('scen').value = String(i);
     $('load').hidden = true;
   }, 30);
 }
-function resetOrbit() { controls.target.copy(G.center); camera.position.copy(G.center).add(new THREE.Vector3(-14, 10, 30)); controls.update(); }
+function frameProjection(){
+  camera.clearViewOffset();
+  if(G.phase==='planning'&&G.cam==='orbit'&&G.draft){
+    const w=innerWidth,h=innerHeight;
+    // Keep the marked footprint clear of the mobile confirmation card.
+    camera.setViewOffset(w,h,w>h?Math.round(w*.17):0,w>h?0:Math.round(h*.09),w,h);
+  }
+  camera.updateProjectionMatrix();
+}
+function resetOrbit(){
+  controls.target.copy(G.center);camera.position.copy(G.center).add(G.phase==='planning'&&G.draft?new THREE.Vector3(-8,14,16):new THREE.Vector3(-14,10,30));controls.update();
+}
+function sceneCenter(P=null){
+  const S=G.S,sx=S.persons.reduce((a,p)=>a+p.W[0],0)/Math.max(1,S.persons.length);
+  G.center=V(P?(sx+P.px)/2:sx,P?(S.y.F+P.py)/2:(S.y.F+S.y.y3)/2,P?6:5);
+}
+function beginPlanning(relocate){
+  if(relocate&&(!G.P||!isRest()||occupied()!==1||G.transfers.length||!G.motor||G.over||G.complete))return false;
+  const previous=G.P;
+  stopMovement();clearControls();clearWalkInput();G.phase='planning';G.motor=false;G.stage=0;G.stop=null;G.stopT=0;
+  G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;truck.visible=false;turret.visible=false;drawSetupPreview(null);
+  const S=G.S,tp=S.persons[awaiting()[0]??0]?.W??[S.W/2,S.y.F];
+  let cand;
+  if(relocate&&previous){
+    cand=[[previous.px,previous.py],[previous.px-2,previous.py],[previous.px+2,previous.py]];
+  }else{
+    cand=[[tp[0]+8,S.y.y3+1.3],[tp[0]-8,S.y.y3+1.3],[S.W/2,S.y.y3+1.3],[S.W/2,S.y.y3-.6]];
+  }
+  for(let x=2;x<S.W;x+=2)cand.push([x,S.y.y3+1.3]);
+  const [wx,wy]=cand.find(([x,y])=>x>=.6&&x<=S.W-.6&&y>=.6&&y<=S.H-.6&&!blocked(S,x,y))||S.start;
+  G.walk={x:wx,y:wy,yaw:Math.atan2(tp[1]-wy,tp[0]-wx),pitch:.13};
+  sceneCenter();sun.position.copy(G.center).add(new THREE.Vector3(-25,45,30));sun.target.position.copy(G.center);
+  setCam('walk');renderPlanning();return true;
+}
+function renderPlanning(){
+  const planning=G.phase==='planning',d=G.draft;
+  $('setupCard').hidden=!planning;
+  document.querySelector('[data-cam="korb"]').disabled=planning;
+  if(!planning)return;
+  $('setupProgress').textContent=`Gerettet ${saved()}/${G.people.length}`;
+  $('setupAngles').hidden=!d;$('bSetup').hidden=!d;$('bSetup').disabled=!d?.result.ok;
+  const status=$('setupStatus');
+  if(!d){
+    status.className='';status.textContent='Gehe zum geplanten Drehkranz.';
+  }else{
+    const r=d.result;status.className=r.ok?(r.warnings.length?'warn':'ok'):'bad';
+    status.textContent=r.ok?(r.warnings.length?'Aufstellbar · '+r.warnings[0]:'Fahrzeug und Stützen passen. Aufstellung bestätigen.'):'Nicht aufstellbar · '+r.reason;
+    $('setupAngle').textContent=`Richtung ${Math.round((deg(d.th)+360)%360)}°`;
+  }
+  $('bMark').textContent=G.cam==='walk'?'Drehkranz hier setzen':'Zu Fuß neu setzen';
+  $('setupHelp').textContent=G.cam==='walk'?'Links ziehen: gehen. Rechts ziehen: umsehen.':'Pfeil zeigt Fahrzeugfront. Richtung anpassen.';
+}
+function setDraft(x,y,th,inspect=false){
+  if(G.phase!=='planning')return false;
+  th=angDiff(th,0);const result=D.checkSetup(G.S,x,y,th);
+  G.draft={x,y,th,result};drawSetupPreview(G.draft);
+  // Keep the marker at the exact walked-to point; use orbit for a clear overview.
+  if(inspect){G.center=V(x+Math.cos(th)*2,y+Math.sin(th)*2,1.2);setCam('orbit');}
+  renderPlanning();return result.ok;
+}
+function markHere(){
+  if(G.phase!=='planning')return;
+  if(G.cam!=='walk'){setCam('walk');return;}
+  const w=G.walk,road=D.roadAt(G.S,w.x,w.y),th=Math.abs(angDiff(w.yaw,road.h))<=PI/2?road.h:road.h+PI;
+  setDraft(w.x,w.y,th,true);
+}
+function confirmSetup(){
+  if(G.phase!=='planning'||!G.draft)return false;
+  const {x,y,th}=G.draft,r=D.checkSetup(G.S,x,y,th);
+  if(!r.ok){setDraft(x,y,th);return false;}
+  const E=evaluate(G.S,x,y,th);
+  installPosition(E);sceneCenter(G.P);setCam('orbit');renderPanel();
+  // Poor reachability isn't an invalid setup: let the player assess and move.
+  const accessible=awaiting().filter(i=>E.res[i]?.ok).length;
+  setStop(accessible?`Aufgebaut · ${accessible}/${awaiting().length} offene Personen anleiterbar.`:'Aufgestellt, aber kein offenes Rettungsfenster erreichbar. Neue Aufstellung wählen.',accessible?'ok':'warn',6);
+  return true;
+}
+$('bMark').onclick=markHere;
+$('bTurnLeft').onclick=()=>G.draft&&setDraft(G.draft.x,G.draft.y,G.draft.th-rad(15));
+$('bTurnRight').onclick=()=>G.draft&&setDraft(G.draft.x,G.draft.y,G.draft.th+rad(15));
+$('bReference').onclick=()=>{
+  if(G.phase!=='planning'||!G.refE)return;
+  const current=G.refE,remaining=awaiting(),E=remaining.every(i=>current.res[i]?.ok)?current:choosePosition(G.S,G.sol,remaining,false)||current;
+  const P=E.P;setDraft(P.px,P.py,P.th,true);
+};
+$('bSetup').onclick=confirmSetup;
+
 
 // ---------------------------------------------------------------------
 //  Panel
@@ -535,7 +667,7 @@ function renderPanel(){
     const sub=state==='waiting'?(count>=VEH.capacity?'Korb voll':r?.ok?`${r.kind} · Ausladung ${nf(r.R)} m`:'Von dieser Stellung nicht erreichbar'):'';
     return `<button data-i="${i}" ${G.motor&&!G.over&&!G.complete&&state==='waiting'&&r?.ok?'':'disabled'} aria-pressed="${G.targetP===i}"><span class="id">${state==='rescued'?'✓':p.id}</span><span>Person ${p.id} · ${title}<small>${sub}</small></span></button>`;
   }).join('');
-  $('bRelocate').hidden=!waiting.length||waiting.every(i=>G.refs[i]?.ok)||count!==1;
+  $('bRelocate').hidden=!waiting.length||count!==1;
   syncMotorUI();
 }
 function syncMotorUI(){
@@ -548,12 +680,12 @@ function syncMotorUI(){
   for(const b of [$('bMotor'),$('bMotorPanel')]){b.classList.toggle('off',stopped);b.disabled=!!(G.over||G.complete||busy);}
   for(const id of ['sAz','sA','sL','sB','bRest','bGround'])$(id).disabled=!!locked;
   for(const id of ['bGrenze','bLimit'])$(id).disabled=!!(locked||G.stage>=STAGES.length-1||STAGES[G.stage+1]<occupied());
-  $('bRelocate').disabled=!!(locked||occupied()!==1||!isRest());
+  $('bRelocate').disabled=!!(locked||occupied()!==1||!isRest());$('bRelocate').title='Nur in Ruhelage und bei leerem Rettungskorb';
 }
 const stageMsg=()=>`Grenze ${activeLimit()} Pers. · Korb ${occupied()}/${VEH.capacity}`;
 function issueMessage(issue){return issue.kind==='load'?`${issue.msg}. Nächste Grenze prüfen.`:issue.msg;}
 function queueMotion(to,targetP=-1,route=null){
-  if(!G.motor||G.over||G.complete)return false;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.over||G.complete)return false;
   const issue=motionIssue(G.S,G.P,to,activeLimit(),G.contour);
   if(issue){setStop(issueMessage(issue));return false;}
   const path=route||planMotion(G.S,G.P,G.pose,to,activeLimit(),G.contour);
@@ -563,22 +695,23 @@ function queueMotion(to,targetP=-1,route=null){
 $('pers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,r=G.refs[i];if(r?.ok)queueMotion({az:r.az,a:r.a,L:r.L,bend:r.bend},i);});
 $('bRest').onclick=()=>queueMotion(restPose());
 $('bGround').onclick=()=>{
-  if(!G.motor||G.over||G.complete)return;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.over||G.complete)return;
   const g=planGround(G.S,G.P,Math.max(1,aboard().length),activeLimit(),G.pose,G.contour);
   if(g)queueMotion(g.pose,-1,g.route);else setStop('Kein freier Automatikweg zum Boden. Manuell absetzen.');
 };
-$('bRelocate').onclick=()=>{
-  if(!G.motor||occupied()!==1||!isRest()||G.complete)return;
-  const E=choosePosition(G.S,G.sol,awaiting(),false);if(!E){setStop('Keine weitere geeignete Aufstellung gefunden.');return;}
-  installPosition(E);resetOrbit();renderPanel();setStop('Neue Referenzaufstellung.','ok');
-};
-function setSpeed(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.sp===v));$('bTempo').textContent=`Tempo ${v}×`;}
+$('bRelocate').onclick=()=>beginPlanning(true);
+function setSpeed(v){
+  G.speed=v;
+  document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.sp===v));
+  $('bTempo').textContent=v===.7?'🐢 70%':'🐇 Hase';
+  $('bTempo').setAttribute('aria-label',v===.7?'Geschwindigkeit: Schildkröte':'Geschwindigkeit: Hase');
+}
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.sp));
-$('bTempo').onclick=()=>setSpeed(G.speed===4?1:4);
+$('bTempo').onclick=()=>setSpeed(G.speed===.7?1:.7);
 $('bMin').onclick=()=>{const m=$('panel').classList.toggle('min');$('bMin').textContent=m?'Ausklappen':'Einklappen';$('bMin').setAttribute('aria-expanded',!m);};
 const sliders={sAz:(p,v)=>p.az=G.P.th+rad(v),sA:(p,v)=>p.a=v,sL:(p,v)=>p.L=v,sB:(p,v)=>p.bend=v};
 for(const [id,fn] of Object.entries(sliders))$(id).addEventListener('input',e=>{
-  if(!G.motor||G.over||G.complete)return;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.over||G.complete)return;
   stopMovement();const p={...G.pose};fn(p,+e.target.value);moveChecked(p,true);status();
 });
 // Blick aus dem Korb zur nächsten Person (bei Vertikalflucht liegt das Fenster seitlich)
@@ -592,11 +725,15 @@ function korbYaw() {
 function setStop(m,kind='warn',seconds=3) { G.stop=m;G.stopKind=kind;G.stopT=seconds; }
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
 function setCam(c) {
-  G.cam = c; controls.enabled = c === 'orbit';
-  $('bed').hidden = c !== 'korb'; $('panel').hidden = c === 'korb'; $('hint').hidden = c === 'korb';
+  if(G.phase==='planning'&&c==='korb')return;
+  clearWalkInput();clearControls();
+  G.cam=c;controls.enabled=c==='orbit';
+  const planning=G.phase==='planning';
+  $('bed').hidden=planning||c!=='korb';$('panel').hidden=planning||c==='korb';$('hint').hidden=planning||c==='korb';
+  renderPlanning();
   document.querySelectorAll('[data-cam]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === c));
   if (c === 'korb') G.look = { yaw: korbYaw(), pitch: -0.18 };
-  camera.fov = c === 'orbit' ? 55 : 72; camera.updateProjectionMatrix();
+  camera.fov = c === 'orbit' ? 55 : 72; frameProjection();
   if (c === 'orbit' && G.center) resetOrbit();
   $('hint').innerHTML = { orbit: '<b>Umlauf:</b> ziehen = drehen, zwei Finger / Mausrad = zoomen, rechte Maustaste = verschieben.', walk: '<b>Zu Fuß:</b> WASD/Pfeile oder links ziehen = gehen, rechts ziehen / Maus ziehen = umsehen. Augenhöhe 1,75 m.', korb: '' }[c];
 }
@@ -605,6 +742,7 @@ function setCam(c) {
 //  Eingabe: Zu Fuß und Korb
 // ---------------------------------------------------------------------
 const keys = {}; let joy = null, drag = null;
+function clearWalkInput(){joy=null;drag=null;$('joy').hidden=true;$('joy').firstChild.style.transform='';}
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } if(e.key.toLowerCase()==='m'&&!e.repeat)toggleMotor(); });
 function stick(el) {
   const s = { x: 0, y: 0, id: null }, knob = el.querySelector('i');
@@ -620,7 +758,7 @@ $('bGrenze').onclick=$('bLimit').onclick=()=>nextLimit();
 $('bMotor').onclick=$('bMotorPanel').onclick=()=>toggleMotor();
 $('dTitle').onclick = () => { const sm = document.querySelector('.disp').classList.toggle('small'); $('dTitle').textContent = sm ? 'Details ▸' : 'Details ▾'; $('dTitle').setAttribute('aria-expanded', String(!sm)); };
 function nextLimit(){
-  if(!G.motor||G.over||G.complete)return;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.over||G.complete)return;
   if(G.stage<STAGES.length-1&&STAGES[G.stage+1]>=occupied()){G.stage++;setStop(`Freigestellt: ${activeLimit()} Personen`,'ok');renderPanel();}
   else setStop('Keine weitere Freistellung bei dieser Korbbelegung.');
 }
@@ -684,7 +822,8 @@ function updateTransfers(dt){
   if(done.length){G.transfers=G.transfers.filter(t=>!done.includes(t));renderPanel();finishMission();}
 }
 $('bNext').onclick=()=>loadScenario((G.scen+1)%MENU.length);
-$('bRepeat').onclick=$('bRestart').onclick=()=>{resetMission();clearControls();renderPanel();};
+$('bRepeat').onclick=()=>loadScenario(G.scen,G.S.seed);
+$('bRestart').onclick=()=>{resetMission();clearControls();renderPanel();};
 function readInput() {
   const inp = { rot: 0, ext: 0, up: 0, bend: 0 };
   if (G.cam === 'korb') { inp.rot = stL.x; inp.ext = stL.y; inp.up = stR.y; inp.bend = stR.x; }
@@ -695,7 +834,7 @@ function readInput() {
   return inp;
 }
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { clearWalkInput();clearControls(); });
 cv.addEventListener('pointerdown', e => {
   if (G.cam === 'orbit') return;
   if (G.cam === 'walk' && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; Object.assign($('joy').style, { left: e.clientX + 'px', top: e.clientY + 'px' }); $('joy').hidden = false; }
@@ -717,7 +856,8 @@ function blocked(S, x, y) {
   for (const c of S.cars) if (inOBB(c, x, y, 0.25)) return true;
   for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.45) return true;
   for (const f of S.fences) if (distSeg(x, y, f) < 0.25) return true;
-  const P = G.P; for (const p of P.parts) if (inOBB(p, x, y, 0.2)) return true;
+  for(const l of S.lamps)if(Math.hypot(x-l[0],y-l[1])<.32)return true;
+  const P=G.P;for(const p of P?.parts??[])if(inOBB(p,x,y,.2))return true;
   return false;
 }
 
@@ -728,7 +868,7 @@ function failCollision(issue){
   G.over=issue.msg;G.motor=false;stopMovement();clearControls();$('overMsg').textContent=`Kollision: ${issue.msg}`;$('over').hidden=false;renderPanel();
 }
 function moveChecked(to,manual){
-  if(!G.motor||G.complete||G.over)return false;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.complete||G.over)return false;
   const from={...G.pose},n=segmentSteps(from,to);
   for(let i=1;i<=n;i++){
     const p=poseAt(from,to,i/n),issue=motionIssue(G.S,G.P,p,activeLimit(),G.contour);
@@ -741,14 +881,14 @@ function moveChecked(to,manual){
   return true;
 }
 function stepPose(dt){
-  if(!G.motor||G.over||G.complete||!G.route.length)return;
-  const p=G.pose,t=G.route[0],duration=Math.max(Math.abs(deg(angDiff(t.az,p.az)))/VEH.rot,Math.abs(t.a-p.a)/VEH.up,Math.abs(ladderJointL(t.L)-ladderJointL(p.L))/VEH.extSp,Math.abs(t.bend-p.bend)/VEH.bendSp),f=duration<=1e-8?1:Math.min(1,G.speed*dt/duration);
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.over||G.complete||!G.route.length)return;
+  const p=G.pose,t=G.route[0],duration=Math.max(Math.abs(deg(angDiff(t.az,p.az)))/Math.min(D.rotationRate(p),D.rotationRate(t)),Math.abs(t.a-p.a)/VEH.up,Math.abs(ladderJointL(t.L)-ladderJointL(p.L))/VEH.extSp,Math.abs(t.bend-p.bend)/VEH.bendSp),f=duration<=1e-8?1:Math.min(1,G.speed*dt/duration);
   if(!moveChecked(poseAt(p,t,f),false)){stopMovement();renderPanel();return;}
   if(f>=1){G.route.shift();if(!G.route.length){G.target=null;renderPanel();}}
 }
-const AX=[['az','rot',x=>rad(VEH.rot)*x],['L','ext',x=>VEH.extSp*x],['a','up',x=>VEH.up*x],['bend','bend',x=>VEH.bendSp*x]];
+const AX=[['az','rot',x=>rad(D.rotationRate(G.pose))*x],['L','ext',x=>VEH.extSp*x],['a','up',x=>VEH.up*x],['bend','bend',x=>VEH.bendSp*x]];
 function driveStep(dt,inp){
-  if(!G.motor||G.complete||G.over||!AX.some(([,ik])=>inp[ik]))return;
+  if(G.phase!=='rescue'||!G.P||!G.motor||G.complete||G.over||!AX.some(([,ik])=>inp[ik]))return;
   if(G.target||G.targetP>=0){stopMovement();renderPanel();}
   const f=G.speed*dt;
   for(const [key,ik,sp] of AX){
@@ -820,7 +960,7 @@ function hud(k, R, Rm, c, win) {
 // ---------------------------------------------------------------------
 //  Hauptschleife
 // ---------------------------------------------------------------------
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; frameProjection(); }
 addEventListener('resize', resize); resize();
 let last = performance.now(), fpsN = 0, fpsT = 0;
 const tmp = new THREE.Vector3();
@@ -828,7 +968,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!G.S) return;
-  const inp=readInput();driveStep(dt,inp);stepPose(dt);applyPose();updateTransfers(dt);
+  if(G.phase==='rescue'&&G.P){if(G.cam!=='walk')driveStep(dt,readInput());stepPose(dt);applyPose();updateTransfers(dt);}
   if (G.stopT > 0) G.stopT -= dt;
   // Freistellung bleibt bewusst aktiv; beim Einstieg wird sie falls nötig
   // sofort auf die zulässige Korbbelegung zurückgesetzt.
@@ -853,7 +993,7 @@ function loop(now) {
     const ld = d.fire ? 0.3 + ph * 0.6 : 0.4 + ph * 1.8, z = d.fire ? d.z0 + 0.3 + ph * 1.2 : d.z0 + ph * d.h, sz = d.fire ? 1.0 + ph : 1.2 + ph * 2.6;
     s.position.copy(V(d.sm.W[0] + f.n[0] * ld + f.td[0] * wob, d.sm.W[1] + f.n[1] * ld + f.td[1] * wob, z)); s.scale.set(sz, sz, 1); s.material.opacity = (d.fire ? 0.8 : 0.55) * Math.sin(ph * PI); }
   for (const p of G.S.persons) if (p.fig && G.people[G.S.persons.indexOf(p)]==='waiting') p.fig.userData.arm.rotation.z = -0.5 - Math.sin(t * 6 + p.t) * 0.5;
-  if ((statT -= dt) <= 0) { status(); statT = 0.1; }
+  if(G.phase==='rescue'&&G.P&&(statT-=dt)<=0){status();statT=.1;}
   renderer.render(scene, camera);
   fpsN++; fpsT += dt;
   if (fpsT >= 1) { const i = renderer.info.render; $('fps').textContent = `${Math.round(fpsN / fpsT)} fps · ${i.calls} Draw Calls · ${Math.round(i.triangles / 1000)}k Dreiecke`; fpsN = 0; fpsT = 0; }
@@ -864,13 +1004,13 @@ function loop(now) {
 // ---------------------------------------------------------------------
 function start(d) {
   const i = d && d.scen != null ? clamp(d.scen | 0, 0, MENU.length - 1) : 0;
-  setCam(d && ['orbit', 'walk', 'korb'].includes(d.cam) ? d.cam : 'orbit');
+  setSpeed(1);setCam('walk');
   loadScenario(i, d && d.seed);
   requestAnimationFrame(loop);
 }
 window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, cam: G.cam, seed: G.S && G.S.seed }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit };
+window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit, setDraft, confirmSetup, beginPlanning, markHere, setSpeed };
 }
 </script>
 </body>
