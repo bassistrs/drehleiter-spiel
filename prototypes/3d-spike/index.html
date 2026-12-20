@@ -57,6 +57,16 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 #cL{left:calc(10px + env(safe-area-inset-left))}#cR{right:calc(10px + env(safe-area-inset-right));text-align:right}
 #bGrenze{position:fixed;left:calc(122px + env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;padding:0;font-size:12px;line-height:1.1;background:#f2a531;color:#1a1a1a;border:2px solid #ffd27a}
 #bGrenze:active{background:#d98c1a}
+#bMotor{position:fixed;right:calc(122px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;padding:0;font-size:12px;line-height:1.1;border:2px solid #ff9188;background:#ba221c;color:white}
+#bMotor.off,.motor.off{background:#247648;border-color:#50bf85;color:white}
+.motor{background:#a32520;border-color:#e26459;color:white}
+#bed.motor-off .stick{opacity:.42}
+#dStage{white-space:nowrap;font-size:11px;font-weight:650}
+#success{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,23,16,.68);padding:20px;z-index:10}
+#success .box{max-width:380px;background:#15241d;border:2px solid var(--ok);border-radius:16px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:12px}
+#success h2{color:#7fe0b2;font-size:30px}
+#missionProgress{font-weight:650;color:#9fe0b8;margin:0}
+@media(max-width:360px){#bGrenze{left:calc(100px + env(safe-area-inset-left));width:54px;height:54px}#bMotor{right:calc(100px + env(safe-area-inset-right));width:54px;height:54px}}
 .disp{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));width:min(360px,46vw);background:rgba(8,12,10,.9);border:1px solid #3b4a42;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13px}
 .disp .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#9fe0b8}
 .disp .dh #dTitle{font-weight:700;color:var(--ink);white-space:nowrap}
@@ -101,18 +111,19 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 
 <div class="panel" id="panel">
   <div class="ph"><h2>Drehleiter</h2><button id="bMin" aria-expanded="true">Einklappen</button></div>
-  <p class="note" id="placeNote">–</p>
+  <p id="missionProgress">–</p><p class="note" id="placeNote">–</p>
   <div class="pers" id="pers"></div>
   <div class="row">
-    <button id="bRest">Ruhelage</button>
+    <button id="bRest">Ruhelage</button><button id="bGround">Zum Boden</button>
     <div class="seg" role="group" aria-label="Tempo"><button data-sp="1" aria-pressed="false">1×</button><button data-sp="4" aria-pressed="true">4×</button></div>
   </div>
+  <div class="row"><button id="bMotorPanel" class="motor">Motor Stopp</button><button id="bLimit">Nächste Grenze</button><button id="bRelocate" hidden>Neue Aufstellung</button></div>
   <div class="sl"><span>Drehen</span><input type="range" id="sAz" min="-180" max="180" step="1"><b id="vAz"></b></div>
-  <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-10" max="75" step="0.5"><b id="vA"></b></div>
+  <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-18" max="75" step="0.5"><b id="vA"></b></div>
   <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26.5" step="0.1"><b id="vL"></b></div>
   <div class="sl"><span>Gelenkteil</span><input type="range" id="sB" min="0" max="75" step="1"><b id="vB"></b></div>
   <div id="stat" style="display:flex;flex-direction:column;gap:6px"></div>
-  <p class="note">Aufstellung = Referenzlösung aus Spieltest 1. Reichweite, Lastmoment, Kollisionen und Rauch kommen aus demselben Simulationskern (sim.js) wie in 2D.</p>
+  <p class="note">Spielmodell: Iveco/Magirus nach Remscheider Außenmaßen, angenäherte Kontur und Freistellungsgrenzen. Kein Herstellerdiagramm.</p>
 </div>
 
 <div class="hint" id="hint"></div>
@@ -128,10 +139,12 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
   <div class="cap" id="cR">▲ Aufrichten · ▼ Senken<br>◀ Strecken · ▶ Knicken</div>
   <div class="stick" id="stL" aria-label="Joystick links: Drehen, Aus- und Einfahren"><i></i></div>
   <button id="bGrenze" aria-label="Nächste Grenze aktivieren">Nächste<br>Grenze</button>
+  <button id="bMotor" aria-label="Motor Stopp">Motor<br>Stopp</button>
   <div class="stick" id="stR" aria-label="Joystick rechts: Aufrichten, Gelenk"><i></i></div>
 </div>
 <div id="joy" hidden><i></i></div>
 <div id="over" hidden><div class="box"><h2>Game Over</h2><p id="overMsg" style="margin:0"></p><button class="pri" id="bRestart" style="background:var(--red);border-color:#ff5148">Neustart in Ruhelage</button></div></div>
+<div id="success" hidden><div class="box"><h2>Einsatz erfolgreich</h2><p id="successMsg"></p><button id="bNext">Nächster Einsatz</button><button id="bRepeat">Einsatz wiederholen</button></div></div>
 <div id="load">Lade 3D-Engine …</div>
 
 <script type="importmap">
@@ -146,7 +159,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 {
 const D = window.DLSim;
-const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderJointL, ladderCollide, rmax, swingCheck, truppOk, B, nf } = D;
+const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderJointL, ladderCollide, rmax, swingCheck, truppOk, B, nf, poseKinematics, vehicleContour, ownContour, pickupContact, pickupDecision, groundExitPoints, groundClear, motionIssue, planMotion, planGround, poseAt, segmentSteps } = D;
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------------
@@ -302,7 +315,7 @@ function buildWorld(S) {
     g.add(mesh(boxG, M('#3b5f8a'), 0.46, 0.7, 0.26, 0, 1.3, 0), mesh(boxG, M('#2b2f36'), 0.42, 0.95, 0.24, 0, 0.47, 0), mesh(sphG, M('#e9c9a5'), 0.13, 0.15, 0.13, 0, 1.82, 0));
     const arm = mesh(boxG, M('#3b5f8a'), 0.1, 0.62, 0.1, 0.3, 1.75, 0.12); arm.rotation.z = -0.5; g.add(arm); g.userData.arm = arm; world.add(g);
     const lb = label(`${p.id} · ${p.floor}. OG`); lb.position.copy(V(p.W[0] + f.n[0] * 0.9, p.W[1] + f.n[1] * 0.9, winTop(b, p.floor) + 0.9)); world.add(lb);
-    p.fig = g;
+    p.fig = g; p.label = lb; p.home = g.position.clone(); p.homeY = ry;
   }
   // Rauch / Feuer: Partikel entsprechend dem Rauchmodell im Sim (Fahne bis 2,2 Geschosse über Fenstersturz, bis 2,2 m vor der Fassade)
   for (const sm of S.smoke) {
@@ -340,7 +353,7 @@ const SEC = 7.0, SEC0 = -1.0; // Leitersatz: 4 Teile à 7 m, Basis ragt 1 m hint
 const secs = [];
 function ladderSection(len, w, mat) {
   const g = new THREE.Group();
-  g.add(mesh(boxG, mat, len, 0.32, 0.07, len / 2, 0.16, w / 2), mesh(boxG, mat, len, 0.32, 0.07, len / 2, 0.16, -w / 2));
+  g.add(mesh(boxG, mat, len, .22, .07, len / 2, .11, w / 2), mesh(boxG, mat, len, .22, .07, len / 2, .11, -w / 2));
   const tex = rungTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 0.28, 1);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(len, w), new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.4 }));
   fl.rotation.x = -PI / 2; fl.position.set(len / 2, 0.04, 0); fl.castShadow = true; g.add(fl);
@@ -348,24 +361,38 @@ function ladderSection(len, w, mat) {
 }
 function buildTruck() {
   const a1 = VEH.len - VEH.rear, cab0 = a1 - VEH.cab;
-  truck.add(mesh(boxG, RED, cab0 + VEH.rear, 1.5, VEH.wid, (cab0 - VEH.rear) / 2, 1.75, 0));
-  truck.add(mesh(boxG, DARK, VEH.len, 0.5, VEH.wid - 0.3, (a1 - VEH.rear) / 2, 0.85, 0));
-  truck.add(mesh(boxG, RED2, VEH.cab, 2.2, VEH.wid, cab0 + VEH.cab / 2, 1.95, 0));
-  truck.add(mesh(boxG, M('#1b2733', { roughness: 0.15, metalness: 0.6 }), 0.08, 0.9, VEH.wid - 0.3, a1 + 0.01, 2.4, 0));
-  truck.add(mesh(boxG, M('#eeeeea'), cab0 + VEH.rear - 0.4, 0.12, VEH.wid + 0.02, (cab0 - VEH.rear) / 2, 1.6, 0, false));
-  truck.add(mesh(boxG, M('#2a6fd6', { emissive: '#2a6fd6', emissiveIntensity: 0.8 }), 0.3, 0.15, 1.6, cab0 + 0.4, 3.1, 0));
-  for (const x of [-1.0, 0.45, a1 - 1.4]) for (const s of [1, -1]) { const w = mesh(cylG, M('#141414'), 0.52, 0.4, 0.52, x, 0.52, s * (VEH.wid / 2 - 0.22)); w.rotation.x = PI / 2; truck.add(w); }
-  truck.add(mesh(boxG, METAL, 0.3, 0.6, 0.3, a1 - 0.9, 2.95, 0)); // Leiterauflage
+  // Iveco EuroCargo als Formvorbild: zweiachsiges Fahrgestell, kurzes
+  // Fahrerhaus, Geräteaufbau mit Rollläden; Maße/Radstand innen angenähert.
+  truck.add(mesh(boxG, RED, cab0 + VEH.rear, VEH.bodyTop-1, VEH.wid, (cab0 - VEH.rear) / 2, (1+VEH.bodyTop)/2, 0));
+  truck.add(mesh(boxG, DARK, VEH.len, .62, VEH.wid-.3, (a1-VEH.rear)/2, .79, 0));
+  truck.add(mesh(boxG, RED, VEH.cab, VEH.cabTop-.82, VEH.wid, cab0+VEH.cab/2, (.82+VEH.cabTop)/2, 0));
+  truck.add(mesh(boxG, M('#152a38',{roughness:.19,metalness:.45}), .08, .68, VEH.wid-.22, a1+.008, 2.28, 0));
+  truck.add(mesh(boxG, M('#1d2328'),.09,.39,VEH.wid-.26,a1+.025,1.19,0));
+  for(const z of [-.88,.88])truck.add(mesh(boxG,M('#f1ece0',{emissive:'#c8c0a3',emissiveIntensity:.22}),.08,.22,.38,a1+.07,1.17,z));
+  for(const sign of [-1,1]){
+    truck.add(mesh(boxG,M('#203440',{roughness:.2}),1.23,.7,.035,cab0+VEH.cab*.54,2.25,sign*(VEH.wid/2+.015)));
+    for(let i=0;i<3;i++){const len=(cab0+VEH.rear-.4)/3, x=-VEH.rear+.2+len*(i+.5);
+      truck.add(mesh(boxG,M('#a9aeb1',{metalness:.5,roughness:.45}),len-.12,1.04,.04,x,1.66,sign*(VEH.wid/2+.02)));
+      for(let z=1.22;z<2.17;z+=.13)truck.add(mesh(boxG,M('#797f83'),len-.15,.025,.02,x,z,sign*(VEH.wid/2+.046),false));
+    }
+    truck.add(mesh(boxG,M('#f1eee8'),cab0+VEH.rear-.12,.10,.045,(cab0-VEH.rear)/2,1.05,sign*(VEH.wid/2+.025),false));
+    truck.add(mesh(boxG,M('#2b6fd6',{emissive:'#2b6fd6',emissiveIntensity:.55}),.25,.13,.48,cab0+.32,VEH.cabTop+.03,sign*.77));
+  }
+  for(const x of [-.75,a1-2.0]) for(const sign of [1,-1]){
+    const wheel=mesh(cylG,DARK,.5,.38,.5,x,.5,sign*(VEH.wid/2-.16));wheel.rotation.x=PI/2;truck.add(wheel);
+    const hub=mesh(cylG,M('#aaaeb1'),.25,.05,.25,x,.5,sign*(VEH.wid/2+.042));hub.rotation.x=PI/2;truck.add(hub);
+  }
+  truck.add(mesh(boxG,METAL,.30,.34,.34,a1-.9,VEH.pivotH-.2,0)); // Leiterauflage
   // Drehturm (am Drehkranz, Höhe pivotH)
   turret.add(mesh(cylG, M('#e9e6df', { roughness: 0.5 }), 0.85, 0.5, 0.85, 0, -0.25, 0));
   turret.add(mesh(boxG, M('#bfc3c7', { metalness: 0.4 }), VEH.swingR - 0.8, 0.8, 1.5, -(VEH.swingR + 0.8) / 2, -0.25, 0)); // Leiterheck mit Bedienstand
   turret.add(mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, 0.75), mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, -0.75)); // Lagerböcke
   // Leiterpark (4 Teile, teleskopisch)
-  for (let k = 0; k < 4; k++) { const s = ladderSection(SEC, 1.05 - k * 0.11, k % 2 ? M('#c2c6ca', { metalness: 0.6, roughness: 0.35 }) : METAL); s.position.y = 0.06 * k; main.add(s); secs.push(s); }
+  for (let k = 0; k < 4; k++) { const s = ladderSection(SEC, 1.05 - k * 0.11, k % 2 ? M('#c2c6ca', { metalness: 0.6, roughness: 0.35 }) : METAL); s.position.y = 0.035 * k; main.add(s); secs.push(s); }
   turret.add(main);
   // Gelenkteil
   const jointSection = ladderSection(VEH.arm, 0.62, M('#e2e4e6', { metalness: 0.5, roughness: 0.35 }));
-  jointSection.position.y = 0.24; // schmalstes Leiterteil liegt über den eingefahrenen Segmenten
+  jointSection.position.y = 0.14; // schmalstes Leiterteil liegt über den eingefahrenen Segmenten
   arm.add(jointSection);
   const joint = mesh(cylG, RED, 0.18, 0.9, 0.18, 0, 0.1, 0); joint.rotation.x = PI / 2; arm.add(joint);
   main.add(arm);
@@ -399,16 +426,55 @@ scene.add(truck, turret);
 // ---------------------------------------------------------------------
 //  Zustand
 // ---------------------------------------------------------------------
-const MENU = [...SCEN_DEFS.map(f => f()), { id: 'zufall', name: 'Zufallseinsatz' }];
-// Korbbetrieb: Abschaltgrenzen für 3, 2 und 1 Person; Taster schaltet auf die nächste Grenze (Ausladungserweiterung)
-const STAGES = [3, 2, 1];
-const G = { scen: 0, S: null, E: null, P: null, sol: null, cam: 'orbit', speed: 4, pose: null, target: null, targetP: -1, stage: 0, stop: null, stopT: 0, reached: new Set(), over: null, walk: { x: 0, y: 0, yaw: 0, pitch: 0 }, look: { yaw: 0, pitch: -0.15 } };
-const restPose = () => ({ az: G.P.th, a: 0, L: VEH.Lmin, bend: 0 });
-
-function kin(p) {
-  const aR = rad(p.a), bR = rad(p.bend), jointL = ladderJointL(p.L), hA = jointL * Math.cos(aR), zA = VEH.pivotH + jointL * Math.sin(aR);
-  const h = hA + VEH.arm * Math.cos(aR - bR), zt = zA + VEH.arm * Math.sin(aR - bR);
-  return { hA, zA, h, zt, korbZ: zt - VEH.korbDrop };
+// The corner mission's originally non-DLK-reachable Trupp window is moved
+// to an adjacent DLK-reachable opening in this 3D rescue variant only.
+const MENU = [...SCEN_DEFS.map(f => {
+  const S=f();
+  if(S.id==='eckhaus'){
+    const p=S.persons[2],f=S.facades[p.fi];p.t=f.axes.reduce((a,t)=>Math.abs(t-25.5)<Math.abs(a-25.5)?t:a,f.axes[0]);p.floor=2;p.W=[f.p0[0]+f.td[0]*p.t,f.p0[1]+f.td[1]*p.t];S.id='eckhaus-rettung';
+  }
+  return S;
+}), {id:'zufall',name:'Zufallseinsatz'}];
+const STAGES=[3,2,1];
+const PREFERRED={neubau:[22.5,15.5,0],altbau:[18.5,16.5,0],allee:[25.5,20.5,0],'eckhaus-rettung':[33.5,16.5,150],risalit:[30.5,15.5,150],drei:[29.5,14.5,0]};
+const G = { scen:0,S:null,E:null,P:null,sol:null,contour:[],cam:'orbit',speed:4,pose:null,target:null,route:[],targetP:-1,stage:0,stop:null,stopKind:'warn',stopT:0,motor:true,people:[],transfers:[],savedPositions:[],complete:false,over:null,walk:{x:0,y:0,yaw:0,pitch:0},look:{yaw:0,pitch:-.15}};
+const restPose=()=>({az:G.P.th,a:0,L:VEH.Lmin,bend:0});
+const kin=poseKinematics;
+const occupied=()=>1+G.people.filter(v=>v==='aboard'||v==='boarding'||v==='leaving').length;
+const awaiting=()=>G.people.map((v,i)=>v==='waiting'?i:-1).filter(i=>i>=0);
+const aboard=()=>G.people.map((v,i)=>v==='aboard'?i:-1).filter(i=>i>=0);
+const saved=()=>G.people.filter(v=>v==='rescued').length;
+const activeLimit=()=>STAGES[G.stage];
+const stageP=()=>({...G.P,persons:activeLimit()});
+const isRest=()=>G.pose&&Math.abs(G.pose.a)<.1&&Math.abs(G.pose.L-VEH.Lmin)<.01&&Math.abs(G.pose.bend)<.1&&Math.abs(angDiff(G.pose.az,G.P.th))<.01;
+function stopMovement(){G.target=null;G.route=[];G.targetP=-1;}
+function resetMission(){
+  stopMovement();G.stage=0;G.stop=null;G.stopT=0;G.motor=true;G.people=G.S.persons.map(()=> 'waiting');G.transfers=[];G.savedPositions=[];G.complete=false;G.over=null;
+  $('over').hidden=true;$('success').hidden=true;
+  for(const p of G.S.persons){if(p.fig){world.add(p.fig);p.fig.position.copy(p.home);p.fig.rotation.set(0,p.homeY,0);p.fig.visible=true;p.label.visible=true;}}
+  G.pose=restPose();applyPose();
+}
+function choosePosition(S,sol,need,prefer=true,requireAll=false){
+  const pref=prefer&&PREFERRED[S.id];
+  const rank=sol.cells.slice().sort((a,b)=>{const ca=need.filter(i=>a.sc[i]>0).length,cb=need.filter(i=>b.sc[i]>0).length;return cb-ca||need.reduce((n,i)=>n+b.sc[i]-a.sc[i],0);});
+  const candidates=pref?[{x:pref[0],y:pref[1],th:rad(pref[2])},...rank]:rank;
+  for(const c of candidates.slice(0,40)){
+    const E=evaluate(S,c.x,c.y,c.th),P=E.P;if(!P.ok||!need.some(i=>E.res[i]?.ok)||(requireAll&&!need.every(i=>E.res[i]?.ok)))continue;
+    const boxes=vehicleContour(P),rest={az:P.th,a:0,L:VEH.Lmin,bend:0};
+    if(motionIssue(S,P,rest,3,boxes))continue;
+    if(!D.groundCandidates(S,P,1,2,rest,boxes).length)continue;
+    if(requireAll&&!need.every(i=>{
+      const r=E.res[i],g=planGround(S,P,1,2,r,boxes);
+      return pickupDecision(S,P,r,S.persons[i],1).ok&&planMotion(S,P,rest,r,2,boxes)&&g&&planMotion(S,P,g.pose,rest,2,boxes);
+    }))continue;
+    return E;
+  }
+  return null;
+}
+function installPosition(E){
+  G.E=E;G.P=E.P;G.contour=vehicleContour(G.P);buildSupports(G.P);
+  truck.position.copy(V(G.P.px,G.P.py));truck.rotation.y=-G.P.th;
+  stopMovement();G.pose=restPose();G.stage=0;G.motor=true;applyPose();
 }
 function applyPose() {
   const p = G.pose, P = G.P;
@@ -422,16 +488,23 @@ function applyPose() {
 function loadScenario(i, seed) {
   $('load').hidden = false; $('load').textContent = 'Einsatz wird vorbereitet …';
   setTimeout(() => {
-    let S;
-    if (MENU[i].id === 'zufall') { let sd = seed || (Math.floor(Math.random() * 90000) + 10000); for (let k = 0; k < 30; k++) { S = genScenario(sd); const so = solve(S); if (so.solvable && so.refN === 1) break; sd++; } }
-    else S = MENU[i];
-    const sol = solve(S), ref = sol.ref[0] || sol.best;
-    G.scen = i; G.S = S; G.sol = sol;
-    if (!ref) { $('load').textContent = 'Keine Referenzaufstellung gefunden.'; return; }
-    G.E = evaluate(S, ref.x, ref.y, ref.th); G.P = G.E.P;
-    buildWorld(S); buildSupports(G.P);
-    truck.position.copy(V(G.P.px, G.P.py)); truck.rotation.y = -G.P.th;
-    G.pose = restPose(); G.target = null; G.targetP = -1; G.stage = 0; G.stop = null; G.reached = new Set(); G.over = null; $('over').hidden = true; applyPose();
+    let S,sol,E;
+    if(MENU[i].id==='zufall'){
+      let sd=seed||(Math.floor(Math.random()*90000)+10000);
+      for(let n=0;n<5;n++,sd++){
+        S=genScenario(sd);sol=solve(S);
+        if(sol.cells.some(c=>c.cov===S.persons.length)){
+          E=choosePosition(S,sol,S.persons.map((_,i)=>i),false,true);
+          if(E)break;
+        }
+      }
+      // Known verified random-generator seed if no fully rescuable draw was found.
+      if(!E){S=genScenario(10000);sol=solve(S);E=choosePosition(S,sol,S.persons.map((_,i)=>i),false,true);}
+    }else{S=MENU[i];sol=solve(S);E=choosePosition(S,sol,S.persons.map((_,i)=>i));}
+    if(!E){$('load').textContent='Kein geeigneter DLK-Stellplatz gefunden.';return;}
+    if(G.S)for(const p of G.S.persons)if(p.fig?.parent===korb)korb.remove(p.fig);
+    G.scen=i;G.S=S;G.sol=sol;
+    buildWorld(S);installPosition(E);resetMission();
     const sx = S.persons.reduce((a, p) => a + p.W[0], 0) / Math.max(1, S.persons.length);
     G.center = V((sx + G.P.px) / 2, (S.y.F + G.P.py) / 2, 6);
     // Startpunkt zu Fuß: gegenüberliegender Gehweg neben dem Fahrzeug, Blick zur ersten Person
@@ -450,37 +523,73 @@ function resetOrbit() { controls.target.copy(G.center); camera.position.copy(G.c
 // ---------------------------------------------------------------------
 $('scen').innerHTML = MENU.map((s, i) => `<option value="${i}">${i + 1} · ${s.name}</option>`).join('');
 $('scen').onchange = e => loadScenario(+e.target.value);
-function renderPanel() {
-  const S = G.S, P = G.P, sol = G.sol;
-  $('placeNote').textContent = `Referenzstellung: Drehkranz x ${nf(P.px)} m, y ${nf(P.py)} m, ${Math.round(((deg(P.th) % 360) + 360) % 360)}°${P.wenden ? ' (gewendet)' : ''}. Abstützung VL/VR/HL/HR ${SUPS.map(k => nf(P.sup[k].ext, 2)).join(' / ')} m.`;
-  $('pers').innerHTML = S.persons.map((p, i) => {
-    const r = G.E.res[i], tr = sol.refTrupp === i;
-    const sub = r && r.ok ? `${r.kind} · ${r.score} Punkte · Leiter ${nf(r.L)} m, Gelenk ${r.bend}°` : tr ? 'Trupp mit Steckleiter (Referenz)' : 'von hier nicht erreichbar';
-    return `<button data-i="${i}" ${r && r.ok ? '' : 'disabled'} aria-pressed="${G.targetP === i}"><span class="id">${G.reached.has(i) ? '✓' : p.id}</span><span>Zu Person ${p.id} · ${p.floor}. OG${G.reached.has(i) ? ' · angeleitert' : ''}<small>${sub}</small></span></button>`;
+function renderPanel(){
+  if(!G.P)return;
+  const S=G.S,P=G.P;
+  $('missionProgress').textContent=`Gerettet ${saved()}/${S.persons.length} · Korb ${occupied()}/${VEH.capacity} · Motor ${G.motor?'an':'aus'}`;
+  $('placeNote').textContent=`Iveco/Magirus · Drehkranz ${nf(P.px)} / ${nf(P.py)} m · Aufstellung ${Math.round(deg(P.th))}°`;
+  const count=occupied(),waiting=awaiting(),nextP={...P,persons:Math.min(VEH.capacity,count+1)};
+  G.refs=S.persons.map((p,i)=>G.people[i]==='waiting'&&count<VEH.capacity?D.reach(S,nextP,p):null);
+  $('pers').innerHTML=S.persons.map((p,i)=>{
+    const state=G.people[i],r=G.refs[i],title=state==='rescued'?'Gerettet':state==='aboard'||state==='boarding'?'Im Korb':state==='leaving'?'Steigt aus':`${p.floor}. OG`;
+    const sub=state==='waiting'?(count>=VEH.capacity?'Korb voll':r?.ok?`${r.kind} · Ausladung ${nf(r.R)} m`:'Von dieser Stellung nicht erreichbar'):'';
+    return `<button data-i="${i}" ${G.motor&&!G.over&&!G.complete&&state==='waiting'&&r?.ok?'':'disabled'} aria-pressed="${G.targetP===i}"><span class="id">${state==='rescued'?'✓':p.id}</span><span>Person ${p.id} · ${title}<small>${sub}</small></span></button>`;
   }).join('');
+  $('bRelocate').hidden=!waiting.length||waiting.every(i=>G.refs[i]?.ok)||count!==1;
+  syncMotorUI();
 }
-$('pers').addEventListener('click', e => { if (G.over) return; const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, r = G.E.res[i]; G.target = { az: r.az, a: r.a, L: r.L, bend: r.bend }; G.targetP = i; G.stage = STAGES.indexOf(G.P.persons); renderPanel(); });
-$('bRest').onclick = () => { if (G.over) return; G.target = restPose(); G.targetP = -1; renderPanel(); };
-function setSpeed(v) { G.speed = v; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.sp === v)); $('bTempo').textContent = `Tempo ${v}×`; }
-document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp));
-$('bTempo').onclick = () => setSpeed(G.speed === 4 ? 1 : 4);
-$('bMin').onclick = () => { const m = $('panel').classList.toggle('min'); $('bMin').textContent = m ? 'Ausklappen' : 'Einklappen'; $('bMin').setAttribute('aria-expanded', !m); };
-const sliders = { sAz: v => G.pose.az = G.P.th + rad(v), sA: v => G.pose.a = v, sL: v => G.pose.L = v, sB: v => G.pose.bend = v };
-for (const [id, fn] of Object.entries(sliders)) $(id).addEventListener('input', e => { if (G.over) return; G.target = null; G.targetP = -1; fn(+e.target.value); clampPose(id); crashCheck(); });
-// Gelenk erst nutzbar, wenn der Leitersatz bis zum Gelenk ausgefahren ist; Einfahren erst, wenn das Gelenk gestreckt ist
-function clampPose(id) {
-  const p = G.pose; p.a = clamp(p.a, VEH.aMin, VEH.aMax); p.L = clamp(p.L, VEH.Lmin, VEH.Lmax); p.bend = clamp(p.bend, 0, VEH.bendMax);
-  if (p.bend > 0 && p.L < VEH.bendMinL) { if (id === 'sB') { p.bend = 0; setStop(`Gelenk gesperrt: Leiter erst auf ${nf(VEH.bendMinL)} m ausfahren`); } else { p.L = VEH.bendMinL; setStop('Einfahren gesperrt: erst Gelenk strecken'); } }
+function syncMotorUI(){
+  if(!G.P)return;
+  const stopped=!G.motor,locked=G.over||G.complete||stopped, busy=G.transfers.length>0;
+  $('bed').classList.toggle('motor-off',stopped);
+  $('bMotor').innerHTML=stopped?'Motor<br>Start':'Motor<br>Stopp';
+  $('bMotor').setAttribute('aria-label',stopped?'Motor Start':'Motor Stopp');
+  $('bMotorPanel').textContent=stopped?'Motor Start':'Motor Stopp';
+  for(const b of [$('bMotor'),$('bMotorPanel')]){b.classList.toggle('off',stopped);b.disabled=!!(G.over||G.complete||busy);}
+  for(const id of ['sAz','sA','sL','sB','bRest','bGround'])$(id).disabled=!!locked;
+  for(const id of ['bGrenze','bLimit'])$(id).disabled=!!(locked||G.stage>=STAGES.length-1||STAGES[G.stage+1]<occupied());
+  $('bRelocate').disabled=!!(locked||occupied()!==1||!isRest());
 }
+const stageMsg=()=>`Grenze ${activeLimit()} Pers. · Korb ${occupied()}/${VEH.capacity}`;
+function issueMessage(issue){return issue.kind==='load'?`${issue.msg}. Nächste Grenze prüfen.`:issue.msg;}
+function queueMotion(to,targetP=-1,route=null){
+  if(!G.motor||G.over||G.complete)return false;
+  const issue=motionIssue(G.S,G.P,to,activeLimit(),G.contour);
+  if(issue){setStop(issueMessage(issue));return false;}
+  const path=route||planMotion(G.S,G.P,G.pose,to,activeLimit(),G.contour);
+  if(!path){setStop('Kein freier Automatikweg. Manuell steuern.');return false;}
+  G.target={...to};G.route=path.map(p=>({...p}));G.targetP=targetP;renderPanel();return true;
+}
+$('pers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i,r=G.refs[i];if(r?.ok)queueMotion({az:r.az,a:r.a,L:r.L,bend:r.bend},i);});
+$('bRest').onclick=()=>queueMotion(restPose());
+$('bGround').onclick=()=>{
+  if(!G.motor||G.over||G.complete)return;
+  const g=planGround(G.S,G.P,Math.max(1,aboard().length),activeLimit(),G.pose,G.contour);
+  if(g)queueMotion(g.pose,-1,g.route);else setStop('Kein freier Automatikweg zum Boden. Manuell absetzen.');
+};
+$('bRelocate').onclick=()=>{
+  if(!G.motor||occupied()!==1||!isRest()||G.complete)return;
+  const E=choosePosition(G.S,G.sol,awaiting(),false);if(!E){setStop('Keine weitere geeignete Aufstellung gefunden.');return;}
+  installPosition(E);resetOrbit();renderPanel();setStop('Neue Referenzaufstellung.','ok');
+};
+function setSpeed(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.sp===v));$('bTempo').textContent=`Tempo ${v}×`;}
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.sp));
+$('bTempo').onclick=()=>setSpeed(G.speed===4?1:4);
+$('bMin').onclick=()=>{const m=$('panel').classList.toggle('min');$('bMin').textContent=m?'Ausklappen':'Einklappen';$('bMin').setAttribute('aria-expanded',!m);};
+const sliders={sAz:(p,v)=>p.az=G.P.th+rad(v),sA:(p,v)=>p.a=v,sL:(p,v)=>p.L=v,sB:(p,v)=>p.bend=v};
+for(const [id,fn] of Object.entries(sliders))$(id).addEventListener('input',e=>{
+  if(!G.motor||G.over||G.complete)return;
+  stopMovement();const p={...G.pose};fn(p,+e.target.value);moveChecked(p,true);status();
+});
 // Blick aus dem Korb zur nächsten Person (bei Vertikalflucht liegt das Fenster seitlich)
 function korbYaw() {
   if (!G.P) return 0;
   const k = kin(G.pose), u = [Math.cos(G.pose.az), Math.sin(G.pose.az)], cx = G.P.px + u[0] * (k.h + VEH.korbD / 2), cy = G.P.py + u[1] * (k.h + VEH.korbD / 2);
-  const pp = G.S.persons.reduce((a, p) => !a || Math.hypot(p.W[0] - cx, p.W[1] - cy) < Math.hypot(a.W[0] - cx, a.W[1] - cy) ? p : a, null);
+  const pp = G.S.persons.filter((_,i)=>G.people[i]==='waiting').reduce((a, p) => !a || Math.hypot(p.W[0] - cx, p.W[1] - cy) < Math.hypot(a.W[0] - cx, a.W[1] - cy) ? p : a, null);
   if (!pp || Math.hypot(pp.W[0] - cx, pp.W[1] - cy) > 4) return 0;
   return angDiff(Math.atan2(pp.W[1] - cy, pp.W[0] - cx), G.pose.az);
 }
-function setStop(m) { G.stop = m; G.stopT = 1.5; }
+function setStop(m,kind='warn',seconds=3) { G.stop=m;G.stopKind=kind;G.stopT=seconds; }
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
 function setCam(c) {
   G.cam = c; controls.enabled = c === 'orbit';
@@ -496,22 +605,86 @@ function setCam(c) {
 //  Eingabe: Zu Fuß und Korb
 // ---------------------------------------------------------------------
 const keys = {}; let joy = null, drag = null;
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } if(e.key.toLowerCase()==='m'&&!e.repeat)toggleMotor(); });
 function stick(el) {
   const s = { x: 0, y: 0, id: null }, knob = el.querySelector('i');
   const move = e => { if (e.pointerId !== s.id) return; const r = el.getBoundingClientRect(), rr = r.width / 2; let dx = (e.clientX - r.left - rr) / (rr * 0.8), dy = (e.clientY - r.top - rr) / (rr * 0.8); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } s.x = dx; s.y = -dy; knob.style.transform = `translate(${dx * rr * 0.55}px,${dy * rr * 0.55}px)`; };
   const up = e => { if (e.pointerId !== s.id) return; s.id = null; s.x = s.y = 0; knob.style.transform = ''; };
   el.addEventListener('pointerdown', e => { s.id = e.pointerId; el.setPointerCapture(e.pointerId); move(e); e.preventDefault(); });
   el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  s.reset=()=>{s.id=null;s.x=s.y=0;knob.style.transform='';};
   return s;
 }
 const stL = stick($('stL')), stR = stick($('stR'));
-$('bGrenze').onclick = () => nextLimit();
+$('bGrenze').onclick=$('bLimit').onclick=()=>nextLimit();
+$('bMotor').onclick=$('bMotorPanel').onclick=()=>toggleMotor();
 $('dTitle').onclick = () => { const sm = document.querySelector('.disp').classList.toggle('small'); $('dTitle').textContent = sm ? 'Details ▸' : 'Details ▾'; $('dTitle').setAttribute('aria-expanded', String(!sm)); };
-function nextLimit() {
-  if (G.stage < STAGES.length - 1) { G.stage++; setStop(`Eingeschränkter Korbbetrieb: Grenze ${STAGES[G.stage]} Pers. aktiv`); }
-  else setStop('Letzte Grenze (1 Pers.) bereits aktiv');
+function nextLimit(){
+  if(!G.motor||G.over||G.complete)return;
+  if(G.stage<STAGES.length-1&&STAGES[G.stage+1]>=occupied()){G.stage++;setStop(`Freigestellt: ${activeLimit()} Personen`,'ok');renderPanel();}
+  else setStop('Keine weitere Freistellung bei dieser Korbbelegung.');
 }
+function clearControls(){stL.reset();stR.reset();for(const k in keys)keys[k]=false;}
+function slotPosition(slot){return new THREE.Vector3(.65,-VEH.korbDrop+.04,slot===0?-.53:.53);}
+function animateTransfer(i,kind,end,slot){
+  const p=G.S.persons[i],fig=p.fig;
+  world.attach(fig);p.label.visible=false;
+  G.transfers.push({i,kind,from:fig.position.clone(),to:end.clone(),elapsed:0,slot});
+}
+function finishMission(){
+  if(saved()!==G.people.length||G.transfers.length)return;
+  G.complete=true;G.motor=false;stopMovement();clearControls();
+  $('successMsg').textContent=`Alle ${saved()} ${saved()===1?'Person':'Personen'} sicher am Boden abgesetzt.`;
+  $('success').hidden=false;renderPanel();
+}
+function toggleMotor(){
+  if(!G.P||G.complete||G.over||G.transfers.length)return;
+  if(!G.motor){G.motor=true;clearControls();setStop('Motor an. Leiter steuerbar.','ok');renderPanel();return;}
+  G.motor=false;stopMovement();clearControls();applyPose();
+  const k=kin(G.pose),passengers=aboard(),points=groundExitPoints(G.S,G.P,G.pose,passengers.length,k,G.contour);
+  if(passengers.length&&points){
+    passengers.forEach((i,j)=>{
+      let [x,y]=points[j];
+      if(G.savedPositions.some(q=>Math.hypot(q[0]-x,q[1]-y)<.65)){
+        outer:for(let r=.8;r<=2.4;r+=.8)for(let a=0;a<2*PI;a+=PI/4){
+          const xx=x+r*Math.cos(a),yy=y+r*Math.sin(a);
+          if(groundClear(G.S,G.P,xx,yy,.3,G.contour)&&G.savedPositions.every(q=>Math.hypot(q[0]-xx,q[1]-yy)>=.65)){x=xx;y=yy;break outer;}
+        }
+      }
+      G.savedPositions.push([x,y]);G.people[i]='leaving';animateTransfer(i,'leave',V(x,y,0),null);
+    });
+    setStop('Motor aus · Personen steigen aus.','ok',4);renderPanel();return;
+  }
+  const eligible=awaiting().map(i=>({i,result:pickupDecision(G.S,G.P,G.pose,G.S.persons[i],occupied(),k)})).filter(o=>o.result.near).sort((a,b)=>Math.abs(a.result.delta)-Math.abs(b.result.delta));
+  const contact=eligible.find(o=>o.result.ok)||eligible[0];
+  if(contact?.result.ok){
+    const i=contact.i,slot=aboard().length;G.people[i]='boarding';
+    G.stage=Math.min(G.stage,VEH.capacity-occupied());
+    animateTransfer(i,'board',korb.localToWorld(slotPosition(slot).clone()),slot);
+    setStop(`Motor aus · Person ${G.S.persons[i].id} steigt ein.`,'ok',4);
+  }else if(contact){
+    const messages={full:'Korb voll. Personen zuerst am Boden absetzen.',load:'Aufnahme gesperrt: Ausladung für zusätzliche Person zu groß.',height:'Fenstersims und Korbbrüstung noch nicht auf gleicher Höhe.',gap:'Noch nicht nah genug am Fenster.'};
+    setStop(messages[contact.result.reason]||'Aufnahme nicht möglich.');
+  }else if(passengers.length&&k.korbZ<=VEH.groundExit)setStop('Kein freier Ausstieg am Boden.');
+  else setStop('Motor aus · Leiter gesperrt.','ok');
+  renderPanel();
+}
+function updateTransfers(dt){
+  if(!G.transfers.length)return;
+  const done=[];
+  for(const tr of G.transfers){
+    tr.elapsed+=dt;const q=Math.min(1,tr.elapsed/.85),e=q*q*(3-2*q),p=G.S.persons[tr.i];
+    p.fig.position.lerpVectors(tr.from,tr.to,e);p.fig.position.y+=Math.sin(q*PI)*.22;
+    if(q>=1){
+      if(tr.kind==='board'){korb.add(p.fig);p.fig.position.copy(slotPosition(tr.slot));p.fig.rotation.set(0,0,0);G.people[tr.i]='aboard';setStop(`Person ${p.id} im Korb · Motor Start zum Weiterfahren.`,'ok',5);}
+      else{p.fig.position.copy(tr.to);p.fig.rotation.set(0,-G.pose.az,0);G.people[tr.i]='rescued';setStop(`Person ${p.id} gerettet.`,'ok',5);}
+      done.push(tr);
+    }
+  }
+  if(done.length){G.transfers=G.transfers.filter(t=>!done.includes(t));renderPanel();finishMission();}
+}
+$('bNext').onclick=()=>loadScenario((G.scen+1)%MENU.length);
+$('bRepeat').onclick=$('bRestart').onclick=()=>{resetMission();clearControls();renderPanel();};
 function readInput() {
   const inp = { rot: 0, ext: 0, up: 0, bend: 0 };
   if (G.cam === 'korb') { inp.rot = stL.x; inp.ext = stL.y; inp.up = stR.y; inp.bend = stR.x; }
@@ -551,59 +724,38 @@ function blocked(S, x, y) {
 // ---------------------------------------------------------------------
 //  Simulationsschritt + Status
 // ---------------------------------------------------------------------
-function stepPose(dt) {
-  if (!G.target) return;
-  const p = G.pose, t = G.target, f = G.speed * dt; let done = true;
-  const mv = (cur, goal, sp) => { const d = goal - cur; if (Math.abs(d) <= sp * f) return goal; done = false; return cur + Math.sign(d) * sp * f; };
-  // Reihenfolge wie am Gerät: erst aufrichten, dann drehen und ausfahren, Gelenk zuletzt fein
-  const dAz = angDiff(t.az, p.az), azStep = VEH.rot * f;
-  if (p.a < Math.min(8, t.a) && Math.abs(dAz) > 0.01) { p.a = mv(p.a, Math.min(8, t.a), VEH.up); done = false; }
-  else {
-    if (Math.abs(deg(dAz)) <= azStep) p.az = t.az; else { p.az += Math.sign(dAz) * rad(azStep); done = false; }
-    p.a = mv(p.a, t.a, VEH.up);
-    // Gelenk nur bei ausgefahrenem Leitersatz; eingefahren wird erst nach dem Strecken
-    const Lgoal = p.bend > 0 ? Math.max(t.L, VEH.bendMinL) : t.L; p.L = mv(p.L, Lgoal, VEH.extSp); if (Lgoal !== t.L) done = false;
-    if (p.L >= VEH.bendMinL - 1e-6) p.bend = mv(p.bend, t.bend, VEH.bendSp); else if (t.bend !== p.bend) done = false;
+function failCollision(issue){
+  G.over=issue.msg;G.motor=false;stopMovement();clearControls();$('overMsg').textContent=`Kollision: ${issue.msg}`;$('over').hidden=false;renderPanel();
+}
+function moveChecked(to,manual){
+  if(!G.motor||G.complete||G.over)return false;
+  const from={...G.pose},n=segmentSteps(from,to);
+  for(let i=1;i<=n;i++){
+    const p=poseAt(from,to,i/n),issue=motionIssue(G.S,G.P,p,activeLimit(),G.contour);
+    if(issue){
+      if(issue.kind==='external'&&manual)failCollision(issue);else setStop(issueMessage(issue));
+      return false;
+    }
+    G.pose=p;
   }
-  if (done) G.target = null;
+  return true;
 }
-const stageP = () => Object.assign({}, G.P, { persons: STAGES[G.stage] });
-// Verletzt eine Pose eine Grenze? (Kollisionsschutz, Boden, Lastmoment der aktiven Korbbetriebs-Grenze, Leiterheck)
-function violation(p) {
-  const S = G.S, P = G.P, k = kin(p), u = [Math.cos(p.az), Math.sin(p.az)], v = [-u[1], u[0]];
-  if (k.korbZ < 0.1) return { kind: 'ground', v: 0.1 - k.korbZ, msg: 'Korb am Boden' };
-  const R = k.h + VEH.korbD, Rm = rmax(stageP(), p.az);
-  if (R > Rm) return { kind: 'lmb', v: R - Rm, msg: G.stage < STAGES.length - 1 ? `Abschaltung ${STAGES[G.stage]} Pers. (${nf(Rm)} m): Taster „Nächste Grenze“` : `Abschaltung: maximale Ausladung ${nf(Rm)} m` };
-  return null;
+function stepPose(dt){
+  if(!G.motor||G.over||G.complete||!G.route.length)return;
+  const p=G.pose,t=G.route[0],duration=Math.max(Math.abs(deg(angDiff(t.az,p.az)))/VEH.rot,Math.abs(t.a-p.a)/VEH.up,Math.abs(t.L-p.L)/VEH.extSp,Math.abs(t.bend-p.bend)/VEH.bendSp),f=duration<=1e-8?1:Math.min(1,G.speed*dt/duration);
+  if(!moveChecked(poseAt(p,t,f),false)){stopMovement();renderPanel();return;}
+  if(f>=1){G.route.shift();if(!G.route.length){G.target=null;renderPanel();}}
 }
-// Kollision ist erlaubt, beendet aber den Einsatz (Game Over)
-function crash(p) {
-  const S = G.S, P = G.P, k = kin(p), u = [Math.cos(p.az), Math.sin(p.az)], v = [-u[1], u[0]];
-  const c = ladderCollide(S, P, u, v, k, k.h, k.zt, k.korbZ);
-  if (c.hit) return c.hit === 'Flammenbereich' ? 'Leiter oder Korb im Flammenbereich.' : `Leitersatz, Gelenkteil oder Korb trifft ${c.hit}.`;
-  const sw = swingCheck(S, Object.assign({}, P, { th: p.az }), p.az); if (!sw.ok) return `Das Leiterheck schlägt an ${sw.hit} an.`;
-  return null;
-}
-function crashCheck() {
-  const m = crash(G.pose); if (!m) return;
-  G.over = m; G.target = null; $('overMsg').textContent = `Kollision: ${m}`; $('over').hidden = false; applyPose();
-}
-$('bRestart').onclick = () => { G.over = null; $('over').hidden = true; G.pose = restPose(); G.target = null; G.targetP = -1; G.stage = 0; G.reached = new Set(); renderPanel(); };
-const AX = [['az', 'rot', x => rad(VEH.rot) * x], ['L', 'ext', x => VEH.extSp * x], ['a', 'up', x => VEH.up * x], ['bend', 'bend', x => VEH.bendSp * x]];
-function driveStep(dt, inp) {
-  if (G.over || !AX.some(([, ik]) => inp[ik])) return;
-  G.target = null; if (G.targetP >= 0) { G.targetP = -1; renderPanel(); }
-  const f = G.speed * dt;
-  for (const [key, ik, sp] of AX) {
-    if (!inp[ik]) continue;
-    const c = Object.assign({}, G.pose); c[key] += sp(inp[ik]) * f;
-    c.a = clamp(c.a, VEH.aMin, VEH.aMax); c.L = clamp(c.L, VEH.Lmin, VEH.Lmax); c.bend = clamp(c.bend, 0, VEH.bendMax);
-    if (key === 'bend' && c.bend > 0 && c.L < VEH.bendMinL) { setStop(`Gelenk gesperrt: Leiter erst auf ${nf(VEH.bendMinL)} m ausfahren`); continue; }
-    if (key === 'L' && G.pose.bend > 0 && c.L < VEH.bendMinL) { c.L = Math.max(VEH.bendMinL, G.pose.L); if (c.L === G.pose.L) { setStop('Einfahren gesperrt: erst Gelenk strecken'); continue; } }
-    const bad = violation(c);
-    if (bad) { const cur = violation(G.pose); if (!(cur && cur.kind === bad.kind && bad.v <= cur.v + 1e-9)) { setStop(bad.msg); continue; } }
-    G.pose = c;
-    if (crash(c)) { crashCheck(); return; }
+const AX=[['az','rot',x=>rad(VEH.rot)*x],['L','ext',x=>VEH.extSp*x],['a','up',x=>VEH.up*x],['bend','bend',x=>VEH.bendSp*x]];
+function driveStep(dt,inp){
+  if(!G.motor||G.complete||G.over||!AX.some(([,ik])=>inp[ik]))return;
+  if(G.target||G.targetP>=0){stopMovement();renderPanel();}
+  const f=G.speed*dt;
+  for(const [key,ik,sp] of AX){
+    if(!inp[ik])continue;
+    const c={...G.pose};c[key]+=sp(inp[ik])*f;
+    c.a=clamp(c.a,VEH.aMin,VEH.aMax);c.L=clamp(c.L,VEH.Lmin,VEH.Lmax);c.bend=clamp(c.bend,0,VEH.bendMax);
+    if(!moveChecked(c,true)&&G.over)return;
   }
 }
 let statT = 0;
@@ -614,18 +766,24 @@ function status() {
   st.push([R > Rm ? 'bad' : Rm - R < 2 ? 'warn' : 'ok', `Ausladung ${nf(R)} m · zulässig ${nf(Rm)} m (Korbbetrieb ${STAGES[G.stage]} Pers.)`]);
   const c = ladderCollide(S, P, u, v, k, k.h, k.zt, k.korbZ);
   if (c.hit) st.push(['bad', `Kollision: ${c.hit}`]); else if (c.smoke) st.push([c.smoke === 'fire' ? 'bad' : 'warn', c.smoke === 'fire' ? 'Flammenbereich' : 'In der Rauchfahne: keine Sicht']);
-  if (k.korbZ < 0.1) st.push(['bad', 'Korb am Boden']);
+  if (k.korbZ <= VEH.groundExit) st.push(['ok', 'Korb bodennah']);
   const sw = swingCheck(S, Object.assign({}, P, { th: p.az }), p.az); if (!sw.ok) st.push(['bad', `Leiterheck schlägt an ${sw.hit} an`]);
-  const korbBox = { cx: P.px + u[0] * (k.h + VEH.korbD / 2), cy: P.py + u[1] * (k.h + VEH.korbD / 2), hl: VEH.korbD / 2, hw: VEH.korbW / 2, ang: p.az };
-  // Angeleitert: Korb am Fenster und Oberkante Korbbrüstung höchstens 20 cm von Oberkante Fenstersims
-  let win = null;
-  S.persons.forEach((pp, i) => {
-    if (!inOBB(korbBox, pp.W[0], pp.W[1], 0.6)) return;
-    const d = k.korbZ + VEH.korbH - brZ(B(S, pp.b), pp.floor), ok = Math.abs(d) <= VEH.korbTol && !c.hit, cm = `${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))} cm`, r = G.E.res[i];
-    win = ok ? ['ok', `Angeleitert: Person ${pp.id} · Brüstung ${cm} zum Sims`] : ['warn', `Am Fenster von Person ${pp.id}: Brüstung ${cm} zum Sims (Ziel ±${Math.round(VEH.korbTol * 100)} cm)`];
-    st.push([win[0], win[1] + (ok && r && r.ok ? ` · Referenz: ${r.kind}, ${r.score} Punkte` : '')]);
-    if (ok && !G.reached.has(i)) { G.reached.add(i); renderPanel(); }
-  });
+  let win=null;
+  if(!G.motor)win=['warn','Motor aus · Leiter gesperrt'];
+  if(G.transfers.length)win=['ok',G.transfers[0].kind==='board'?'Person steigt in den Korb …':'Personen steigen aus …'];
+  else if(aboard().length&&groundExitPoints(S,P,p,aboard().length,k,G.contour))win=['ok','Boden erreicht · Motor Stopp zum Absetzen'];
+  else for(const i of awaiting()){
+    const pp=S.persons[i],res=pickupDecision(S,P,p,pp,occupied(),k);
+    if(!res.near)continue;
+    if(res.ok)win=['ok',`Person ${pp.id} · Motor Stopp zur Aufnahme`];
+    else if(res.reason==='full')win=['warn','Korb voll · zuerst am Boden absetzen'];
+    else if(res.reason==='load')win=['warn','Aufnahme würde Ausladungsgrenze überschreiten'];
+    else win=['warn',`Person ${pp.id} · Brüstung ${res.delta>=0?'+':''}${Math.round(res.delta*100)} cm zum Sims`];
+    break;
+  }
+  if(win)st.push(win);
+  st.unshift([G.motor?'ok':'warn',`Motor ${G.motor?'an':'aus'} · Korb ${occupied()}/${VEH.capacity} · gerettet ${saved()}/${S.persons.length}`]);
+  syncMotorUI();
   st.push(['', `Korbboden ${nf(k.korbZ)} m · Spitze ${nf(k.h)} m vom Drehkranz`]);
   $('stat').innerHTML = st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
   if (G.cam === 'korb') hud(k, R, Rm, c, win);
@@ -638,10 +796,10 @@ function status() {
 // Anzeige wie am Bedienstand: Ampel Ausladung, Werte, Benutzungsfeld, Meldung
 function hud(k, R, Rm, c, win) {
   const p = G.pose, q = R / Rm, bar = $('dBar');
-  $('dStage').textContent = `${STAGES[G.stage]} Pers.`;
+  $('dStage').textContent = `Korb ${occupied()}/${VEH.capacity} · G${activeLimit()}`;
   bar.style.width = Math.min(100, q * 100) + '%'; bar.style.background = q >= 0.999 ? 'var(--bad)' : q > 0.85 ? 'var(--warn)' : 'var(--ok)';
   $('dVals').innerHTML = [['Korbhöhe', nf(k.korbZ) + ' m'], ['Ausladung', `${nf(R)} / ${nf(Rm)} m`], ['Leiter', nf(p.L) + ' m'], ['Aufrichtung', Math.round(p.a) + '°'], ['Drehung', Math.round(deg(angDiff(p.az, G.P.th))) + '°'], ['Gelenk', p.L < VEH.bendMinL ? 'gesperrt' : Math.round(p.bend) + '°']].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
-  const m = G.stopT > 0 && G.stop ? ['bad', G.stop] : c.hit ? ['bad', `Kollision: ${c.hit}`] : win ? win : c.smoke ? ['warn', c.smoke === 'fire' ? 'Flammenbereich' : 'Rauchfahne: keine Sicht'] : ['', ''];
+  const m = G.stopT > 0 && G.stop ? [G.stopKind, G.stop] : c.hit ? ['bad', `Kollision: ${c.hit}`] : win ? win : c.smoke ? ['warn', c.smoke === 'fire' ? 'Flammenbereich' : 'Rauchfahne: keine Sicht'] : ['', `Gerettet ${saved()}/${G.people.length}`];
   $('dMsg').className = 'dmsg ' + m[0]; $('dMsg').textContent = m[1];
   // Benutzungsfeld (Seitenansicht in Leiterrichtung)
   const cv2 = $('dFeld'), r = cv2.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -669,10 +827,10 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!G.S) return;
-  const inp = readInput(); driveStep(dt, inp); if (!G.over) { stepPose(dt); if (G.target) crashCheck(); } applyPose();
+  const inp=readInput();driveStep(dt,inp);stepPose(dt);applyPose();updateTransfers(dt);
   if (G.stopT > 0) G.stopT -= dt;
-  // Grenze automatisch zurück, wenn wieder innerhalb der vorherigen
-  if (G.stage > 0 && !G.target) { const k = kin(G.pose), Rp = rmax(Object.assign({}, G.P, { persons: STAGES[G.stage - 1] }), G.pose.az); if (k.h + VEH.korbD < Rp - 0.3) G.stage--; }
+  // Freistellung bleibt bewusst aktiv; beim Einstieg wird sie falls nötig
+  // sofort auf die zulässige Korbbelegung zurückgesetzt.
   if (G.cam === 'walk') {
     const w = G.walk; let f = 0, s = 0;
     if (keys.w || keys.arrowup) f += 1; if (keys.s || keys.arrowdown) f -= 1; if (keys.d) s += 1; if (keys.a) s -= 1;
@@ -693,7 +851,7 @@ function loop(now) {
   for (const s of smokeP) { const d = s.userData, ph = (t * 0.12 + d.ph) % 1, f = d.f, wob = Math.sin(d.ph * 20 + t) * 0.4;
     const ld = d.fire ? 0.3 + ph * 0.6 : 0.4 + ph * 1.8, z = d.fire ? d.z0 + 0.3 + ph * 1.2 : d.z0 + ph * d.h, sz = d.fire ? 1.0 + ph : 1.2 + ph * 2.6;
     s.position.copy(V(d.sm.W[0] + f.n[0] * ld + f.td[0] * wob, d.sm.W[1] + f.n[1] * ld + f.td[1] * wob, z)); s.scale.set(sz, sz, 1); s.material.opacity = (d.fire ? 0.8 : 0.55) * Math.sin(ph * PI); }
-  for (const p of G.S.persons) if (p.fig) p.fig.userData.arm.rotation.z = -0.5 - Math.sin(t * 6 + p.t) * 0.5;
+  for (const p of G.S.persons) if (p.fig && G.people[G.S.persons.indexOf(p)]==='waiting') p.fig.userData.arm.rotation.z = -0.5 - Math.sin(t * 6 + p.t) * 0.5;
   if ((statT -= dt) <= 0) { status(); statT = 0.1; }
   renderer.render(scene, camera);
   fpsN++; fpsT += dt;
@@ -711,7 +869,7 @@ function start(d) {
 }
 window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, cam: G.cam, seed: G.S && G.S.seed }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario };
+window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit };
 }
 </script>
 </body>

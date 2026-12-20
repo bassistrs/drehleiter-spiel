@@ -64,7 +64,7 @@ OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben
 ### Ein kompatibles OTA veröffentlichen
 
 1. Spielquellen ändern, `npm --prefix ios/tools run build` und
-   `node tools/check-kinematics.cjs && node tools/check-ota.cjs` ausführen.
+   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-ota.cjs` ausführen.
 2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
    Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
    öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.
@@ -95,3 +95,28 @@ für den internen Test vorgesehen. Für öffentliche Verteilung Apple-Vorgaben
 beachten; native Änderungen, neue Berechtigungen oder grundlegende neue
 Funktionen als neuen App-Build einreichen. Bei inkompatiblen Änderungen an
 der nativen Laufzeit muss die Runtime-Kennung gewechselt werden.
+
+## Rettungsspiel (OTA 2)
+
+- Korb zum Fenster steuern, bei passender Höhe und ausreichender Nähe Motor
+  stoppen. Die Person steigt ein und zählt zur Korbbelegung. Während Motor
+  aus ist, bleiben sämtliche Leitermotoren und die Automatik gesperrt.
+- Der modellierte Korb fasst drei Personen einschließlich des Bedieners.
+  Die Aufnahme prüft die für die neue Belegung gültige Ausladungsgrenze.
+  Freistellungen sind nur möglich, solange sie zur aktuellen Belegung passen.
+- Motor wieder starten, Korb zur nächsten Person oder mit negativem
+  Aufrichtwinkel bis zum Boden bewegen. Über „Zum Boden“ ist ein geprüfter
+  Automatikweg verfügbar. Bei freiem Ausstieg und bodennahem Korb bewirkt
+  Motor-Stopp das Absetzen aller Passagiere. Erst wenn alle gerettet sind,
+  ist der Einsatz abgeschlossen.
+- Die Eigenkontur aus Aufbau, Fahrerhaus und Stützen sperrt im Spiel
+  kollidierende Bewegungen, ohne einen Einsatzabbruch auszulösen.
+  Außenabmessungen und Korbkapazität orientieren sich an der Iveco/Magirus
+  DLK 23/12 CS der Feuerwehr Remscheid (9,70 × 2,50 × 3,25 m,
+  öffentlich dokumentierte Fahrzeugdaten bei BOS-Fahrzeuge). Detailkontur,
+  Gelenkteil, Winkel, Lastgrenzen und Ausstiegstoleranzen sind Näherungen
+  des Spielmodells – keine geprüften Hersteller-/Sicherheitsdaten.
+- Das Eckhaus-Szenario der 3D-Variante verwendet ein DLK-erreichbares
+  Rettungsfenster; die ursprüngliche 2D-Mission bleibt erhalten.
+- Regression: `node tools/check-rescue.cjs` prüft alle sechs festen
+  Rettungsszenarien, Eigenschutz, Überlastabweisung und Bodenausstieg.

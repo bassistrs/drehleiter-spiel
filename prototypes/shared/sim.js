@@ -38,14 +38,15 @@ function distSeg(px, py, s) { const [ax, ay, bx, by] = s, dx = bx - ax, dy = by 
 function obbSeg(o, s) { const c = corners(o); for (let i = 0; i < 4; i++) if (segSeg(c[i], c[(i + 1) % 4], [s[0], s[1]], [s[2], s[3]])) return true; return inOBB(o, s[0], s[1]) || inOBB(o, s[2], s[3]); }
 
 // =====================================================================
-//  FAHRZEUG: DLAK 23/12 mit Gelenkteil und X-Abstützung
-//  (Magirus-Vorbild; Abstützbreite 2,40–5,20 m laut Herstellerangaben,
-//   übrige Werte plausible Schätzwerte)
+//  FAHRZEUG: Remscheider Iveco/Magirus als Größen-Vorbild.
+//  Dokumentierte Außenmaße (inklusive Korb): 9,70 × 2,50 × 3,25 m;
+//  3-Personen-Korb. Interne Maße, Gelenk, Winkel und Kennfelder sind
+//  weiterhin Modellannahmen des Spiels, KEINE realen Herstellerdaten.
 // =====================================================================
 const VEH = {
-  name: 'DLAK 23/12 mit Gelenkteil, X-Abstützung',
-  len: 10.1, wid: 2.5, rear: 2.3, cab: 2.3, pivotH: 3.0,
-  Lmin: 6.0, Lmax: 26.5, arm: 4.0, bendMax: 75, aMax: 75, aMin: -10,
+  name: 'Iveco/Magirus 23/12 · Spielmodell',
+  len: 8.6, totalLen: 9.7, overallH: 3.25, wid: 2.5, rear: 2.3, cab: 2.2, pivotH: 2.85, bodyTop: 2.32, cabTop: 2.73, capacity: 3, groundMin: 0.1, groundExit: 0.35,
+  Lmin: 6.0, Lmax: 26.5, arm: 4.0, bendMax: 75, aMax: 75, aMin: -18,
   korbDrop: 0.9, korbD: 1.0, korbW: 1.9, korbH: 1.1, // Korbboden unter der Spitze, Tiefe, Breite, Brüstungshöhe
   bendMinL: 10.0, // Gelenk erst nutzbar, wenn der Leitersatz bis zum Gelenk ausgefahren ist (Schätzwert: Lmin + Gelenkteil)
   korbTol: 0.2, // angeleitert: Oberkante Korbbrüstung höchstens 20 cm von Oberkante Fenstersims
@@ -65,6 +66,97 @@ function ladderJointL(L) {
 function ladderNominalL(jointL) {
   return jointL < VEH.bendMinL ? (jointL + JOINT_TUCK_RATIO * VEH.bendMinL) / (1 + JOINT_TUCK_RATIO) : jointL;
 }
+function poseKinematics(p) {
+  const a = rad(p.a), b = rad(p.bend), L = ladderJointL(p.L);
+  const hA = L * Math.cos(a), zA = VEH.pivotH + L * Math.sin(a);
+  const h = hA + VEH.arm * Math.cos(a-b), zt = zA + VEH.arm * Math.sin(a-b);
+  return { hA, zA, h, zt, korbZ: zt-VEH.korbDrop };
+}
+function basketBox(P, p, k=poseKinematics(p)) {
+  return {cx:P.px+Math.cos(p.az)*(k.h+VEH.korbD/2),cy:P.py+Math.sin(p.az)*(k.h+VEH.korbD/2),hl:VEH.korbD/2,hw:VEH.korbW/2,ang:p.az};
+}
+function vehicleContour(P) {
+  const f=frame(P.px,P.py,P.th), a0=-VEH.rear,a1=VEH.len-VEH.rear,cab0=a1-VEH.cab;
+  const box=(lo,hi,hw,z0,z1,name)=>{const [cx,cy]=f.W((lo+hi)/2,0);return {cx,cy,hl:(hi-lo)/2,hw,ang:P.th,z0,z1,name};};
+  const boxes=[box(a0,a1,VEH.wid/2,.12,1.05,'Fahrgestell'),
+    box(a0,cab0,VEH.wid/2,1.0,VEH.bodyTop,'Aufbau'),
+    box(cab0,a1,VEH.wid/2,0.82,VEH.cabTop,'Führerhaus')];
+  // Stützen: der Balken und Fußteller sind Teile der Eigenkontur.
+  for(const key of SUPS) if(P.sup?.[key]){
+    const a=VEH.outA[key[0]], sign=key[1]==='L'?-1:1, ext=P.sup[key].ext;
+    const start=VEH.wid/2-.2;
+    for(let i=0;i<=6;i++){
+      const t=i/6,[cx,cy]=f.W(a,sign*(start+(ext-start)*t));
+      boxes.push({cx,cy,hl:.16,hw:Math.max(.15,(ext-start)/12+.07),ang:P.th,z0:Math.max(0,1.35-t-.18),z1:1.35-t+.14,name:'Abstützung'});
+    }
+    const [cx,cy]=f.W(a,sign*ext);
+    boxes.push({cx,cy,hl:VEH.teller,hw:VEH.teller,ang:P.th,z0:0,z1:.38,name:'Abstützung'});
+  }
+  return boxes;
+}
+// Modellierter, dreidimensionaler Eigenkonturschutz; der Drehpunkt selbst
+// gehört zur Lagerung. Korb und bewegliche Leiterteile dürfen den Aufbau
+// und die Abstützung nicht durchdringen.
+function ownContour(P,p,k=poseKinematics(p),boxes=vehicleContour(P)) {
+  const u=[Math.cos(p.az),Math.sin(p.az)],v=[-u[1],u[0]], bb=basketBox(P,p,k);
+  for(const b of boxes){
+    if(k.korbZ<b.z1+.03 && k.korbZ+VEH.korbH>b.z0-.025 && obbOverlap({...bb,hl:bb.hl+.03,hw:bb.hw+.03},b))return b.name;
+  }
+  const mainL=p.L, a=rad(p.a);
+  // Sample the whole moving main ladder, including its overlap with the arm.
+  const segments=[[.65*Math.cos(a),VEH.pivotH+.65*Math.sin(a),mainL*Math.cos(a),VEH.pivotH+mainL*Math.sin(a),.53],
+    [k.hA,k.zA,k.h,k.zt,.32]];
+  for(const [x0,z0,x1,z1,w] of segments){
+    const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,z1-z0)/.22));
+    for(let i=0;i<=n;i++){
+      const t=i/n,h=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+      for(const b of boxes){
+        if(z-.045>=b.z1||z+.24<=b.z0)continue;
+        for(const lateral of [-w,0,w]){
+          const x=P.px+u[0]*h+v[0]*lateral,y=P.py+u[1]*h+v[1]*lateral;
+          if(inOBB(b,x,y,.025))return b.name;
+        }
+      }
+    }
+  }
+  return null;
+}
+function pickupContact(S,P,p,person,k=poseKinematics(p)) {
+  const f=S.facades[person.fi],bb=basketBox(P,p,k), pts=corners(bb);
+  const ds=pts.map(([x,y])=>[(x-f.p0[0])*f.n[0]+(y-f.p0[1])*f.n[1],(x-f.p0[0])*f.td[0]+(y-f.p0[1])*f.td[1]]);
+  const gap=Math.min(...ds.map(x=>x[0])), close=ds.filter(x=>x[0]<=gap+.45);
+  // Include interpolated edge points for angled contact.
+  for(let i=0;i<4;i++)for(let j=1;j<5;j++){
+    const a=ds[i],b=ds[(i+1)%4],q=j/5,d=a[0]+(b[0]-a[0])*q;
+    if(d<=gap+.45)close.push([d,a[1]+(b[1]-a[1])*q]);
+  }
+  const ts=close.map(x=>x[1]), overlap=Math.min(Math.max(...ts),person.t+WIN/2)-Math.max(Math.min(...ts),person.t-WIN/2);
+  const delta=k.korbZ+VEH.korbH-brZ(B(S,person.b),person.floor);
+  const near=gap>=.08 && gap<=.8 && overlap>=.45 && Math.abs(delta)<1.9;
+  return {near,aligned:near&&Math.abs(delta)<=VEH.korbTol,delta,gap,overlap};
+}
+function groundClear(S,P,x,y,r=.28,boxes=vehicleContour(P)){
+  if(x<r||x>S.W-r||y<r||y>S.H-r)return false;
+  if(S.buildings.some(b=>inOBB(b,x,y,r))||S.cars.some(c=>inOBB(c,x,y,r)))return false;
+  if(S.trees.some(t=>Math.hypot(x-t.x,y-t.y)<.45+r)||S.lamps.some(l=>Math.hypot(x-l[0],y-l[1])<.25+r))return false;
+  if(S.fences.some(f=>distSeg(x,y,f)<r)||boxes.some(b=>inOBB(b,x,y,r)))return false;
+  return true;
+}
+function groundExitPoints(S,P,p,count,k=poseKinematics(p),boxes=vehicleContour(P)){
+  if(count<1||k.korbZ<VEH.groundMin-.015||k.korbZ>VEH.groundExit||ownContour(P,p,k,boxes))return null;
+  const bb=basketBox(P,p,k),u=[Math.cos(p.az),Math.sin(p.az)],v=[-u[1],u[0]];
+  if(![...corners(bb),[bb.cx,bb.cy]].every(([x,y])=>groundClear(S,P,x,y,.035,boxes)))return null;
+  const candidates=[[1.15,.5],[1.15,-.5],[.15,1.45],[.15,-1.45],[1.65,0],[-.65,1.45],[-.65,-1.45]];
+  const points=[];
+  for(const [a,b] of candidates){
+    const x=bb.cx+u[0]*a+v[0]*b,y=bb.cy+u[1]*a+v[1]*b;
+    if(groundClear(S,P,x,y,.3,boxes)&&points.every(q=>Math.hypot(q[0]-x,q[1]-y)>=.65)){
+      points.push([x,y]);if(points.length===count)return points;
+    }
+  }
+  return null;
+}
+
 const SUPS = ['VL', 'VR', 'HL', 'HR'], SUPNAME = { VL: 'vorne links', VR: 'vorne rechts', HL: 'hinten links', HR: 'hinten rechts' };
 const extName = e => e >= VEH.extMax - 0.01 ? 'voll' : e <= VEH.extMin + 0.01 ? 'Kontur' : Math.abs(e - VEH.extHalb) < 0.01 ? 'halb' : '';
 const TIME = { drive: 4, setup: 75, abbau: 60, wenden: 60, plate: 15, approach: 15, take: 30, drop: 20, gojack: 360, trupp: 240 };
@@ -403,6 +495,10 @@ function ladderFor(S, P, az, h, zt, korbZ) {
     if (deg(a) < VEH.aMin) { why = why || 'low'; continue; }
     const k = { bend: bd, L, a: deg(a), hA: jointL * Math.cos(a), zA: VEH.pivotH + jointL * Math.sin(a), Ltot: jointL + La };
     const c = ladderCollide(S, P, u, v, k, h, zt, korbZ);
+    if (!c.hit && (k.a < 10 || korbZ < VEH.cabTop + .2)) {
+      const own = ownContour(P,{az,L,a:k.a,bend:bd},{...k,h,zt,korbZ});
+      if(own)c.hit='Eigenkontur '+own;
+    }
     if (!c.hit && !c.smoke) return Object.assign(k, { ok: true, smoke: null });
     if (!c.hit && !smoky) smoky = Object.assign(k, { ok: true, smoke: c.smoke });
     if (c.hit && !collided) collided = Object.assign(k, { ok: false, hit: c.hit, smoke: c.smoke });
@@ -421,6 +517,8 @@ function ladderCollide(S, P, u, v, k, h, zt, korbZ) {
     const x = P.px + u[0] * al + v[0] * lb, y = P.py + u[1] * al + v[1] * lb;
     for (const t of S.trees) if (((x - t.x) ** 2 + (y - t.y) ** 2) / (t.r * t.r) + ((z - t.hc) ** 2) / (t.rv * t.rv) < 1 || (Math.hypot(x - t.x, y - t.y) < 0.4 && z < t.hc)) return { hit: 'Baumkrone' };
     for (const l of S.lamps) if (Math.hypot(x - l[0], y - l[1]) < 0.35 && z < 6.5) return { hit: 'Laterne' };
+    for (const c of S.cars) if (z < (c.tall ? 2.05 : 1.65) && inOBB(c,x,y,.035)) return { hit: 'parkendes Auto' };
+    for (const f of S.fences) if(z < 1.0 && distSeg(x,y,f)<.10) return { hit: 'Zaun' };
     for (const bb of S.buildings) if (inOBB(bb, x, y, -0.05) && z < roofZ(bb) + 1.0) return { hit: 'Gebäude' };
     for (const sm of S.smoke) {
       const fs = S.facades[sm.fi], bs = B(S, sm.b), lt = (x - fs.p0[0]) * fs.td[0] + (y - fs.p0[1]) * fs.td[1], ld = (x - fs.p0[0]) * fs.n[0] + (y - fs.p0[1]) * fs.n[1];
@@ -431,6 +529,76 @@ function ladderCollide(S, P, u, v, k, h, zt, korbZ) {
   return { hit: null, smoke };
 }
 // Horizontalflucht: Leiter führt dicht an einer vorspringenden Gebäudekante vorbei zum zurückgesetzten Ziel
+// Simulation rules (not real-world load or safety charts). Occupancy includes
+// the operator; a new passenger must fit the limit AFTER boarding.
+function pickupDecision(S,P,p,person,occupancy,k=poseKinematics(p)){
+  const contact=pickupContact(S,P,p,person,k);
+  if(!contact.aligned)return {ok:false,reason:contact.near?'height':'gap',...contact};
+  if(occupancy>=VEH.capacity)return {ok:false,reason:'full',...contact};
+  const R=k.h+VEH.korbD, limit=rmax({...P,persons:occupancy+1},p.az);
+  if(R>limit+1e-7)return {ok:false,reason:'load',limit,...contact};
+  return {ok:true,reason:'ready',limit,...contact};
+}
+function motionIssue(S,P,p,limitPersons,boxes=vehicleContour(P),k=poseKinematics(p)){
+  if(p.L<VEH.Lmin-1e-6||p.L>VEH.Lmax+1e-6||p.a<VEH.aMin-1e-6||p.a>VEH.aMax+1e-6||p.bend<0||p.bend>VEH.bendMax||p.bend>.001&&p.L<VEH.bendMinL-1e-6)return {kind:'joint',msg:'Gelenk-/Leitergrenze'};
+  if(k.korbZ<VEH.groundMin-1e-7)return {kind:'ground',msg:'Bodenbegrenzung'};
+  const own=ownContour(P,p,k,boxes);if(own)return {kind:'self',msg:'Eigenkonturschutz: '+own};
+  const R=k.h+VEH.korbD,Rm=rmax({...P,persons:limitPersons},p.az);
+  if(R>Rm+1e-7)return {kind:'load',msg:'Ausladungsgrenze '+limitPersons+' Personen',v:R-Rm};
+  const u=[Math.cos(p.az),Math.sin(p.az)],v=[-u[1],u[0]], c=ladderCollide(S,P,u,v,k,k.h,k.zt,k.korbZ);
+  if(c.hit||c.smoke==='fire')return {kind:'external',msg:c.hit||'Flammenbereich'};
+  const sw=swingCheck(S,{...P,th:p.az},p.az);if(!sw.ok)return {kind:'external',msg:'Leiterheck: '+sw.hit};
+  return null;
+}
+function poseAt(from,to,t){
+  return {az:from.az+angDiff(to.az,from.az)*t,a:from.a+(to.a-from.a)*t,L:from.L+(to.L-from.L)*t,bend:from.bend+(to.bend-from.bend)*t};
+}
+function segmentSteps(from,to){
+  return Math.max(1,Math.ceil(Math.max(Math.abs(deg(angDiff(to.az,from.az)))/1.25,Math.abs(to.a-from.a)/1.25,Math.abs(to.L-from.L)/.16,Math.abs(to.bend-from.bend)/1.25)));
+}
+function planMotion(S,P,from,to,limitPersons,boxes=vehicleContour(P)){
+  const safe=p=>!motionIssue(S,P,p,limitPersons,boxes);
+  if(!safe(to))return null;
+  const segment=(a,b)=>{const n=segmentSteps(a,b);for(let i=1;i<=n;i++)if(!safe(poseAt(a,b,i/n)))return false;return true;};
+  const valid=seq=>{for(let i=1;i<seq.length;i++)if(!segment(seq[i-1],seq[i]))return false;return true;};
+  if(segment(from,to))return [to];
+  // Pull away from the façade, then use an elevated, fully retracted
+  // staging position; validate the reverse path from staging to the target.
+  function stages(p,a){
+    const t={az:p.az,L:VEH.Lmin,a,bend:0}, r={...p,L:p.bend>.001?VEH.bendMinL:VEH.Lmin};
+    const options=[[p,t],[p,r,{...r,a},{...r,a,bend:0},t],[p,{...p,a}, {...r,a}, {...r,a,bend:0},t],
+       [p,r,{...r,bend:0},t],[p,{...p,a,bend:0},t]];
+    return options.find(valid);
+  }
+  for(const a of [20,35,50,65]){
+    const f=stages(from,a),t=stages(to,a);if(!f||!t)continue;
+    const fa=f[f.length-1],ta=t[t.length-1];
+    if(segment(fa,ta))return [...f.slice(1),ta,...t.slice(0,-1).reverse()];
+    const d=angDiff(ta.az,fa.az),long=d-Math.sign(d||1)*2*PI;
+    const mids=[{...fa,az:fa.az+long/3},{...fa,az:fa.az+long*2/3},ta];
+    if(valid([fa,...mids]))return [...f.slice(1),...mids,...t.slice(0,-1).reverse()];
+  }
+  return null;
+}
+function groundCandidates(S,P,count,limitPersons,from,boxes=vehicleContour(P)){
+  const out=[],floor=.20;
+  for(let L=VEH.Lmin;L<=Math.min(VEH.Lmax,15);L+=.5){
+    const a=deg(Math.asin((floor+VEH.korbDrop-VEH.pivotH)/(ladderJointL(L)+VEH.arm)));
+    if(a<VEH.aMin||a>=0)continue;
+    for(let d=0;d<360;d+=12){
+      const p={az:P.th+rad(d),a,L,bend:0},k=poseKinematics(p);
+      if(!groundExitPoints(S,P,p,count,k,boxes)||motionIssue(S,P,p,limitPersons,boxes,k))continue;
+      out.push({p,cost:from?Math.abs(deg(angDiff(p.az,from.az)))*.07+Math.abs(p.L-from.L)+Math.abs(p.a-from.a)*.1:p.L});
+    }
+  }
+  return out.sort((a,b)=>a.cost-b.cost).map(o=>o.p);
+}
+function planGround(S,P,count,limitPersons,from,boxes=vehicleContour(P)){
+  for(const p of groundCandidates(S,P,count,limitPersons,from,boxes).slice(0,40)){
+    const route=planMotion(S,P,from,p,limitPersons,boxes);if(route)return {pose:p,route};
+  }
+  return null;
+}
 function horizCheck(S, fa, P, az, h) {
   const T = [P.px + Math.cos(az) * h, P.py + Math.sin(az) * h];
   for (const bb of S.buildings) for (const c of corners(bb)) {
@@ -570,7 +738,7 @@ const api = {
   PI, rad, deg, clamp, angDiff, mulberry, axesOf, corners, obbOverlap, inOBB, obbCircle, segInOBB, segSeg, distSeg, obbSeg,
   VEH, SUPS, SUPNAME, extName, TIME, TRUPP, GAP, WIN, ZT, CAR_COL,
   makeStreet, car, wheels, tree, finalize, B, brZ, winTop, roofZ, zoneAt, truppOk, SCEN_DEFS, genScenario,
-  frame, roadAt, partAt, bodyParts, place, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, ladderFor, ladderCollide, horizCheck,
+  frame, roadAt, partAt, bodyParts, place, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
   kindOf, prePen, reach, placeScore, personScore, evaluate, priority, rescuePlan, greedy, solve, nf
 };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.DLSim = api;
