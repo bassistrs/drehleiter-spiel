@@ -2,8 +2,8 @@
   "schema": 1,
   "runtime": "ios-web-v1",
   "channel": "internal-test",
-  "sequence": 2,
-  "commit": "ee10b715b3aec18a0060c46b6f9c9d85e026db6b",
-  "sha256": "c3b9faaec205dc54f39fcfc419846b43708b4373e8fd2fe72f4b7a07aca2face",
-  "bytes": 876442
+  "sequence": 3,
+  "commit": "b77b70aa7c4866b3c000a7a8720b2dc0c37d2096",
+  "sha256": "ed13dc0b5631c1573469055e275af645512e63aadaa24fd92aba7c54a15b49f1",
+  "bytes": 877070
 }
