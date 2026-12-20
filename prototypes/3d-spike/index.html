@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Drehleiter 3D-Spike</title>
+<meta name="claude:search" content="Technischer 3D-Prototyp für ein Drehleiter-Einsatzspiel: Die Szenarien aus dem 2D-Spieltest stehen als Low-Poly-3D-Straße mit Gebäuden, parkenden Autos, Bäumen, Laternen, Rauch und Personen an Fenstern. Eine Drehleiter mit Gelenkteil und X-Abstützung steht auf der Referenzposition und fährt per Knopfdruck an die Fenster oder wird mit Reglern für Drehen, Aufrichten, Ausfahren und Knicken bewegt, mit Lastmoment- und Kollisionsanzeige. Kamera als Umlaufansicht, zu Fuß in First-Person oder aus dem Korb.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#d7261e;--ink:#f1efe9;--mut:#a9b0b8;--pan:rgba(20,23,27,.9);--line:#343b44;--ok:#46b97f;--warn:#f2a531;--bad:#ff5a4f;--blue:#5aa7ee}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0e1013;color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,select{font:600 15px Barlow,system-ui,sans-serif;color:var(--ink);background:#2a3038;border:1px solid #3d454f;border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+select{font-size:16px;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:#3a4552;border-color:#66717d}
+button:disabled{opacity:.45}
+h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1.05}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.chip{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:5px 10px;min-height:44px;display:flex;align-items:center;gap:8px}
+.chip h1{font-size:20px}.chip h1 span{color:var(--red)}
+.chip small{color:var(--mut);font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#1d2228}
+.seg button[aria-pressed=true]{background:#3a4552}
+#fps{font:600 13px Barlow,sans-serif;color:var(--mut)}
+.panel{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));width:min(330px,calc(100% - 16px));background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.panel.min{bottom:auto}
+.panel.min>:not(.ph){display:none}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ph h2{font-size:22px}
+.ph button{min-height:36px}
+.pers{display:flex;flex-direction:column;gap:6px}
+.pers button{text-align:left;height:auto;padding:7px 10px;display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center;background:#1d2228}
+.pers .id{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 16px "Barlow Condensed",sans-serif;background:#3a2f1e;color:var(--warn)}
+.pers small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.sl{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:14px;color:var(--mut)}
+.sl input{width:100%;accent-color:var(--red);height:32px}
+.sl b{color:var(--ink);text-align:right;font-weight:600}
+.st{font-size:14px;padding:6px 9px;border-radius:8px;background:#1d2228;border-left:3px solid var(--line)}
+.st.ok{border-left-color:var(--ok)}.st.warn{border-left-color:var(--warn)}.st.bad{border-left-color:var(--bad)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row button{flex:1 1 90px}
+.note{font-size:13px;color:var(--mut);margin:0}
+.hint{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));max-width:min(360px,calc(100% - 360px));background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--mut)}
+.hint b{color:var(--ink)}
+#joy{position:fixed;width:100px;height:100px;margin:-50px 0 0 -50px;border:3px solid rgba(255,255,255,.35);border-radius:50%;pointer-events:none}
+#joy i{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.5)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,9,11,.75);font:700 22px "Barlow Condensed",sans-serif;text-align:center;padding:20px}
+[hidden]{display:none!important}
+@media (max-width:760px) and (orientation:portrait){.panel{top:auto;left:calc(8px + env(safe-area-inset-left));width:auto;height:46%}.panel.min{height:auto}.hint{display:none}.chip h1{font-size:17px}}
+@media (max-width:500px){.top .chip:first-child{display:none}}
+@media (max-height:500px){.hint,.top .chip:first-child{display:none}.panel{top:calc(60px + env(safe-area-inset-top));width:min(300px,45%);padding:10px}.ph h2{font-size:19px}.sl{grid-template-columns:72px minmax(0,1fr) 50px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="top">
+  <div class="chip"><h1>Drehleiter<span>.</span>Sim · 3D-Spike</h1></div>
+  <select id="scen" aria-label="Szenario"></select>
+  <div class="seg" role="group" aria-label="Kamera">
+    <button data-cam="orbit" aria-pressed="true">Umlauf</button>
+    <button data-cam="walk" aria-pressed="false">Zu Fuß</button>
+    <button data-cam="korb" aria-pressed="false">Korb</button>
+  </div>
+  <div class="chip"><span id="fps">–</span></div>
+</div>
+
+<div class="panel" id="panel">
+  <div class="ph"><h2>Drehleiter</h2><button id="bMin" aria-expanded="true">Einklappen</button></div>
+  <p class="note" id="placeNote">–</p>
+  <div class="pers" id="pers"></div>
+  <div class="row">
+    <button id="bRest">Ruhelage</button>
+    <div class="seg" role="group" aria-label="Tempo"><button data-sp="1" aria-pressed="false">1×</button><button data-sp="4" aria-pressed="true">4×</button></div>
+  </div>
+  <div class="sl"><span>Drehen</span><input type="range" id="sAz" min="-180" max="180" step="1"><b id="vAz"></b></div>
+  <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-10" max="75" step="0.5"><b id="vA"></b></div>
+  <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26.5" step="0.1"><b id="vL"></b></div>
+  <div class="sl"><span>Gelenkteil</span><input type="range" id="sB" min="0" max="75" step="1"><b id="vB"></b></div>
+  <div id="stat" style="display:flex;flex-direction:column;gap:6px"></div>
+  <p class="note">Aufstellung = Referenzlösung aus Spieltest 1. Reichweite, Lastmoment, Kollisionen und Rauch kommen aus demselben Simulationskern (sim.js) wie in 2D.</p>
+</div>
+
+<div class="hint" id="hint"></div>
+<div id="joy" hidden><i></i></div>
+<div id="load">Lade 3D-Engine …</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
+</script>
+<script src="../shared/sim.js"></script>
+<script>
+addEventListener('error', e => { if (e.target instanceof HTMLLinkElement) return; const l = document.getElementById('load'); if (l) { l.hidden = false; l.textContent = 'Fehler: ' + (e.message || 'Skript konnte nicht geladen werden') + '. Internetverbindung für die 3D-Engine nötig.'; } }, true);
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const D = window.DLSim;
+const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderCollide, rmax, swingCheck, truppOk, B, nf } = D;
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------------
+//  Koordinaten: Sim (x, y, z hoch) → three (x, z, y). Drehung um z → rotation.y = -ang
+// ---------------------------------------------------------------------
+const V = (x, y, z = 0) => new THREE.Vector3(x, z, y);
+
+// ---------------------------------------------------------------------
+//  Renderer, Szene, Licht
+// ---------------------------------------------------------------------
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9db4cb');
+scene.fog = new THREE.Fog('#9db4cb', 70, 160);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+const hemi = new THREE.HemisphereLight('#dfe9f5', '#4a4237', 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 140 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+const controls = new OrbitControls(camera, cv);
+controls.enableDamping = true; controls.maxPolarAngle = PI * 0.495; controls.minDistance = 4; controls.maxDistance = 110;
+
+const mats = {};
+const M = (col, o = {}) => mats[col + JSON.stringify(o)] ||= new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: 0.85, metalness: 0 }, o));
+const boxG = new THREE.BoxGeometry(1, 1, 1), cylG = new THREE.CylinderGeometry(1, 1, 1, 14), sphG = new THREE.IcosahedronGeometry(1, 1);
+function mesh(geo, mat, sx, sy, sz, x, y, z, shadow = true) { const m = new THREE.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; return m; }
+// Balken zwischen zwei three-Punkten
+function beam(a, b, t, mat) { const d = b.clone().sub(a), m = mesh(boxG, mat, d.length(), t, t, 0, 0, 0); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.normalize()); return m; }
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+const rungTex = canvasTex(64, 64, (g) => { g.fillStyle = '#c9ccd0'; g.fillRect(26, 0, 12, 64); });
+rungTex.wrapS = THREE.RepeatWrapping;
+const puffTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+function label(text, col = '#f2a531') {
+  const t = canvasTex(256, 96, (g) => { g.fillStyle = 'rgba(14,16,19,.85)'; g.beginPath(); g.roundRect(4, 4, 248, 88, 18); g.fill(); g.fillStyle = col; g.font = '700 54px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 50); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.4, 0.9, 1); s.renderOrder = 10; return s;
+}
+
+// ---------------------------------------------------------------------
+//  Welt aus dem Szenario bauen
+// ---------------------------------------------------------------------
+let world = null, smokeP = [];
+const ground = mesh(new THREE.PlaneGeometry(600, 600), M('#2b2e31'), 1, 1, 1, 0, -0.02, 0, false); ground.rotation.x = -PI / 2; scene.add(ground);
+
+function groundTex(S) {
+  const PX = 24;
+  return canvasTex(Math.round(S.W * PX), Math.round(S.H * PX), (g) => {
+    g.scale(PX, PX);
+    for (const z of S.zones) { g.fillStyle = z.t === 'building' ? '#2b2f35' : ZT[z.t].col; g.fillRect(z.x0, z.y0, z.x1 - z.x0 + 0.05, z.y1 - z.y0 + 0.05); }
+    g.lineWidth = 0.02; g.strokeStyle = 'rgba(0,0,0,.12)';
+    for (const z of S.zones) if (z.t === 'sidewalk' || z.t === 'path') { g.beginPath(); for (let x = Math.ceil(z.x0 / 0.6) * 0.6; x < z.x1; x += 0.6) { g.moveTo(x, z.y0); g.lineTo(x, z.y1); } for (let y = Math.ceil(z.y0 / 0.6) * 0.6; y < z.y1; y += 0.6) { g.moveTo(z.x0, y); g.lineTo(z.x1, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(240,240,230,.6)'; g.lineWidth = 0.12; g.setLineDash([3, 3]);
+    for (const r of S.roads) { g.beginPath(); if (r.axis === 'x') { g.moveTo(r.x0, r.c); g.lineTo(r.x1, r.c); } else { g.moveTo(r.c, r.y0); g.lineTo(r.c, r.y1 - 0.5); } g.stroke(); }
+    g.setLineDash([]);
+    for (const m of S.manholes) { g.fillStyle = '#222528'; g.beginPath(); g.arc(m[0], m[1], 0.4, 0, 7); g.fill(); g.strokeStyle = '#4d535a'; g.lineWidth = 0.04; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(m[0] - 0.3, m[1] + k * 0.15); g.lineTo(m[0] + 0.3, m[1] + k * 0.15); g.stroke(); } }
+    for (const t of S.trees) { g.fillStyle = '#5b4632'; g.beginPath(); g.arc(t.x, t.y, 0.8, 0, 7); g.fill(); }
+  });
+}
+
+function buildWorld(S) {
+  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && ![boxG, cylG, sphG].includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== puffTex && o.material.map !== rungTex) o.material.map.dispose(); }); }
+  world = new THREE.Group(); smokeP = [];
+  // Boden
+  const gp = new THREE.Mesh(new THREE.PlaneGeometry(S.W, S.H), new THREE.MeshStandardMaterial({ map: groundTex(S), roughness: 0.95 }));
+  gp.rotation.x = -PI / 2; gp.position.set(S.W / 2, 0, S.H / 2); gp.receiveShadow = true; world.add(gp);
+  for (const c of S.curbs) { const a = V(c[0], c[1], 0.06), b = V(c[2], c[3], 0.06); if (a.distanceTo(b) > 0.1) world.add(beam(a, b, 0.14, M('#cfccc4'))); }
+  for (const f of S.fences) world.add(beam(V(f[0], f[1], 0.5), V(f[2], f[3], 0.5), 0.06, M('#6b4f33')), beam(V(f[0], f[1], 0.95), V(f[2], f[3], 0.95), 0.08, M('#6b4f33')));
+  // Gebäude
+  for (const b of S.buildings) {
+    const h = roofZ(b), col = b.type === 'Altbau' ? '#b8a183' : '#c9c5ba';
+    world.add(mesh(boxG, M(col), b.x1 - b.x0, h, b.y1 - b.y0, (b.x0 + b.x1) / 2, h / 2, (b.y0 + b.y1) / 2));
+    world.add(mesh(boxG, M('#6c6f73'), b.x1 - b.x0 + 0.1, 0.35, b.y1 - b.y0 + 0.1, (b.x0 + b.x1) / 2, h + 0.17, (b.y0 + b.y1) / 2));
+    world.add(mesh(boxG, M(b.type === 'Altbau' ? '#9c8a70' : '#a7a49b'), b.x1 - b.x0 + 0.04, b.sockel, b.y1 - b.y0 + 0.04, (b.x0 + b.x1) / 2, b.sockel / 2, (b.y0 + b.y1) / 2, false));
+  }
+  // Fenster (instanziert): Personen hell, Rauch dunkel, Feuer orange
+  const wins = [];
+  for (const f of S.facades) { const b = B(S, f.b); for (const t of f.axes) for (let n = 0; n < b.floors; n++) {
+    const per = S.persons.find(p => p.fi === f.i && Math.abs(p.t - t) < 0.1 && p.floor === n), sm = S.smoke.find(m => m.fi === f.i && Math.abs(m.t - t) < 0.1 && m.floor === n);
+    wins.push({ f, t, z0: b.sockel + n * b.floorH + 0.9, z1: winTop(b, n), col: per ? '#f3c56b' : sm ? (sm.fire ? '#ff7a1a' : '#4a4c50') : '#2c3a48' });
+  } }
+  const wm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.1 }), wins.length);
+  const o3 = new THREE.Object3D(), col = new THREE.Color();
+  wins.forEach((w, i) => { const x = w.f.p0[0] + w.f.td[0] * w.t + w.f.n[0] * 0.02, y = w.f.p0[1] + w.f.td[1] * w.t + w.f.n[1] * 0.02; o3.position.copy(V(x, y, (w.z0 + w.z1) / 2)); o3.rotation.set(0, Math.atan2(w.f.n[0], w.f.n[1]), 0); o3.scale.set(D.WIN, w.z1 - w.z0, 1); o3.updateMatrix(); wm.setMatrixAt(i, o3.matrix); wm.setColorAt(i, col.set(w.col)); });
+  world.add(wm);
+  // Personen am Fenster + Beschriftung
+  for (const p of S.persons) {
+    const f = S.facades[p.fi], b = B(S, p.b), z = brZ(b, p.floor), x = p.W[0] + f.n[0] * 0.18, y = p.W[1] + f.n[1] * 0.18;
+    const g = new THREE.Group(); g.position.copy(V(x, y, z - 0.35)); g.rotation.y = Math.atan2(f.n[0], f.n[1]);
+    g.add(mesh(boxG, M('#3b5f8a'), 0.46, 0.7, 0.24, 0, 0.35, 0), mesh(sphG, M('#e9c9a5'), 0.14, 0.15, 0.14, 0, 0.88, 0));
+    const arm = mesh(boxG, M('#3b5f8a'), 0.1, 0.6, 0.1, 0.3, 0.75, 0); arm.rotation.z = -0.5; g.add(arm); g.userData.arm = arm; world.add(g);
+    const lb = label(`${p.id} · ${p.floor}. OG`); lb.position.copy(V(p.W[0] + f.n[0] * 0.9, p.W[1] + f.n[1] * 0.9, winTop(b, p.floor) + 0.9)); world.add(lb);
+    p.fig = g;
+  }
+  // Rauch / Feuer: Partikel entsprechend dem Rauchmodell im Sim (Fahne bis 2,2 Geschosse über Fenstersturz, bis 2,2 m vor der Fassade)
+  for (const sm of S.smoke) {
+    const f = S.facades[sm.fi], b = B(S, sm.b), z0 = winTop(b, sm.floor) - 0.6;
+    for (let k = 0; k < 14; k++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: sm.fire && k < 4 ? '#ff7a22' : '#55575c', transparent: true, depthWrite: false, opacity: 0.5 }));
+      s.userData = { sm, f, z0, h: 2.2 * b.floorH, ph: k / 14, fire: sm.fire && k < 4 }; world.add(s); smokeP.push(s);
+    }
+  }
+  // Autos (bewegte: gestrichelter Umriss am Boden entfällt im Spike)
+  for (const c of S.cars) {
+    const g = new THREE.Group(); g.position.copy(V(c.cx, c.cy)); g.rotation.y = -c.ang;
+    const hb = c.tall ? 0.45 : 0.3, hh = c.tall ? 0.95 : 0.75;
+    g.add(mesh(boxG, M(c.col, { roughness: 0.4, metalness: 0.3 }), c.hl * 2, hh, c.hw * 2, 0, hb + hh / 2, 0));
+    g.add(mesh(boxG, M('#1c2630', { roughness: 0.2, metalness: 0.5 }), c.hl * 1.05, c.tall ? 0.6 : 0.5, c.hw * 1.9, -0.15, hb + hh + (c.tall ? 0.3 : 0.25), 0));
+    for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const w = mesh(cylG, M('#141414'), 0.34, 0.24, 0.34, i * 1.45, 0.34, j * (c.hw - 0.1)); w.rotation.x = PI / 2; g.add(w); }
+    world.add(g);
+  }
+  // Bäume: Stamm + ellipsoide Krone (Maße wie im Kollisionsmodell)
+  for (const t of S.trees) {
+    world.add(mesh(cylG, M('#5a3e28'), 0.2, t.hc, 0.2, t.x, t.hc / 2, t.y));
+    const cr = mesh(sphG, M('#4a7d46', { flatShading: true }), t.r, t.rv, t.r, t.x, t.hc, t.y); world.add(cr);
+  }
+  // Laternen
+  for (const l of S.lamps) { world.add(mesh(cylG, M('#7d848b', { metalness: 0.6, roughness: 0.4 }), 0.08, 6.5, 0.08, l[0], 3.25, l[1]), mesh(boxG, M('#fff2c4', { emissive: '#ffe7a0', emissiveIntensity: 0.6 }), 0.6, 0.12, 0.25, l[0], 6.45, l[1])); }
+  scene.add(world);
+}
+
+// ---------------------------------------------------------------------
+//  Drehleiter: Fahrgestell, X-Abstützung, Drehturm, Leiterpark, Gelenkteil, Korb
+// ---------------------------------------------------------------------
+const truck = new THREE.Group(), turret = new THREE.Group(), main = new THREE.Group(), arm = new THREE.Group(), korb = new THREE.Group();
+const RED = M('#c8231b', { roughness: 0.5, metalness: 0.2 }), RED2 = M('#9e1a14', { roughness: 0.5, metalness: 0.2 }), METAL = M('#d4d7da', { roughness: 0.35, metalness: 0.6 }), DARK = M('#1e2329');
+const SEC = 7.0, SEC0 = -1.0; // Leitersatz: 4 Teile à 7 m, Basis ragt 1 m hinter den Drehpunkt
+const secs = [];
+function ladderSection(len, w, mat) {
+  const g = new THREE.Group();
+  g.add(mesh(boxG, mat, len, 0.32, 0.07, len / 2, 0.16, w / 2), mesh(boxG, mat, len, 0.32, 0.07, len / 2, 0.16, -w / 2));
+  const tex = rungTex.clone(); tex.needsUpdate = true; tex.repeat.set(len / 0.28, 1);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(len, w), new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.4 }));
+  fl.rotation.x = -PI / 2; fl.position.set(len / 2, 0.04, 0); fl.castShadow = true; g.add(fl);
+  return g;
+}
+function buildTruck() {
+  const a1 = VEH.len - VEH.rear, cab0 = a1 - VEH.cab;
+  truck.add(mesh(boxG, RED, cab0 + VEH.rear, 1.5, VEH.wid, (cab0 - VEH.rear) / 2, 1.75, 0));
+  truck.add(mesh(boxG, DARK, VEH.len, 0.5, VEH.wid - 0.3, (a1 - VEH.rear) / 2, 0.85, 0));
+  truck.add(mesh(boxG, RED2, VEH.cab, 2.2, VEH.wid, cab0 + VEH.cab / 2, 1.95, 0));
+  truck.add(mesh(boxG, M('#1b2733', { roughness: 0.15, metalness: 0.6 }), 0.08, 0.9, VEH.wid - 0.3, a1 + 0.01, 2.4, 0));
+  truck.add(mesh(boxG, M('#eeeeea'), cab0 + VEH.rear - 0.4, 0.12, VEH.wid + 0.02, (cab0 - VEH.rear) / 2, 1.6, 0, false));
+  truck.add(mesh(boxG, M('#2a6fd6', { emissive: '#2a6fd6', emissiveIntensity: 0.8 }), 0.3, 0.15, 1.6, cab0 + 0.4, 3.1, 0));
+  for (const x of [-1.0, 0.45, a1 - 1.4]) for (const s of [1, -1]) { const w = mesh(cylG, M('#141414'), 0.52, 0.4, 0.52, x, 0.52, s * (VEH.wid / 2 - 0.22)); w.rotation.x = PI / 2; truck.add(w); }
+  truck.add(mesh(boxG, METAL, 0.3, 0.6, 0.3, a1 - 0.9, 2.95, 0)); // Leiterauflage
+  // Drehturm (am Drehkranz, Höhe pivotH)
+  turret.add(mesh(cylG, M('#e9e6df', { roughness: 0.5 }), 0.85, 0.5, 0.85, 0, -0.25, 0));
+  turret.add(mesh(boxG, M('#bfc3c7', { metalness: 0.4 }), VEH.swingR - 0.8, 0.8, 1.5, -(VEH.swingR + 0.8) / 2, -0.25, 0)); // Leiterheck mit Bedienstand
+  turret.add(mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, 0.75), mesh(boxG, RED, 1.2, 0.9, 0.25, 0, 0.3, -0.75)); // Lagerböcke
+  // Leiterpark (4 Teile, teleskopisch)
+  for (let k = 0; k < 4; k++) { const s = ladderSection(SEC, 1.05 - k * 0.11, k % 2 ? M('#c2c6ca', { metalness: 0.6, roughness: 0.35 }) : METAL); s.position.y = 0.06 * k; main.add(s); secs.push(s); }
+  turret.add(main);
+  // Gelenkteil
+  arm.add(ladderSection(VEH.arm, 0.62, M('#e2e4e6', { metalness: 0.5, roughness: 0.35 })));
+  const joint = mesh(cylG, RED, 0.18, 0.9, 0.18, 0, 0.1, 0); joint.rotation.x = PI / 2; arm.add(joint);
+  main.add(arm);
+  // Korb (Tiefe korbD entlang der Leiter, Breite korbW, Boden korbDrop unter der Spitze)
+  const kd = VEH.korbD, kw = VEH.korbW, fz = -VEH.korbDrop;
+  korb.add(mesh(boxG, DARK, kd, 0.08, kw, kd / 2, fz, 0));
+  for (const [x, z] of [[0, kw / 2], [kd, kw / 2], [0, -kw / 2], [kd, -kw / 2]]) korb.add(mesh(boxG, METAL, 0.05, 1.1, 0.05, x, fz + 0.55, z));
+  for (const [x, z, w, d] of [[kd / 2, kw / 2, kd, 0.05], [kd / 2, -kw / 2, kd, 0.05], [0, 0, 0.05, kw], [kd, 0, 0.05, kw]]) {
+    korb.add(mesh(boxG, METAL, w, 0.05, d, x, fz + 1.1, z), mesh(boxG, M('#d7261e', { roughness: 0.5, transparent: true, opacity: 0.85 }), w, 0.5, d, x, fz + 0.3, z));
+  }
+  korb.add(mesh(boxG, METAL, 0.08, VEH.korbDrop, 0.3, 0.04, fz / 2, 0));
+  korb.add(mesh(boxG, M('#f2a531', { emissive: '#f2a531', emissiveIntensity: 0.4 }), 0.06, 0.06, 0.06, kd, fz + 1.15, 0)); // Fassadenseite markieren
+  arm.add(korb);
+}
+buildTruck();
+// Abstützung (pro Szenario neu)
+const supG = new THREE.Group(); truck.add(supG);
+function buildSupports(P) {
+  supG.clear();
+  for (const k of SUPS) {
+    const sd = P.sup[k], a = VEH.outA[k[0]], sg = k[1] === 'L' ? -1 : 1;
+    const top = new THREE.Vector3(a, 1.35, sg * (VEH.wid / 2 - 0.2)), foot = new THREE.Vector3(a, 0.35, sg * sd.ext);
+    supG.add(beam(top, foot, 0.22, M('#e1e1dd', { metalness: 0.4 })));
+    supG.add(mesh(cylG, M('#c9ccd0', { metalness: 0.5 }), 0.07, 0.35, 0.07, a, 0.2, sg * sd.ext));
+    supG.add(mesh(cylG, sd.warns.length ? M('#f2a531') : M('#e8e8e4'), VEH.teller, 0.08, VEH.teller, a, 0.04, sg * sd.ext));
+    if (sd.warns.length) supG.add(mesh(boxG, M('#b88b4a'), 0.8, 0.05, 0.8, a, 0.025, sg * sd.ext, false)); // Unterlegplatte
+  }
+}
+scene.add(truck, turret);
+
+// ---------------------------------------------------------------------
+//  Zustand
+// ---------------------------------------------------------------------
+const MENU = [...SCEN_DEFS.map(f => f()), { id: 'zufall', name: 'Zufallseinsatz' }];
+const G = { scen: 0, S: null, E: null, P: null, sol: null, cam: 'orbit', speed: 4, pose: null, target: null, targetP: -1, walk: { x: 0, y: 0, yaw: 0, pitch: 0 }, look: { yaw: 0, pitch: -0.15 } };
+const restPose = () => ({ az: G.P.th, a: 0, L: VEH.Lmin, bend: 0 });
+
+function kin(p) {
+  const aR = rad(p.a), bR = rad(p.bend), hA = p.L * Math.cos(aR), zA = VEH.pivotH + p.L * Math.sin(aR);
+  const h = hA + VEH.arm * Math.cos(aR - bR), zt = zA + VEH.arm * Math.sin(aR - bR);
+  return { hA, zA, h, zt, korbZ: zt - VEH.korbDrop };
+}
+function applyPose() {
+  const p = G.pose, P = G.P;
+  turret.position.copy(V(P.px, P.py, VEH.pivotH)); turret.rotation.y = -p.az;
+  main.rotation.z = rad(p.a);
+  const off = (p.L - (SEC0 + SEC)) / 3; secs.forEach((s, k) => s.position.x = SEC0 + k * off);
+  arm.position.x = p.L; arm.rotation.z = -rad(p.bend);
+  korb.position.x = VEH.arm; korb.rotation.z = rad(p.bend) - rad(p.a);
+}
+
+function loadScenario(i, seed) {
+  $('load').hidden = false; $('load').textContent = 'Einsatz wird vorbereitet …';
+  setTimeout(() => {
+    let S;
+    if (MENU[i].id === 'zufall') { let sd = seed || (Math.floor(Math.random() * 90000) + 10000); for (let k = 0; k < 30; k++) { S = genScenario(sd); const so = solve(S); if (so.solvable && so.refN === 1) break; sd++; } }
+    else S = MENU[i];
+    const sol = solve(S), ref = sol.ref[0] || sol.best;
+    G.scen = i; G.S = S; G.sol = sol;
+    if (!ref) { $('load').textContent = 'Keine Referenzaufstellung gefunden.'; return; }
+    G.E = evaluate(S, ref.x, ref.y, ref.th); G.P = G.E.P;
+    buildWorld(S); buildSupports(G.P);
+    truck.position.copy(V(G.P.px, G.P.py)); truck.rotation.y = -G.P.th;
+    G.pose = restPose(); G.target = null; G.targetP = -1; applyPose();
+    const sx = S.persons.reduce((a, p) => a + p.W[0], 0) / Math.max(1, S.persons.length);
+    G.center = V((sx + G.P.px) / 2, (S.y.F + G.P.py) / 2, 6);
+    // Startpunkt zu Fuß: gegenüberliegender Gehweg neben dem Fahrzeug, Blick zur ersten Person
+    const f = D.frame(G.P.px, G.P.py, G.P.th), cand = [[G.P.px + 8, S.y.y3 + 1.3], [G.P.px - 8, S.y.y3 + 1.3], f.W(-VEH.rear - 4, 0), f.W(VEH.len - VEH.rear + 4, 0), [S.W / 2, S.y.y3 - 0.6]];
+    const [wx, wy] = cand.find(([x, y]) => !blocked(S, x, y)) || cand[4], tp = S.persons[0] ? S.persons[0].W : [G.P.px, S.y.F];
+    G.walk = { x: wx, y: wy, yaw: Math.atan2(tp[1] - wy, tp[0] - wx), pitch: 0.3 };
+    resetOrbit(); sun.position.copy(G.center).add(new THREE.Vector3(-25, 45, 30)); sun.target.position.copy(G.center);
+    renderPanel(); $('scen').value = String(i);
+    $('load').hidden = true;
+  }, 30);
+}
+function resetOrbit() { controls.target.copy(G.center); camera.position.copy(G.center).add(new THREE.Vector3(-14, 10, 30)); controls.update(); }
+
+// ---------------------------------------------------------------------
+//  Panel
+// ---------------------------------------------------------------------
+$('scen').innerHTML = MENU.map((s, i) => `<option value="${i}">${i + 1} · ${s.name}</option>`).join('');
+$('scen').onchange = e => loadScenario(+e.target.value);
+function renderPanel() {
+  const S = G.S, P = G.P, sol = G.sol;
+  $('placeNote').textContent = `Referenzstellung: Drehkranz x ${nf(P.px)} m, y ${nf(P.py)} m, ${Math.round(((deg(P.th) % 360) + 360) % 360)}°${P.wenden ? ' (gewendet)' : ''}. Abstützung VL/VR/HL/HR ${SUPS.map(k => nf(P.sup[k].ext, 2)).join(' / ')} m.`;
+  $('pers').innerHTML = S.persons.map((p, i) => {
+    const r = G.E.res[i], tr = sol.refTrupp === i;
+    const sub = r && r.ok ? `${r.kind} · ${r.score} Punkte · Leiter ${nf(r.L)} m, Gelenk ${r.bend}°` : tr ? 'Trupp mit Steckleiter (Referenz)' : 'von hier nicht erreichbar';
+    return `<button data-i="${i}" ${r && r.ok ? '' : 'disabled'} aria-pressed="${G.targetP === i}"><span class="id">${p.id}</span><span>Zu Person ${p.id} · ${p.floor}. OG<small>${sub}</small></span></button>`;
+  }).join('');
+}
+$('pers').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, r = G.E.res[i]; G.target = { az: r.az, a: r.a, L: r.L, bend: r.bend }; G.targetP = i; renderPanel(); });
+$('bRest').onclick = () => { G.target = restPose(); G.targetP = -1; renderPanel(); };
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { G.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('bMin').onclick = () => { const m = $('panel').classList.toggle('min'); $('bMin').textContent = m ? 'Ausklappen' : 'Einklappen'; $('bMin').setAttribute('aria-expanded', !m); };
+const sliders = { sAz: v => G.pose.az = G.P.th + rad(v), sA: v => G.pose.a = v, sL: v => G.pose.L = v, sB: v => G.pose.bend = v };
+for (const [id, fn] of Object.entries(sliders)) $(id).addEventListener('input', e => { G.target = null; G.targetP = -1; fn(+e.target.value); clampPose(); });
+function clampPose() { const p = G.pose; p.a = clamp(p.a, VEH.aMin, VEH.aMax); p.L = clamp(p.L, VEH.Lmin, VEH.Lmax); p.bend = clamp(p.bend, 0, VEH.bendMax); }
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+function setCam(c) {
+  G.cam = c; controls.enabled = c === 'orbit';
+  document.querySelectorAll('[data-cam]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === c));
+  if (c === 'korb') G.look = { yaw: 0, pitch: -0.45 };
+  camera.fov = c === 'orbit' ? 55 : 72; camera.updateProjectionMatrix();
+  if (c === 'orbit' && G.center) resetOrbit();
+  $('hint').innerHTML = { orbit: '<b>Umlauf:</b> ziehen = drehen, zwei Finger / Mausrad = zoomen, rechte Maustaste = verschieben.', walk: '<b>Zu Fuß:</b> WASD/Pfeile oder links ziehen = gehen, rechts ziehen / Maus ziehen = umsehen. Augenhöhe 1,75 m.', korb: '<b>Korb:</b> ziehen = umsehen. Leiter über das Panel bewegen. Orange Markierung = Fassadenseite des Korbs.' }[c];
+}
+
+// ---------------------------------------------------------------------
+//  Eingabe: Zu Fuß und Korb
+// ---------------------------------------------------------------------
+const keys = {}; let joy = null, drag = null;
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; keys[e.key.toLowerCase()] = true; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+cv.addEventListener('pointerdown', e => {
+  if (G.cam === 'orbit') return;
+  if (G.cam === 'walk' && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && !joy) { joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; Object.assign($('joy').style, { left: e.clientX + 'px', top: e.clientY + 'px' }); $('joy').hidden = false; }
+  else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (joy && e.pointerId === joy.id) { joy.dx = clamp(e.clientX - joy.x, -50, 50); joy.dy = clamp(e.clientY - joy.y, -50, 50); $('joy').firstChild.style.transform = `translate(${joy.dx}px,${joy.dy}px)`; }
+  if (drag && e.pointerId === drag.id) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    const o = G.cam === 'walk' ? G.walk : G.look; o.yaw += dx * 0.005; o.pitch = clamp(o.pitch - dy * 0.005, -1.3, 1.3);
+  }
+});
+const endP = e => { if (joy && e.pointerId === joy.id) { joy = null; $('joy').hidden = true; } if (drag && e.pointerId === drag.id) drag = null; };
+cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
+function blocked(S, x, y) {
+  if (x < -8 || x > S.W + 8 || y < -2 || y > S.H + 8) return true;
+  for (const b of S.buildings) if (inOBB(b, x, y, 0.25)) return true;
+  for (const c of S.cars) if (inOBB(c, x, y, 0.25)) return true;
+  for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.45) return true;
+  for (const f of S.fences) if (distSeg(x, y, f) < 0.25) return true;
+  const P = G.P; for (const p of P.parts) if (inOBB(p, x, y, 0.2)) return true;
+  return false;
+}
+
+// ---------------------------------------------------------------------
+//  Simulationsschritt + Status
+// ---------------------------------------------------------------------
+function stepPose(dt) {
+  if (!G.target) return;
+  const p = G.pose, t = G.target, f = G.speed * dt; let done = true;
+  const mv = (cur, goal, sp) => { const d = goal - cur; if (Math.abs(d) <= sp * f) return goal; done = false; return cur + Math.sign(d) * sp * f; };
+  // Reihenfolge wie am Gerät: erst aufrichten, dann drehen und ausfahren, Gelenk zuletzt fein
+  const dAz = angDiff(t.az, p.az), azStep = VEH.rot * f;
+  if (p.a < Math.min(8, t.a) && Math.abs(dAz) > 0.01) { p.a = mv(p.a, Math.min(8, t.a), VEH.up); done = false; }
+  else {
+    if (Math.abs(deg(dAz)) <= azStep) p.az = t.az; else { p.az += Math.sign(dAz) * rad(azStep); done = false; }
+    p.a = mv(p.a, t.a, VEH.up); p.L = mv(p.L, t.L, VEH.extSp); p.bend = mv(p.bend, t.bend, VEH.bendSp);
+  }
+  if (done) G.target = null;
+}
+let statT = 0;
+function status() {
+  const S = G.S, P = G.P, p = G.pose, k = kin(p), u = [Math.cos(p.az), Math.sin(p.az)], v = [-u[1], u[0]];
+  const st = [];
+  const R = k.h + VEH.korbD, Rm = rmax(P, p.az);
+  st.push([R > Rm ? 'bad' : Rm - R < 2 ? 'warn' : 'ok', `Ausladung ${nf(R)} m · zulässig ${nf(Rm)} m (${P.persons} Pers. im Korb)`]);
+  const c = ladderCollide(S, P, u, v, k, k.h, k.zt, k.korbZ);
+  if (c.hit) st.push(['bad', `Kollision: ${c.hit}`]); else if (c.smoke) st.push([c.smoke === 'fire' ? 'bad' : 'warn', c.smoke === 'fire' ? 'Flammenbereich' : 'In der Rauchfahne: keine Sicht']);
+  if (k.korbZ < 0.1) st.push(['bad', 'Korb am Boden']);
+  const sw = swingCheck(S, Object.assign({}, P, { th: p.az }), p.az); if (!sw.ok) st.push(['bad', `Leiterheck schlägt an ${sw.hit} an`]);
+  const korbBox = { cx: P.px + u[0] * (k.h + VEH.korbD / 2), cy: P.py + u[1] * (k.h + VEH.korbD / 2), hl: VEH.korbD / 2, hw: VEH.korbW / 2, ang: p.az };
+  S.persons.forEach((pp, i) => { if (inOBB(korbBox, pp.W[0], pp.W[1], 0.6) && Math.abs(k.korbZ - (brZ(B(S, pp.b), pp.floor) - 0.15)) < 0.35) { const r = G.E.res[i]; st.push(['ok', `Korb am Fenster von Person ${pp.id}${r && r.ok ? ` · Referenz: ${r.kind}, ${r.score} Punkte` : ''}`]); } });
+  st.push(['', `Korbboden ${nf(k.korbZ)} m · Spitze ${nf(k.h)} m vom Drehkranz`]);
+  $('stat').innerHTML = st.map(([c, t]) => `<div class="st ${c}">${t}</div>`).join('');
+  $('sAz').value = Math.round(deg(angDiff(p.az, P.th))); $('vAz').textContent = Math.round(deg(angDiff(p.az, P.th))) + '°';
+  $('sA').value = p.a; $('vA').textContent = Math.round(p.a) + '°';
+  $('sL').value = p.L; $('vL').textContent = nf(p.L) + ' m';
+  $('sB').value = p.bend; $('vB').textContent = Math.round(p.bend) + '°';
+}
+
+// ---------------------------------------------------------------------
+//  Hauptschleife
+// ---------------------------------------------------------------------
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+let last = performance.now(), fpsN = 0, fpsT = 0;
+const tmp = new THREE.Vector3();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!G.S) return;
+  stepPose(dt); applyPose();
+  if (G.cam === 'walk') {
+    const w = G.walk; let f = 0, s = 0;
+    if (keys.w || keys.arrowup) f += 1; if (keys.s || keys.arrowdown) f -= 1; if (keys.d) s += 1; if (keys.a) s -= 1;
+    if (keys.arrowleft) w.yaw -= 1.8 * dt; if (keys.arrowright) w.yaw += 1.8 * dt;
+    if (joy) { f = -joy.dy / 50; s = joy.dx / 50; }
+    const sp = (keys.shift ? 0.7 : 1.5) * dt, cx = Math.cos(w.yaw), cy = Math.sin(w.yaw);
+    const dx = (cx * f - cy * s) * sp, dy = (cy * f + cx * s) * sp;
+    if (!blocked(G.S, w.x + dx, w.y)) w.x += dx; if (!blocked(G.S, w.x, w.y + dy)) w.y += dy;
+    camera.position.copy(V(w.x, w.y, 1.75));
+    camera.lookAt(tmp.copy(V(w.x + cx * Math.cos(w.pitch), w.y + cy * Math.cos(w.pitch), 1.75 + Math.sin(w.pitch))));
+  } else if (G.cam === 'korb') {
+    const eye = korb.localToWorld(tmp.set(0.12, -VEH.korbDrop + 1.75, 0)).clone();
+    const yaw = G.pose.az + G.look.yaw, pc = Math.cos(G.look.pitch);
+    camera.position.copy(eye); camera.lookAt(eye.clone().add(V(Math.cos(yaw) * pc, Math.sin(yaw) * pc, Math.sin(G.look.pitch))));
+  } else controls.update();
+  // Rauch und winkende Personen
+  const t = now / 1000;
+  for (const s of smokeP) { const d = s.userData, ph = (t * 0.12 + d.ph) % 1, f = d.f, wob = Math.sin(d.ph * 20 + t) * 0.4;
+    const ld = d.fire ? 0.3 + ph * 0.6 : 0.4 + ph * 1.8, z = d.fire ? d.z0 + 0.3 + ph * 1.2 : d.z0 + ph * d.h, sz = d.fire ? 1.0 + ph : 1.2 + ph * 2.6;
+    s.position.copy(V(d.sm.W[0] + f.n[0] * ld + f.td[0] * wob, d.sm.W[1] + f.n[1] * ld + f.td[1] * wob, z)); s.scale.set(sz, sz, 1); s.material.opacity = (d.fire ? 0.8 : 0.55) * Math.sin(ph * PI); }
+  for (const p of G.S.persons) if (p.fig) p.fig.userData.arm.rotation.z = -0.5 - Math.sin(t * 6 + p.t) * 0.5;
+  if ((statT -= dt) <= 0) { status(); statT = 0.1; }
+  renderer.render(scene, camera);
+  fpsN++; fpsT += dt;
+  if (fpsT >= 1) { const i = renderer.info.render; $('fps').textContent = `${Math.round(fpsN / fpsT)} fps · ${i.calls} Draw Calls · ${Math.round(i.triangles / 1000)}k Dreiecke`; fpsN = 0; fpsT = 0; }
+}
+
+// ---------------------------------------------------------------------
+//  Start (Hot-Reload behält Szenario und Kamera)
+// ---------------------------------------------------------------------
+function start(d) {
+  const i = d && d.scen != null ? clamp(d.scen | 0, 0, MENU.length - 1) : 0;
+  setCam(d && ['orbit', 'walk', 'korb'].includes(d.cam) ? d.cam : 'orbit');
+  loadScenario(i, d && d.seed);
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, cam: G.cam, seed: G.S && G.S.seed }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario };
+}
+</script>
+</body>
+</html>

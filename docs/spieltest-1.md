@@ -1,6 +1,6 @@
 # Spieltest 1: Aufstellen – Entwicklungsstand und Entscheidungen
 
-Prototyp: [`prototypes/st1-aufstellen/index.html`](../prototypes/st1-aufstellen/index.html), eine einzelne HTML-Datei ohne Build-Schritt. Läuft am PC und auf dem iPhone.
+Prototyp: [`prototypes/st1-aufstellen/index.html`](../prototypes/st1-aufstellen/index.html), ohne Build-Schritt, läuft am PC und auf dem iPhone. Die Simulationslogik (alles unter „Simulationsmodell“) liegt seit dem 3D-Spike in [`prototypes/shared/sim.js`](../prototypes/shared/sim.js) und wird von 2D und 3D gemeinsam genutzt.
 
 ## Versionen
 
