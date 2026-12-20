@@ -1,0 +1,1 @@
+{"name":"drehleiter-sim-ios-bundler","version":"0.1.0","private":true,"type":"module","scripts":{"build":"node bundle-game.mjs"},"dependencies":{"esbuild":"0.27.2","three":"0.187.0"}}

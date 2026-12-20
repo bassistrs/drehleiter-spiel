@@ -1,0 +1,7 @@
+.DS_Store
+DerivedData/
+**/xcuserdata/
+*.xcuserstate
+tools/node_modules/
+*.xcarchive/
+*.ipa
