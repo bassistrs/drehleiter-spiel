@@ -2,11 +2,13 @@
   "expo": {
     "name": "Drehleiter.Sim",
     "slug": "drehleiter-sim",
-    "version": "0.1.0",
-    "platforms": ["ios"],
+    "version": "0.1.1",
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "bundleIdentifier": "de.bassistrs.drehleitersim",
-      "buildNumber": "1"
+      "buildNumber": "2"
     }
   }
 }

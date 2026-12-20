@@ -54,6 +54,17 @@ const VEH = {
   swingR: 2.4, swingZ: 2.6,
   rot: 7, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
 };
+// Beim Einfahren taucht das Gelenkteil in den Leitersatz ein. Der Korb sitzt
+// in Fahrstellung unmittelbar vor dem Fahrerhaus (10 cm Abstand zum Aufbau).
+// Modellmaße sind Näherungswerte, keine Hersteller-Kinematik.
+const JOINT_OVERLAP = Math.max(0, Math.min(VEH.arm, VEH.Lmin + VEH.arm - (VEH.len - VEH.rear + 0.1)));
+const JOINT_TUCK_RATIO = JOINT_OVERLAP / (VEH.bendMinL - VEH.Lmin);
+function ladderJointL(L) {
+  return L - JOINT_OVERLAP * clamp((VEH.bendMinL - L) / (VEH.bendMinL - VEH.Lmin), 0, 1);
+}
+function ladderNominalL(jointL) {
+  return jointL < VEH.bendMinL ? (jointL + JOINT_TUCK_RATIO * VEH.bendMinL) / (1 + JOINT_TUCK_RATIO) : jointL;
+}
 const SUPS = ['VL', 'VR', 'HL', 'HR'], SUPNAME = { VL: 'vorne links', VR: 'vorne rechts', HL: 'hinten links', HR: 'hinten rechts' };
 const extName = e => e >= VEH.extMax - 0.01 ? 'voll' : e <= VEH.extMin + 0.01 ? 'Kontur' : Math.abs(e - VEH.extHalb) < 0.01 ? 'halb' : '';
 const TIME = { drive: 4, setup: 75, abbau: 60, wenden: 60, plate: 15, approach: 15, take: 30, drop: 20, gojack: 360, trupp: 240 };
@@ -383,13 +394,14 @@ function ladderFor(S, P, az, h, zt, korbZ) {
   for (let bd = 0; bd <= VEH.bendMax; bd += 5) {
     const b = rad(bd), s = La * Math.sin(b);
     if (D2 < s * s) { why = why || 'near'; continue; }
-    const L = Math.sqrt(D2 - s * s) - La * Math.cos(b);
-    const a = Math.atan2(Dz, h) + Math.atan2(s, L + La * Math.cos(b));
+    const jointL = Math.sqrt(D2 - s * s) - La * Math.cos(b);
+    const L = ladderNominalL(jointL);
+    const a = Math.atan2(Dz, h) + Math.atan2(s, jointL + La * Math.cos(b));
     if (L > VEH.Lmax) { why = 'far'; continue; }
     if (L < VEH.Lmin || deg(a) > VEH.aMax) { if (why !== 'far') why = 'near'; continue; }
     if (bd > 0 && L < VEH.bendMinL) { if (why !== 'far') why = 'near'; continue; } // Gelenk noch im Leitersatz
     if (deg(a) < VEH.aMin) { why = why || 'low'; continue; }
-    const k = { bend: bd, L, a: deg(a), hA: L * Math.cos(a), zA: VEH.pivotH + L * Math.sin(a), Ltot: L + La };
+    const k = { bend: bd, L, a: deg(a), hA: jointL * Math.cos(a), zA: VEH.pivotH + jointL * Math.sin(a), Ltot: jointL + La };
     const c = ladderCollide(S, P, u, v, k, h, zt, korbZ);
     if (!c.hit && !c.smoke) return Object.assign(k, { ok: true, smoke: null });
     if (!c.hit && !smoky) smoky = Object.assign(k, { ok: true, smoke: c.smoke });
@@ -558,7 +570,7 @@ const api = {
   PI, rad, deg, clamp, angDiff, mulberry, axesOf, corners, obbOverlap, inOBB, obbCircle, segInOBB, segSeg, distSeg, obbSeg,
   VEH, SUPS, SUPNAME, extName, TIME, TRUPP, GAP, WIN, ZT, CAR_COL,
   makeStreet, car, wheels, tree, finalize, B, brZ, winTop, roofZ, zoneAt, truppOk, SCEN_DEFS, genScenario,
-  frame, roadAt, partAt, bodyParts, place, tellerCheck, rmax, swingCheck, korbContact, ladderFor, ladderCollide, horizCheck,
+  frame, roadAt, partAt, bodyParts, place, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, ladderFor, ladderCollide, horizCheck,
   kindOf, prePen, reach, placeScore, personScore, evaluate, priority, rescuePlan, greedy, solve, nf
 };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.DLSim = api;

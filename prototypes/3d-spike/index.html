@@ -29,7 +29,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 #fps{font:600 13px Barlow,sans-serif;color:var(--mut)}
 .panel{position:fixed;right:calc(8px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));width:min(330px,calc(100% - 16px));background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .panel.min{bottom:auto}
-.panel.min>:not(.ph){display:none}
+.panel.min>:not(.ph){display:none!important}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ph h2{font-size:22px}
 .ph button{min-height:36px}
@@ -59,8 +59,17 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 #bGrenze:active{background:#d98c1a}
 .disp{position:fixed;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top));width:min(360px,46vw);background:rgba(8,12,10,.9);border:1px solid #3b4a42;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;font-size:13px}
 .disp .dh{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#9fe0b8}
-.disp .dh b{font:700 15px "Barlow Condensed",sans-serif;color:var(--ink);cursor:pointer}
-.disp.small .dv,.disp.small #dFeld{display:none}
+.disp .dh #dTitle{font-weight:700;color:var(--ink);white-space:nowrap}
+.disp.small{width:min(310px,calc(100% - 16px));background:rgba(8,12,10,.78);gap:3px;padding:5px 8px}
+.disp.small #dFeld,.disp.small .dv>div:nth-child(n+3){display:none}
+.disp.small .dv{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+.disp.small .dv>div{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.disp.small .dv small{font-size:11px;color:#c2d2c8}
+.disp.small .dv b{font:700 13px system-ui,sans-serif}
+.disp.small .amp{height:5px;border:0}
+.disp.small .dmsg{font-size:12px;min-height:0}
+.dmsg:empty{display:none}
+@media (orientation:landscape){.disp.small{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;width:min(310px,42vw)}}
 .disp .dh button{min-height:30px;padding:0 8px;font-size:13px}
 .amp{height:12px;border-radius:6px;background:#1c2420;overflow:hidden;border:1px solid #33413a}.amp i{display:block;height:100%;width:0;background:var(--ok)}
 .dv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px}.dv small{display:block;color:#7f958a;font-size:11px}.dv b{font:700 16px "Barlow Condensed",sans-serif}
@@ -71,7 +80,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 .dmsg{min-height:18px;font-weight:600}.dmsg.ok{color:#7fe0b2}.dmsg.warn{color:var(--warn)}.dmsg.bad{color:var(--bad)}
 @media (max-width:760px) and (orientation:portrait){.disp{width:calc(100% - 16px)}}
 @media (max-height:500px){.dv{grid-template-columns:repeat(6,minmax(0,1fr))}.dv b{font-size:14px}#dFeld{height:70px}.disp{gap:3px;padding:6px 8px}}
-@media (max-width:760px) and (orientation:portrait){.panel{top:auto;left:calc(8px + env(safe-area-inset-left));width:auto;height:46%}.panel.min{height:auto}.hint{display:none}.chip h1{font-size:17px}}
+@media (max-width:760px) and (orientation:portrait){.panel{top:auto;left:calc(8px + env(safe-area-inset-left));width:auto;height:46%}.panel.min{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:auto}.hint{display:none}.chip h1{font-size:17px}}
 @media (max-width:500px){.top .chip:first-child{display:none}}
 @media (max-height:500px){.hint,.top .chip:first-child{display:none}.panel{top:calc(60px + env(safe-area-inset-top));width:min(300px,45%);padding:10px}.ph h2{font-size:19px}.sl{grid-template-columns:72px minmax(0,1fr) 50px}}
 </style>
@@ -108,8 +117,8 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 
 <div class="hint" id="hint"></div>
 <div id="bed" hidden>
-  <div class="disp">
-    <div class="dh"><b id="dTitle" role="button" tabindex="0" title="Anzeige verkleinern/vergrößern">Bedienstand Korb ▾</b><span id="dStage"></span><button id="bTempo">Tempo 4×</button></div>
+  <div class="disp small">
+    <div class="dh"><button id="dTitle" type="button" aria-expanded="false" aria-controls="dVals dFeld" title="Bedienstand ein- oder ausklappen">Details ▸</button><span id="dStage"></span><button id="bTempo">Tempo 4×</button></div>
     <div class="amp" title="Ausladung im Verhältnis zur zulässigen Ausladung"><i id="dBar"></i></div>
     <div class="dv" id="dVals"></div>
     <canvas id="dFeld" aria-label="Benutzungsfeld: Seitenansicht mit zulässiger Ausladung"></canvas>
@@ -137,7 +146,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 {
 const D = window.DLSim;
-const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderCollide, rmax, swingCheck, truppOk, B, nf } = D;
+const { PI, rad, deg, clamp, angDiff, VEH, SUPS, ZT, SCEN_DEFS, genScenario, solve, evaluate, brZ, winTop, roofZ, zoneAt, inOBB, distSeg, ladderJointL, ladderCollide, rmax, swingCheck, truppOk, B, nf } = D;
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------------
@@ -202,8 +211,42 @@ function groundTex(S) {
   });
 }
 
+// Nahtlose, deterministische Fassadenmuster in Weltmaßstab (2,4 m pro Kachel).
+// Die wiederkehrenden Fugen und Steinstrukturen geben im Korb einen visuellen
+// Entfernungsmaßstab; keine externen Dateien oder zusätzlichen Netzaufrufe.
+function facadeTexture(old) {
+  const size = 512, rows = old ? 8 : 4, rh = size / rows, cw = size / 4;
+  const rand = D.mulberry(old ? 619 : 823);
+  const t = canvasTex(size, size, g => {
+    g.fillStyle = old ? '#958775' : '#aaa9a1'; g.fillRect(0, 0, size, size);
+    for (let row = 0; row < rows; row++) {
+      const shift = old && row % 2 ? cw / 2 : 0;
+      for (let col = 0; col < 4; col++) {
+        const x = col * cw - shift, y = row * rh, v = (rand() - 0.5) * (old ? 22 : 12);
+        const rgb = old ? [184, 164, 139] : [203, 200, 190];
+        const grout = old ? 3 : 2;
+        for (const xx of [x, x + size]) {
+          g.fillStyle = 'rgb(' + rgb.map(c => Math.round(c + v)).join(',') + ')';
+          g.fillRect(xx + grout, y + grout, cw - grout * 2, rh - grout * 2);
+          g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(xx + grout, y + grout, cw - grout * 2, 2);
+          g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(xx + grout, y + rh - grout - 2, cw - grout * 2, 2);
+        }
+      }
+    }
+    // Feinporige Oberfläche, ohne sichtbares Rauschen aus großer Entfernung.
+    for (let i = 0; i < 16000; i++) {
+      g.fillStyle = rand() < .5 ? 'rgba(0,0,0,.055)' : 'rgba(255,255,255,.07)';
+      g.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1 + rand() * 2);
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / 2.4, 1 / 2.4);
+  return t;
+}
+const facadeTextures = [facadeTexture(false), facadeTexture(true)];
+const facadeMaterials = facadeTextures.map(map => new THREE.MeshStandardMaterial({ map, roughness: .94 }));
 function buildWorld(S) {
-  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && ![boxG, cylG, sphG].includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== puffTex && o.material.map !== rungTex) o.material.map.dispose(); }); }
+  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && ![boxG, cylG, sphG].includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== puffTex && o.material.map !== rungTex && !facadeTextures.includes(o.material.map)) o.material.map.dispose(); }); }
   world = new THREE.Group(); smokeP = [];
   // Boden
   const gp = new THREE.Mesh(new THREE.PlaneGeometry(S.W, S.H), new THREE.MeshStandardMaterial({ map: groundTex(S), roughness: 0.95 }));
@@ -213,28 +256,42 @@ function buildWorld(S) {
   // Gebäude: Wandschalen, Fenster mit Personen als echte Öffnung (Person steht im Raum dahinter)
   const EDGE = { S: [[0, 1], b => [b.x0, b.y1], b => b.x1 - b.x0], N: [[0, -1], b => [b.x1, b.y0], b => b.x1 - b.x0], E: [[1, 0], b => [b.x1, b.y1], b => b.y1 - b.y0], W: [[-1, 0], b => [b.x0, b.y0], b => b.y1 - b.y0] };
   for (const b of S.buildings) {
-    const h = roofZ(b), col = b.type === 'Altbau' ? '#b8a183' : '#c9c5ba';
+    const h = roofZ(b), wallMat = facadeMaterials[b.type === 'Altbau' ? 1 : 0];
     for (const [e, [n, p0f, lenf]] of Object.entries(EDGE)) {
       const td = [n[1], -n[0]], p0 = p0f(b), len = lenf(b), sh = new THREE.Shape();
       sh.moveTo(0, 0); sh.lineTo(len, 0); sh.lineTo(len, h); sh.lineTo(0, h); sh.closePath();
       for (const p of S.persons) if (p.b === b.i && S.facades[p.fi].e === e) { const z0 = brZ(b, p.floor), z1 = winTop(b, p.floor), hp = new THREE.Path(); hp.moveTo(p.t - D.WIN / 2, z0); hp.lineTo(p.t + D.WIN / 2, z0); hp.lineTo(p.t + D.WIN / 2, z1); hp.lineTo(p.t - D.WIN / 2, z1); hp.closePath(); sh.holes.push(hp); }
-      const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), M(col)); w.castShadow = w.receiveShadow = true; w.matrixAutoUpdate = false;
+      const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), wallMat); w.castShadow = w.receiveShadow = true; w.matrixAutoUpdate = false;
       w.matrix.makeBasis(V(td[0], td[1]), new THREE.Vector3(0, 1, 0), V(n[0], n[1])).setPosition(V(p0[0], p0[1])); world.add(w);
     }
     world.add(mesh(boxG, M('#6c6f73'), b.x1 - b.x0 + 0.1, 0.35, b.y1 - b.y0 + 0.1, (b.x0 + b.x1) / 2, h + 0.17, (b.y0 + b.y1) / 2));
     world.add(mesh(boxG, M(b.type === 'Altbau' ? '#9c8a70' : '#a7a49b'), b.x1 - b.x0 + 0.04, b.sockel, b.y1 - b.y0 + 0.04, (b.x0 + b.x1) / 2, b.sockel / 2, (b.y0 + b.y1) / 2, false));
   }
   // Fenster (instanziert): Personen hell, Rauch dunkel, Feuer orange
-  const wins = [];
+  const wins = [], trims = [];
   for (const f of S.facades) { const b = B(S, f.b); for (const t of f.axes) for (let n = 0; n < b.floors; n++) {
     const per = S.persons.find(p => p.fi === f.i && Math.abs(p.t - t) < 0.1 && p.floor === n), sm = S.smoke.find(m => m.fi === f.i && Math.abs(m.t - t) < 0.1 && m.floor === n);
+    const z0 = brZ(b, n), z1 = winTop(b, n), hw = D.WIN / 2, frame = .045;
+    // Rahmen liegen außerhalb der Fensteröffnung. Rettungsfenster bleiben frei.
+    trims.push({ f, t: t - hw - frame / 2, z: (z0 + z1) / 2, w: frame, h: z1 - z0, d: .065 },
+      { f, t: t + hw + frame / 2, z: (z0 + z1) / 2, w: frame, h: z1 - z0, d: .065 },
+      { f, t, z: z1 + frame / 2, w: D.WIN + 2 * frame, h: frame, d: .065 });
     if (per) continue; // Öffnung statt Fensterfläche
-    wins.push({ f, t, z0: b.sockel + n * b.floorH + 0.9, z1: winTop(b, n), col: per ? '#f3c56b' : sm ? (sm.fire ? '#ff7a1a' : '#4a4c50') : '#2c3a48' });
+    trims.push({ f, t, z: z0 - .035, w: D.WIN + .16, h: .07, d: .16 },
+      { f, t, z: (z0 + z1) / 2, w: .035, h: z1-z0, d: .05 });
+    wins.push({ f, t, z0, z1, col: per ? '#f3c56b' : sm ? (sm.fire ? '#ff7a1a' : '#4a4c50') : '#2c3a48' });
   } }
   const wm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.1 }), wins.length);
   const o3 = new THREE.Object3D(), col = new THREE.Color();
   wins.forEach((w, i) => { const x = w.f.p0[0] + w.f.td[0] * w.t + w.f.n[0] * 0.02, y = w.f.p0[1] + w.f.td[1] * w.t + w.f.n[1] * 0.02; o3.position.copy(V(x, y, (w.z0 + w.z1) / 2)); o3.rotation.set(0, Math.atan2(w.f.n[0], w.f.n[1]), 0); o3.scale.set(D.WIN, w.z1 - w.z0, 1); o3.updateMatrix(); wm.setMatrixAt(i, o3.matrix); wm.setColorAt(i, col.set(w.col)); });
   world.add(wm);
+  const frames = new THREE.InstancedMesh(boxG, M('#d8d5cc'), trims.length);
+  trims.forEach((w, i) => {
+    const { f, t, z, w: width, h, d } = w;
+    o3.position.copy(V(f.p0[0] + f.td[0] * t + f.n[0] * d / 2, f.p0[1] + f.td[1] * t + f.n[1] * d / 2, z));
+    o3.rotation.set(0, Math.atan2(f.n[0], f.n[1]), 0); o3.scale.set(width, h, d); o3.updateMatrix(); frames.setMatrixAt(i, o3.matrix);
+  });
+  frames.castShadow = frames.receiveShadow = true; world.add(frames);
   // Personen im Raum hinter dem Fenster: Laibung/Raum, Fenstersims, Figur, Beschriftung
   const roomM = new THREE.MeshStandardMaterial({ color: '#5a4a3a', side: THREE.BackSide, roughness: 0.9 });
   for (const p of S.persons) {
@@ -307,7 +364,9 @@ function buildTruck() {
   for (let k = 0; k < 4; k++) { const s = ladderSection(SEC, 1.05 - k * 0.11, k % 2 ? M('#c2c6ca', { metalness: 0.6, roughness: 0.35 }) : METAL); s.position.y = 0.06 * k; main.add(s); secs.push(s); }
   turret.add(main);
   // Gelenkteil
-  arm.add(ladderSection(VEH.arm, 0.62, M('#e2e4e6', { metalness: 0.5, roughness: 0.35 })));
+  const jointSection = ladderSection(VEH.arm, 0.62, M('#e2e4e6', { metalness: 0.5, roughness: 0.35 }));
+  jointSection.position.y = 0.24; // schmalstes Leiterteil liegt über den eingefahrenen Segmenten
+  arm.add(jointSection);
   const joint = mesh(cylG, RED, 0.18, 0.9, 0.18, 0, 0.1, 0); joint.rotation.x = PI / 2; arm.add(joint);
   main.add(arm);
   // Korb (Tiefe korbD entlang der Leiter, Breite korbW, Boden korbDrop unter der Spitze)
@@ -347,7 +406,7 @@ const G = { scen: 0, S: null, E: null, P: null, sol: null, cam: 'orbit', speed: 
 const restPose = () => ({ az: G.P.th, a: 0, L: VEH.Lmin, bend: 0 });
 
 function kin(p) {
-  const aR = rad(p.a), bR = rad(p.bend), hA = p.L * Math.cos(aR), zA = VEH.pivotH + p.L * Math.sin(aR);
+  const aR = rad(p.a), bR = rad(p.bend), jointL = ladderJointL(p.L), hA = jointL * Math.cos(aR), zA = VEH.pivotH + jointL * Math.sin(aR);
   const h = hA + VEH.arm * Math.cos(aR - bR), zt = zA + VEH.arm * Math.sin(aR - bR);
   return { hA, zA, h, zt, korbZ: zt - VEH.korbDrop };
 }
@@ -356,7 +415,7 @@ function applyPose() {
   turret.position.copy(V(P.px, P.py, VEH.pivotH)); turret.rotation.y = -p.az;
   main.rotation.z = rad(p.a);
   const off = (p.L - (SEC0 + SEC)) / 3; secs.forEach((s, k) => s.position.x = SEC0 + k * off);
-  arm.position.x = p.L; arm.rotation.z = -rad(p.bend);
+  arm.position.x = ladderJointL(p.L); arm.rotation.z = -rad(p.bend);
   korb.position.x = VEH.arm; korb.rotation.z = rad(p.bend) - rad(p.a);
 }
 
@@ -427,7 +486,7 @@ function setCam(c) {
   G.cam = c; controls.enabled = c === 'orbit';
   $('bed').hidden = c !== 'korb'; $('panel').hidden = c === 'korb'; $('hint').hidden = c === 'korb';
   document.querySelectorAll('[data-cam]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === c));
-  if (c === 'korb') G.look = { yaw: korbYaw(), pitch: -0.4 };
+  if (c === 'korb') G.look = { yaw: korbYaw(), pitch: -0.18 };
   camera.fov = c === 'orbit' ? 55 : 72; camera.updateProjectionMatrix();
   if (c === 'orbit' && G.center) resetOrbit();
   $('hint').innerHTML = { orbit: '<b>Umlauf:</b> ziehen = drehen, zwei Finger / Mausrad = zoomen, rechte Maustaste = verschieben.', walk: '<b>Zu Fuß:</b> WASD/Pfeile oder links ziehen = gehen, rechts ziehen / Maus ziehen = umsehen. Augenhöhe 1,75 m.', korb: '' }[c];
@@ -437,7 +496,7 @@ function setCam(c) {
 //  Eingabe: Zu Fuß und Korb
 // ---------------------------------------------------------------------
 const keys = {}; let joy = null, drag = null;
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } });
 function stick(el) {
   const s = { x: 0, y: 0, id: null }, knob = el.querySelector('i');
   const move = e => { if (e.pointerId !== s.id) return; const r = el.getBoundingClientRect(), rr = r.width / 2; let dx = (e.clientX - r.left - rr) / (rr * 0.8), dy = (e.clientY - r.top - rr) / (rr * 0.8); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } s.x = dx; s.y = -dy; knob.style.transform = `translate(${dx * rr * 0.55}px,${dy * rr * 0.55}px)`; };
@@ -448,7 +507,7 @@ function stick(el) {
 }
 const stL = stick($('stL')), stR = stick($('stR'));
 $('bGrenze').onclick = () => nextLimit();
-$('dTitle').onclick = () => { const sm = document.querySelector('.disp').classList.toggle('small'); $('dTitle').textContent = sm ? 'Bedienstand Korb ▸' : 'Bedienstand Korb ▾'; };
+$('dTitle').onclick = () => { const sm = document.querySelector('.disp').classList.toggle('small'); $('dTitle').textContent = sm ? 'Details ▸' : 'Details ▾'; $('dTitle').setAttribute('aria-expanded', String(!sm)); };
 function nextLimit() {
   if (G.stage < STAGES.length - 1) { G.stage++; setStop(`Eingeschränkter Korbbetrieb: Grenze ${STAGES[G.stage]} Pers. aktiv`); }
   else setStop('Letzte Grenze (1 Pers.) bereits aktiv');
@@ -579,9 +638,9 @@ function status() {
 // Anzeige wie am Bedienstand: Ampel Ausladung, Werte, Benutzungsfeld, Meldung
 function hud(k, R, Rm, c, win) {
   const p = G.pose, q = R / Rm, bar = $('dBar');
-  $('dStage').textContent = `Korbbetrieb ${STAGES[G.stage]} Pers.`;
+  $('dStage').textContent = `${STAGES[G.stage]} Pers.`;
   bar.style.width = Math.min(100, q * 100) + '%'; bar.style.background = q >= 0.999 ? 'var(--bad)' : q > 0.85 ? 'var(--warn)' : 'var(--ok)';
-  $('dVals').innerHTML = [['Korbhöhe', nf(k.korbZ) + ' m'], ['Ausladung', `${nf(R)} / ${nf(Rm)}`], ['Leiter', nf(p.L) + ' m'], ['Aufrichtung', Math.round(p.a) + '°'], ['Drehung', Math.round(deg(angDiff(p.az, G.P.th))) + '°'], ['Gelenk', p.L < VEH.bendMinL ? 'gesperrt' : Math.round(p.bend) + '°']].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
+  $('dVals').innerHTML = [['Korbhöhe', nf(k.korbZ) + ' m'], ['Ausladung', `${nf(R)} / ${nf(Rm)} m`], ['Leiter', nf(p.L) + ' m'], ['Aufrichtung', Math.round(p.a) + '°'], ['Drehung', Math.round(deg(angDiff(p.az, G.P.th))) + '°'], ['Gelenk', p.L < VEH.bendMinL ? 'gesperrt' : Math.round(p.bend) + '°']].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('');
   const m = G.stopT > 0 && G.stop ? ['bad', G.stop] : c.hit ? ['bad', `Kollision: ${c.hit}`] : win ? win : c.smoke ? ['warn', c.smoke === 'fire' ? 'Flammenbereich' : 'Rauchfahne: keine Sicht'] : ['', ''];
   $('dMsg').className = 'dmsg ' + m[0]; $('dMsg').textContent = m[1];
   // Benutzungsfeld (Seitenansicht in Leiterrichtung)
