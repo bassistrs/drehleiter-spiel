@@ -5,3 +5,5 @@ DerivedData/
 tools/node_modules/
 *.xcarchive/
 *.ipa
+Pods/
+*.xcworkspace/

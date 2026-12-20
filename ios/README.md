@@ -2,7 +2,11 @@
 
 Ein minimales iOS-Testprojekt für den bestehenden **3D-Spike v2**. SwiftUI öffnet die lokal mitgelieferte HTML-Datei über eine native WKWebView mit aktiviertem JavaScript. Three.js r187, OrbitControls und Simulationskern sind eingebettet; für das Spiel ist kein Internetzugang nötig. Die Spielphysik und die Szenarien bleiben identisch zur 3D-Quelle. Zusätzlich wurden Fehlerdiagnose, eingebettete Gamepad-Kompatibilität und iPhone-Bedienflächen aus dem vorherigen Preview-Export übernommen.
 
-## Erster Test auf dem iPhone
+## Cloud-Build ohne Mac (empfohlen)
+
+Dieses native Projekt ist zusätzlich für Expo EAS vorbereitet. Der bestehende private Family-App-Build-Runner verwendet seine Apple-/Expo-Secrets ausschließlich für das separate Projekt `drehleiter-sim`. Es wird kein Expo-/React-Native-Framework in die App integriert. Der erste signierte Store-Build erzeugt bei ausreichenden Apple-Rechten das Provisioning-Profil. Der App-Store-Connect-Eintrag für `de.bassistrs.drehleitersim` muss vor dem non-interaktiven Submit existieren; danach wird mit seiner numerischen Apple-ID über EAS zu TestFlight hochgeladen. Keine Zugangsdaten im öffentlichen Repository ablegen.
+
+## Alternativer lokaler Test auf einem Mac
 
 1. Auf dem Mac Xcode öffnen und unter **Xcode → Settings → Accounts** mit dem Apple Developer Account anmelden.
 2. Auf dem Mac dieses Repository auschecken (Branch `codex/ios-testflight`) und `ios/DrehleiterSim.xcodeproj` öffnen.
@@ -32,4 +36,4 @@ npm run build
 
 Der Export nutzt exakt festgelegte Three.js- und esbuild-Versionen und erzeugt eine einzelne HTML-Datei mit klassischen Skripten. Three.js steht unter MIT-Lizenz, deren Hinweise erhalten bleiben. Das iOS-Projekt ist bewusst noch keine final gestaltete App. Die fachlichen Fahrzeugwerte sind weiterhin Simulator-Schätzwerte, kein Ersatz für Ausbildung oder Herstellerdiagramme.
 
-Der Web-Bundle wurde im mobilen Chromium-Test mit offline und sandboxed iframe gerendert; der native iOS-Build ist erst in Xcode auf macOS und die tatsächliche WebKit-/GPU-Leistung erst auf dem iPhone verifizierbar.
+Der Web-Bundle wurde im mobilen Chromium-Test mit offline und sandboxed iframe gerendert; der native iOS-Build soll in der EAS-Cloud erfolgen; die tatsächliche WebKit-/GPU-Leistung bleibt erst auf dem iPhone verifizierbar.

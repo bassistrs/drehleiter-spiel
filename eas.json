@@ -1,0 +1,18 @@
+{
+  "cli": {"version": "28.5.0", "appVersionSource": "remote"},
+  "build": {
+    "production": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "ios": {"image": "latest", "scheme": "DrehleiterSim", "buildConfiguration": "Release"}
+    },
+    "simulator": {
+      "ios": {"image": "latest", "scheme": "DrehleiterSim", "buildConfiguration": "Debug", "simulator": true}
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {"appName": "Drehleiter.Sim", "bundleIdentifier": "de.bassistrs.drehleitersim", "language": "de-DE", "sku": "DLSIM-IOS"}
+    }
+  }
+}

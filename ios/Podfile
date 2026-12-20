@@ -1,0 +1,6 @@
+# Native SwiftUI app; no third-party native pods. EAS generic iOS builds can
+# run CocoaPods and build the resulting workspace without React Native.
+platform :ios, '17.0'
+project 'DrehleiterSim.xcodeproj'
+target 'DrehleiterSim' do
+end
