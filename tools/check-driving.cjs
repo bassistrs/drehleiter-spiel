@@ -9,6 +9,9 @@ for(let i=0;i<fixtures.length;i++){
   let p=a.spawn;
   assert.ok(Math.hypot(p.x-x,p.y-y)>2,S.name+' non-teleport spawn');
   assert.equal(D.driveIssue(S,p),null);
+  assert.equal(a.path[0].dir,1,'inward forward start');
+  assert.equal(a.path.at(-1).dir,1,'forward final approach for all reference scenarios');
+  assert.ok(p.x<S.W*.5?Math.cos(p.th)>.9:Math.cos(p.th)<-.9,'faces into road');
   for(const n of a.path){
     const q=D.driveSegment(S,p,n.dir*n.metres,n.steer);
     assert.ok(q,S.name+' swept collision-free');
@@ -17,7 +20,10 @@ for(let i=0;i<fixtures.length;i++){
     p=q;
   }
   assert.ok(D.drivingArrived(p,target));
-  assert.ok(D.checkSetup(S,p.x,p.y,p.th).ok);
+  const setup=D.checkSetup(S,p.x,p.y,p.th);assert.ok(setup.ok);
+  const exit=D.walkExit(S,setup.P,setup.rest);assert.ok(exit&& !D.walkBlocked(S,exit.x,exit.y,setup.P,setup.rest));
+  assert.ok(!D.walkBlocked(S,exit.x+.4*Math.cos(exit.yaw),exit.y+.4*Math.sin(exit.yaw),setup.P,setup.rest),'exit has a free forward step');
+  assert.ok(D.walkBlocked(S,p.x,p.y,setup.P,setup.rest),'turntable is not a walking spawn');
   console.log(S.name+': Einweisweg, Rückfahrkinematik und Aufbau am tatsächlichen Punkt OK');
 }
 const S=D.SCEN_DEFS[0](),p={x:22.5,y:15.5,th:0};
@@ -30,3 +36,6 @@ assert.equal(D.drivingArrived({...p,th:D.rad(7)},p),false);
 assert.equal(D.driveSegment(S,{x:2.5,y:15.5,th:0},-4,0),null);
 assert.ok(D.driveIssue(S,{x:31,y:18.9,th:0}));
 console.log('Speed, turning, hard boundary, parked car and arrival tolerances: OK');
+
+const reverseTarget={x:22.5,y:15.5,th:Math.PI};const other=D.driveApproach(S,reverseTarget);assert.ok(other&&other.spawn.x>S.W*.5&&Math.cos(other.spawn.th)<-.9&&other.path[0].dir===1&&other.path.at(-1).dir===1);
+console.log('Forward entry from opposite road end: OK');

@@ -107,6 +107,39 @@ function vehicleContour(P) {
   }
   return boxes;
 }
+// A standing avatar is a small disc, not a point. Use the same body and
+// support geometry as the ladder's own contour check.
+function walkBlocked(S,x,y,P=null,pose=null,boxes=P?vehicleContour(P):[]){
+  if(x < -8 || x > S.W+8 || y < -2 || y > S.H+8)return true;
+  for(const b of S.buildings)if(inOBB(b,x,y,.25))return true;
+  for(const c of S.cars)if(inOBB(c,x,y,.25))return true;
+  for(const t of S.trees)if(Math.hypot(x-t.x,y-t.y)<.45)return true;
+  for(const f of S.fences)if(distSeg(x,y,f)<.25)return true;
+  for(const l of S.lamps)if(Math.hypot(x-l[0],y-l[1])<.32)return true;
+  for(const b of boxes)if(b.z0<1.9&&b.z1>0&&inOBB(b,x,y,.25))return true;
+  if(P&&pose){
+    const k=poseKinematics(pose);
+    if(k.korbZ<1.9&&k.korbZ+VEH.korbH>0&&inOBB(basketBox(P,pose,k),x,y,.25))return true;
+  }
+  return false;
+}
+function walkExit(S,P,pose,boxes=vehicleContour(P)){
+  const f=frame(P.px,P.py,P.th),door=VEH.len-VEH.rear-VEH.cab*.5;
+  const free=(x,y)=>x>=.35&&x<=S.W-.35&&y>=.35&&y<=S.H-.35&&!walkBlocked(S,x,y,P,pose,boxes);
+  const canStep=(x,y)=>[[.45,0],[-.45,0],[0,.45],[0,-.45]].some(([dx,dy])=>free(x+dx,y+dy)&&free(x+dx*.5,y+dy*.5));
+  // Driver door first, then passenger side and free space around the body.
+  const candidates=[];
+  for(const side of [-1,1])for(const offset of [1.85,2.2,2.6,3.1,3.7,4.4])for(const a of [door,door+.7,door-.6,door+1.4])candidates.push(f.W(a,side*offset));
+  for(let r=1.5;r<=10;r+=.4)for(let n=0;n<24;n++)candidates.push([P.px+Math.cos(n*PI/12)*r,P.py+Math.sin(n*PI/12)*r]);
+  const xy=candidates.find(([x,y])=>free(x,y)&&canStep(x,y));
+  if(!xy)return null;
+  const [x,y]=xy;
+  // Face along a free walking direction immediately after exiting, so an
+  // upward joystick motion does not simply push against the cab door.
+  const dirs=[P.th,P.th+PI,Math.atan2(y-P.py,x-P.px),0,PI/2,PI,-PI/2];
+  const yaw=dirs.find(th=>free(x+.45*Math.cos(th),y+.45*Math.sin(th))&&free(x+.22*Math.cos(th),y+.22*Math.sin(th)))??P.th;
+  return {x,y,yaw,pitch:.04};
+}
 // Modellierter, dreidimensionaler Eigenkonturschutz; der Drehpunkt selbst
 // gehört zur Lagerung. Korb und bewegliche Leiterteile dürfen den Aufbau
 // und die Abstützung nicht durchdringen.
@@ -419,7 +452,7 @@ function drivingArrived(p,target){
 }
 // Reversible hybrid search. Nodes are continuous poses; discretisation only
 // prunes equivalent states. No automatic movement is ever applied to the player.
-function driveSearch(S,start,goal,heuristic,limit=15000){
+function driveSearch(S,start,goal,heuristic,limit=15000,options={}){
   const heap=[],best=new Map(),key=p=>[Math.round(p.x/.55),Math.round(p.y/.55),Math.round(angDiff(p.th,0)/rad(10)),p.dir||0].join(',');
   const push=n=>{let i=heap.length;heap.push(n);while(i){const j=(i-1)>>1;if(heap[j].f<=n.f)break;heap[i]=heap[j];i=j;}heap[i]=n;};
   const pop=()=>{const r=heap[0],n=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;if(heap[j].f>=n.f)break;heap[i]=heap[j];i=j;}heap[i]=n;}return r;};
@@ -433,8 +466,9 @@ function driveSearch(S,start,goal,heuristic,limit=15000){
     }
     const steps=heuristic(n)<2.5?[.6]:[1.15,.6];
     for(const step of steps)for(const dir of [1,-1])for(const steer of [0,-1,1,-.5,.5]){
+      if(!n.parent&&options.firstDir&&dir!==options.firstDir)continue;
       const p=driveSegment(S,n,dir*step,steer);if(!p)continue;
-      const g=n.g+step*(1+.07*Math.abs(steer)+(dir<0?.035:0))+(n.dir&&n.dir!==dir?1.5:0);
+      const g=n.g+step*(1+.07*Math.abs(steer)+(dir<0?(options.reverseCost??.035):(options.forwardCost??0)))+(n.dir&&n.dir!==dir?1.5:0);
       const q={...p,dir,steer,metres:step,g,parent:n,f:g+heuristic(p)*1.32};
       const k=key(q);if(g>=(best.get(k)??Infinity))continue;best.set(k,g);push(q);
     }
@@ -442,11 +476,21 @@ function driveSearch(S,start,goal,heuristic,limit=15000){
   return null;
 }
 function driveApproach(S,target){
-  const edgeGap=p=>Math.min(...corners({cx:p.x+(VEH.totalLen/2-VEH.rear)*Math.cos(p.th),cy:p.y+(VEH.totalLen/2-VEH.rear)*Math.sin(p.th),hl:VEH.totalLen/2,hw:VEH.wid/2,ang:p.th}).map(([x,y])=>Math.min(x,S.W-x,y)));
-  const edge=p=>edgeGap(p)<1.65 && Math.abs(Math.sin(p.th))<.35 && Math.abs(Math.cos(p.th))>.9 && (p.x<12||p.x>S.W-12)
-    ||edgeGap(p)<1.65&&p.y<12&&Math.abs(Math.cos(p.th))<.35;
-  const h=p=>Math.max(0,Math.min(p.x-2,S.W-p.x-2,S.roads.length>1?p.y-2:Infinity)-6);
-  const result=driveSearch(S,target,edge,h,18000);
+  // Search backwards from the exact selected pose. The last reverse arc
+  // of this search becomes the first forward arc of the player's drive.
+  // Choose whichever connected road entrance permits an inward heading.
+  const inward=p=>{
+    const c=Math.cos(p.th),s=Math.sin(p.th);
+    const footprint=corners({cx:p.x+(VEH.totalLen/2-VEH.rear)*c,cy:p.y+(VEH.totalLen/2-VEH.rear)*s,hl:VEH.totalLen/2,hw:VEH.wid/2,ang:p.th});
+    const left=Math.min(...footprint.map(q=>q[0])),right=S.W-Math.max(...footprint.map(q=>q[0])),top=Math.min(...footprint.map(q=>q[1]));
+    return p.dir===-1&&((left<1.65&&c>.94&&Math.abs(s)<.35)||(right<1.65&&c<-.94&&Math.abs(s)<.35)||(S.roads.length>1&&top<1.65&&s>.94&&Math.abs(c)<.35));
+  };
+  const h=p=>Math.max(0,Math.min(p.x-2,S.W-p.x-2,S.roads.length>1?p.y-2:Infinity)-3);
+  const options={forwardCost:.65,reverseCost:0,firstDir:-1};
+  let result=driveSearch(S,target,inward,h,22000,options);
+  // A tight final bay may need a final reverse manoeuvre, but entry into
+  // the scene must still begin facing and moving forward.
+  if(!result)result=driveSearch(S,target,inward,h,24000,{...options,firstDir:0});
   if(!result)return null;
   const points=[{...target},...result.path],path=[];
   for(let i=points.length-1;i>0;i--)path.push({x:points[i-1].x,y:points[i-1].y,th:points[i-1].th,dir:-points[i].dir,steer:points[i].steer,metres:points[i].metres});
@@ -454,7 +498,7 @@ function driveApproach(S,target){
 }
 function driveRoute(S,start,target){
   const h=p=>Math.hypot(p.x-target.x,p.y-target.y)+Math.abs(angDiff(p.th,target.th))*3;
-  return driveSearch(S,start,p=>drivingArrived(p,target)&&checkSetup(S,p.x,p.y,p.th).ok,h,7000)?.path??null;
+  return driveSearch(S,start,p=>drivingArrived(p,target)&&checkSetup(S,p.x,p.y,p.th).ok,h,7000,{reverseCost:.3})?.path??null;
 }
 function place(S, px, py, th, req = {}, persons = 2) {
   const f = frame(px, py, th), issues = [];
@@ -839,7 +883,7 @@ const api = {
   PI, rad, deg, clamp, angDiff, mulberry, axesOf, corners, obbOverlap, inOBB, obbCircle, segInOBB, segSeg, distSeg, obbSeg,
   VEH, SUPS, SUPNAME, extName, TIME, TRUPP, GAP, WIN, ZT, CAR_COL,
   makeStreet, car, wheels, tree, finalize, B, brZ, winTop, roofZ, zoneAt, truppOk, SCEN_DEFS, genScenario,
-  frame, roadAt, partAt, bodyParts, DRIVE, driveAdvance, driveIssue, driveSegment, drivingArrived, driveApproach, driveRoute, place, checkSetup, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, rotationRate, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
+  frame, roadAt, partAt, bodyParts, DRIVE, driveAdvance, driveIssue, driveSegment, drivingArrived, driveApproach, driveRoute, place, checkSetup, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, rotationRate, basketBox, vehicleContour, walkBlocked, walkExit, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
   kindOf, prePen, reach, placeScore, personScore, evaluate, priority, rescuePlan, greedy, solve, nf
 };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.DLSim = api;

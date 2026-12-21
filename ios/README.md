@@ -199,3 +199,24 @@ Browser/iOS muss Audio nach einem Fingertipp freigeben. Klang, Fahrzeuggefühl
 und Renderleistung sind auf echter iPhone-Hardware zu prüfen.
 Regression: `node tools/check-driving.cjs` prüft alle sechs Referenz-Anfahrten,
 Fahrzeugkontur, Rückfahrkinematik, Maximaltempo und Zielabweichungen.
+
+## Vorwärtsanfahrt, Ausstieg und Ton (OTA 7)
+
+Der Einweisweg beginnt am passenden Straßenrand mit Fahrzeugfront nach innen
+und einer Vorwärtsbewegung. Die Suche bevorzugt Vorwärtsfahrt einschließlich
+der letzten Annäherung; Rückwärtsrangieren bleibt dort möglich, wo es für die
+gewählte Drehkranzposition nötig ist. Die sechs Referenzszenarien und eine
+umgekehrte Fahrzeugrichtung sind ohne zusätzliche Wendekreuzung erreichbar.
+
+Beim Aufbau wird ein freier Ausstieg bevorzugt an der Fahrertür gesucht und
+der Fußmodus schaut in eine begehbare Richtung. Die Gehprüfung berücksichtigt
+Fahrgestell, Abstützungen und einen tief abgesenkten Korb. Ein blockierter
+gespeicherter Fußpunkt wird beim Wechsel in den Fußmodus korrigiert.
+
+Audio wird auf Fingertipp erneut aktiviert; die hörbaren Dieselharmonischen
+und mechanischen Geräusche sind für kleine Lautsprecher angehoben. „Ton
+aktivieren“ bezeichnet einen noch nicht laufenden AudioContext. Aus- und
+erneutes Einschalten spielt eine kurze Hörprobe. Die native iOS-Hülle wurde
+nicht geändert: Bei aktivem Stummmodus kann WebKit den Ton unterdrücken.
+Wenn auch ohne Stummmodus kein Ton hörbar ist, muss die Audio-Session auf dem
+iPhone bzw. im nächsten nativen TestFlight-Build geprüft werden.

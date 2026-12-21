@@ -209,7 +209,7 @@ body.driving .top{display:none}
   <div class="driveMirror" id="mirrorL"><span>LINKS</span></div><div class="driveMirror" id="mirrorR"><span>RECHTS</span></div>
   <div id="guide" data-kind="stop" aria-live="polite"><div class="arrows"><span id="guideGo">■</span><span id="guideSteer">–</span></div><div id="guideDir">Motor starten</div><div id="guideDetail">Fahrzeug steht</div></div>
   <div id="driveReadout">N · 0,0 km/h · Motor aus</div>
-  <div id="driveActions"><button id="bDriveMotor" class="motor off">Motor Start</button><button id="bDriveSound" aria-label="Ton umschalten">Ton an</button><button id="bDriveBack">Stellpunkt ändern</button><button id="bArrive" hidden>Aufbauen</button></div>
+  <div id="driveActions"><button id="bDriveMotor" class="motor off">Motor Start</button><button id="bDriveSound" aria-label="Ton umschalten">Ton aktivieren</button><button id="bDriveBack">Stellpunkt ändern</button><button id="bArrive" hidden>Aufbauen</button></div>
   <div id="driveControls">
     <div class="driveHand"><small>LENKEN</small><div class="stick" id="driveSteer" aria-label="Links und rechts lenken"><span class="left">◀</span><span class="right">▶</span><i></i></div></div>
     <div class="driveHand"><div id="gearSelect" role="group" aria-label="Fahrtrichtung"><button data-gear="-1" aria-pressed="false">R</button><button data-gear="0" aria-pressed="true">N</button><button data-gear="1" aria-pressed="false">D</button></div><small>GAS / BREMSE · GANG</small><div class="stick" id="drivePedal" aria-label="Oben Gas, unten Bremse, links Rückwärtsgang, rechts Vorwärtsgang"><span class="up">GAS</span><span class="down">BREMSE</span><span class="left">R</span><span class="right">D</span><i></i></div></div>
@@ -578,6 +578,7 @@ function installPosition(E){
   truck.visible=true;turret.visible=true;drawSetupPreview(null);G.draft=null;
   truck.position.copy(V(G.P.px,G.P.py));truck.rotation.y=-G.P.th;
   stopMovement();G.pose=restPose();G.stage=0;G.motor=true;applyPose();
+  resetWalkAtTruck();
 }
 function applyPose() {
   if(!G.P||!G.pose)return;
@@ -747,7 +748,7 @@ function renderPanel(){
 }
 function syncMotorUI(){
   if(!G.P)return;
-  $('bSoundPanel').textContent=engineAudio.muted?'Ton aus':'Ton an';$('bSoundPanel').setAttribute('aria-pressed',String(!engineAudio.muted));
+  syncSoundButtons();
   const stopped=!G.motor,locked=G.over||G.complete||stopped, busy=G.transfers.length>0;
   $('bed').classList.toggle('motor-off',stopped);
   $('bMotor').innerHTML=stopped?'Motor<br>Start':'Motor<br>Stopp';
@@ -804,6 +805,7 @@ function setCam(c) {
   if(G.phase==='planning'&&c==='korb')return;
   if(G.phase==='driving'&&c!=='driver'||c==='driver'&&G.phase!=='driving')return;
   clearWalkInput();clearControls();
+  if(c==='walk'&&G.P&&blocked(G.S,G.walk.x,G.walk.y))resetWalkAtTruck();
   G.cam=c;controls.enabled=c==='orbit';
   const planning=G.phase==='planning',driving=G.phase==='driving';
   $('bed').hidden=planning||driving||c!=='korb';$('panel').hidden=planning||driving||c!=='orbit';$('hint').hidden=planning||driving||c!=='orbit';
@@ -947,15 +949,12 @@ cv.addEventListener('pointermove',e=>{
 const endP=e=>{if(drag&&e.pointerId===drag.id){drag=null;$('walkLook').classList.remove('active');}};
 cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);cv.addEventListener('lostpointercapture',endP);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearWalkInput();clearControls();}});
-function blocked(S, x, y) {
-  if (x < -8 || x > S.W + 8 || y < -2 || y > S.H + 8) return true;
-  for (const b of S.buildings) if (inOBB(b, x, y, 0.25)) return true;
-  for (const c of S.cars) if (inOBB(c, x, y, 0.25)) return true;
-  for (const t of S.trees) if (Math.hypot(x - t.x, y - t.y) < 0.45) return true;
-  for (const f of S.fences) if (distSeg(x, y, f) < 0.25) return true;
-  for(const l of S.lamps)if(Math.hypot(x-l[0],y-l[1])<.32)return true;
-  const P=G.P;for(const p of P?.parts??[])if(inOBB(p,x,y,.2))return true;
-  return false;
+function blocked(S,x,y){return D.walkBlocked(S,x,y,G.P,G.pose,G.contour);}
+function resetWalkAtTruck(){
+  if(!G.P)return false;
+  const exit=D.walkExit(G.S,G.P,G.pose,G.contour);
+  if(!exit)return false;
+  G.walk=exit;return true;
 }
 
 // ---------------------------------------------------------------------
@@ -1073,8 +1072,7 @@ $('bDriveMotor').onclick=toggleDriveMotor;
 $('bDriveBack').onclick=backToPlanning;
 $('bArrive').onclick=confirmArrival;
 document.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>setGear(+b.dataset.gear));
-$('bDriveSound').onclick=()=>{unlockAudio();engineAudio.muted=!engineAudio.muted;renderDrivingHUD(true);};
-$('bSoundPanel').onclick=()=>{unlockAudio();engineAudio.muted=!engineAudio.muted;syncMotorUI();};
+$('bDriveSound').onclick=$('bSoundPanel').onclick=toggleEngineAudio;
 const approachAngle=(a,b,t)=>a+angDiff(b,a)*t;
 function drivingAdvice(p){
   const d=G.draft,n=p.path?.[p.cursor];
@@ -1157,7 +1155,7 @@ function renderDrivingHUD(force=false){
   $('guide').dataset.kind=kind;$('guideGo').textContent=go;$('guideSteer').textContent=steer;$('guideDir').textContent=dir;$('guideDetail').textContent=detail;
   $('driveReadout').textContent=`${p.gear===0?'N':p.gear>0?'D':'R'} · ${nf(Math.abs(p.velocity)*3.6)} km/h · ${nf(a.distance)} m · ${Math.round(a.angle)}°`;
   $('bDriveMotor').textContent=G.motor?'Motor Stopp':'Motor Start';$('bDriveMotor').classList.toggle('off',!G.motor);
-  $('bDriveSound').textContent=engineAudio.muted?'Ton aus':'Ton an';$('bDriveSound').setAttribute('aria-pressed',String(!engineAudio.muted));
+  syncSoundButtons();
   $('bDriveBack').hidden=!stopped;$('bArrive').hidden=!ready;
   document.querySelectorAll('[data-gear]').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.gear===p.gear));b.disabled=!stopped;});
 }
@@ -1192,32 +1190,68 @@ function renderMirrors(){
 
 // Self-contained procedural six-cylinder diesel. Synthetic firing harmonics,
 // filtered mechanical noise and starter transient need no media file/network.
-const engineAudio={ctx:null,master:null,osc:null,noise:null,filter:null,rumble:null,rpm:0,lastOn:false,muted:false,state:'off'};
+const engineAudio={ctx:null,master:null,osc:null,noise:null,filter:null,rumble:null,rpm:0,lastOn:false,muted:false,state:'off',resumePending:false,error:null,startPending:false,testPending:false};
+function syncSoundButtons(){
+  const a=engineAudio,active=!a.muted&&a.ctx?.state==='running';
+  for(const id of ['bDriveSound','bSoundPanel']){
+    const b=$(id);b.textContent=a.muted?'Ton aus':active?'Ton an':'Ton aktivieren';
+    b.setAttribute('aria-pressed',String(active));b.title=a.error?'Audio konnte nicht aktiviert werden: '+a.error:'Bei stummem Ton iPhone-Stummmodus und Medienlautstärke prüfen.';
+  }
+}
 function unlockAudio(){
   const a=engineAudio;
   try{
     if(!a.ctx){
-      const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-      const c=a.ctx=new C(),master=a.master=c.createGain();master.gain.value=0;master.connect(c.destination);
-      const osc=a.osc=c.createOscillator(),real=new Float32Array(13),imag=new Float32Array(13);
-      for(let i=1;i<real.length;i++)imag[i]=(i%3===0?.85:.58)/Math.pow(i,.78);
+      const C=window.AudioContext||window.webkitAudioContext;if(!C){a.error='Web Audio fehlt';syncSoundButtons();return;}
+      const c=a.ctx=new C(),master=a.master=c.createGain();master.gain.value=0;
+      // The fundamental of an idling diesel is below many phone speakers'
+      // useful bandwidth. Emphasise the audible mechanical harmonics.
+      const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=24;comp.ratio.value=3;comp.attack.value=.012;comp.release.value=.16;
+      master.connect(comp).connect(c.destination);a.output=comp;
+      const osc=a.osc=c.createOscillator(),real=new Float32Array(19),imag=new Float32Array(19);
+      for(let i=1;i<real.length;i++)imag[i]=i===1?.26:i===2?.62:i<=8?(.95-(i-3)*.10):.34/Math.sqrt(i-7);
       osc.setPeriodicWave(c.createPeriodicWave(real,imag));osc.frequency.value=32.5;
-      const low=c.createBiquadFilter();low.type='lowpass';low.frequency.value=440;low.Q.value=.8;
-      const vg=c.createGain();vg.gain.value=.55;osc.connect(low).connect(vg).connect(master);osc.start();a.filter=low;
+      const high=c.createBiquadFilter();high.type='highpass';high.frequency.value=65;high.Q.value=.7;
+      const low=c.createBiquadFilter();low.type='lowpass';low.frequency.value=730;low.Q.value=.8;
+      const vg=c.createGain();vg.gain.value=.78;osc.connect(high).connect(low).connect(vg).connect(master);osc.start();a.filter=low;
       const noise=a.noise=c.createBufferSource(),buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buf.getChannelData(0);
-      let z=0;for(let i=0;i<data.length;i++){z=(z+.037*(Math.random()*2-1))/.0375/28;data[i]=clamp(z*3,-1,1);}
-      noise.buffer=buf;noise.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=210;bp.Q.value=.7;
-      const ng=c.createGain();ng.gain.value=.32;noise.connect(bp).connect(ng).connect(master);noise.start();a.rumble=bp;
+      let z=0;for(let i=0;i<data.length;i++){z=.86*z+.14*(Math.random()*2-1);data[i]=clamp(z*2.9,-1,1);}
+      noise.buffer=buf;noise.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=310;bp.Q.value=.8;
+      const ng=c.createGain();ng.gain.value=.40;noise.connect(bp).connect(ng).connect(master);noise.start();a.rumble=bp;
+      c.onstatechange=()=>{syncSoundButtons();if(c.state==='running')flushAudioCues();};
     }
-    if(a.ctx.state==='suspended'||a.ctx.state==='interrupted')a.ctx.resume().catch(()=>{});
-  }catch(e){/* Audio is optional; the simulator remains operable. */}
+    if(a.ctx.state!=='running'){
+      // iOS accepts a release/tap more reliably than the initial pointerdown.
+      // Retry from each trusted user gesture, including the Motor Start click.
+      {
+        a.resumePending=true;
+        const pr=a.ctx.resume();
+        Promise.resolve(pr).then(()=>{a.resumePending=false;a.error=null;syncSoundButtons();flushAudioCues();},e=>{a.resumePending=false;a.error=e?.message||'Audio blockiert';syncSoundButtons();});
+        // Some WebKit versions leave resume() pending until the next tap.
+        setTimeout(()=>{a.resumePending=false;},500);
+      }
+    }else{a.resumePending=false;flushAudioCues();}
+    syncSoundButtons();
+  }catch(e){a.error=e?.message||'Audio nicht verfügbar';syncSoundButtons();}
 }
-function starterSound(){
-  const a=engineAudio,c=a.ctx;if(!c||a.muted)return;
-  const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
-  o.type='sawtooth';o.frequency.setValueAtTime(78,c.currentTime);o.frequency.exponentialRampToValueAtTime(132,c.currentTime+.38);
-  f.type='lowpass';f.frequency.value=580;g.gain.setValueAtTime(.02,c.currentTime);g.gain.linearRampToValueAtTime(.14,c.currentTime+.06);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);
-  o.connect(f).connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.46);
+function toggleEngineAudio(){
+  const a=engineAudio;
+  if(a.muted||a.ctx?.state!=='running'){
+    a.muted=false;a.testPending=true;unlockAudio();flushAudioCues();
+  }else{a.muted=true;a.testPending=false;a.startPending=false;}
+  syncSoundButtons();
+}
+function flushAudioCues(){
+  const a=engineAudio;if(a.ctx?.state!=='running'||a.muted||document.hidden)return;
+  if(a.startPending){a.startPending=false;starterSound();}
+  if(a.testPending){a.testPending=false;starterSound(true);}
+}
+function starterSound(test=false){
+  const a=engineAudio,c=a.ctx;if(!c||a.muted||c.state!=='running')return;
+  const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter(),t=c.currentTime;
+  o.type='sawtooth';o.frequency.setValueAtTime(test?165:92,t);o.frequency.exponentialRampToValueAtTime(test?220:150,t+.38);
+  f.type='lowpass';f.frequency.value=950;g.gain.setValueAtTime(.015,t);g.gain.linearRampToValueAtTime(.20,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+.48);
+  o.connect(f).connect(g).connect(a.output||c.destination);o.start();o.stop(t+.5);
 }
 function updateEngineSound(dt,before){
   const a=engineAudio,active=G.motor&&(G.phase==='driving'||G.phase==='rescue')&&!document.hidden;
@@ -1232,15 +1266,19 @@ function updateEngineSound(dt,before){
     else{rpm=680;state='idle';}
   }
   a.state=state;
-  if(active&&!a.lastOn&&a.ctx)starterSound();
+  if(active&&!a.lastOn&&!a.muted){a.startPending=true;flushAudioCues();}
+  if(!active)a.startPending=false;
   a.lastOn=active;a.rpm+=(rpm-a.rpm)*Math.min(1,dt*(active?3:5));
   if(!a.ctx)return;
   const t=a.ctx.currentTime;
   a.osc.frequency.setTargetAtTime(Math.max(8,a.rpm/20),t,.055);
-  a.filter.frequency.setTargetAtTime(310+a.rpm*.22,t,.12);a.rumble.frequency.setTargetAtTime(130+a.rpm*.09,t,.12);
-  a.master.gain.setTargetAtTime(a.muted||document.hidden?0:active?(.13+a.rpm/14000):0,t,active?.075:.16);
+  a.filter.frequency.setTargetAtTime(610+a.rpm*.30,t,.12);a.rumble.frequency.setTargetAtTime(230+a.rpm*.17,t,.12);
+  a.master.gain.setTargetAtTime(a.muted||document.hidden?0:active?(.27+a.rpm/9000):0,t,active?.075:.16);
 }
-document.addEventListener('pointerdown',unlockAudio,{passive:true});
+const unlockFromGesture=e=>{if(!e.target?.closest?.('#bDriveSound,#bSoundPanel'))unlockAudio();};
+document.addEventListener('pointerup',unlockFromGesture,{passive:true});
+document.addEventListener('touchend',unlockFromGesture,{passive:true});
+document.addEventListener('click',unlockFromGesture,{capture:true,passive:true});
 document.addEventListener('keydown',unlockAudio);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&engineAudio.ctx){engineAudio.master.gain.cancelScheduledValues(engineAudio.ctx.currentTime);engineAudio.master.gain.setValueAtTime(0,engineAudio.ctx.currentTime);}});
 
@@ -1263,6 +1301,7 @@ function loop(now) {
   // Freistellung bleibt bewusst aktiv; beim Einstieg wird sie falls nötig
   // sofort auf die zulässige Korbbelegung zurückgesetzt.
   if (G.cam === 'walk') {
+    if(G.P&&blocked(G.S,G.walk.x,G.walk.y))resetWalkAtTruck();
     const w = G.walk; let f = 0, s = 0;
     if (keys.w || keys.arrowup) f += 1; if (keys.s || keys.arrowdown) f -= 1; if (keys.d) s += 1; if (keys.a) s -= 1;
     if (keys.arrowleft) w.yaw -= 1.8 * dt; if (keys.arrowright) w.yaw += 1.8 * dt;
