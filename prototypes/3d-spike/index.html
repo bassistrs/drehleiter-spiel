@@ -175,6 +175,7 @@ body.driving .top{display:none}
   <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26" step="0.1"><b id="vL"></b></div>
   <div class="sl"><span>Gelenkteil</span><input type="range" id="sB" min="0" max="75" step="1"><b id="vB"></b></div>
   <div id="stat" style="display:flex;flex-direction:column;gap:6px"></div>
+  <details class="note"><summary>Audio-Quellen</summary>Diesel Truck Idling Front.wav – ibirdfilm (CC0 1.0, Freesound 128160); engine2_idle_loop2.wav – ReadeOnly / Rincewind87 (CC0 1.0, Freesound 186936 / 165200); Diesel_start_idle2.wav – phenoxy (CC BY 4.0, https://freesound.org/people/phenoxy/sounds/195451/ · https://creativecommons.org/licenses/by/4.0/). Ausschnitte aus ESC-50, gefiltert, geschnitten und gemischt.</details>
   <p class="note">Spielmodell: Iveco/Magirus nach Remscheider Außenmaßen, angenäherte Kontur und Freistellungsgrenzen. Kein Herstellerdiagramm.</p>
 </div>
 
@@ -223,6 +224,7 @@ body.driving .top{display:none}
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
 </script>
 <script src="../shared/sim.js"></script>
+<script src="../shared/engine-audio.js"></script>
 <script>
 addEventListener('error', e => { if (e.target instanceof HTMLLinkElement) return; const l = document.getElementById('load'); if (l) { l.hidden = false; l.textContent = 'Fehler: ' + (e.message || 'Skript konnte nicht geladen werden') + '. Internetverbindung für die 3D-Engine nötig.'; } }, true);
 </script>
@@ -1188,9 +1190,11 @@ function renderMirrors(){
   renderer.setViewport(0,0,innerWidth,innerHeight);renderer.setScissorTest(false);renderer.autoClear=auto;renderer.shadowMap.autoUpdate=shadow;
 }
 
-// Self-contained procedural six-cylinder diesel. Synthetic firing harmonics,
-// filtered mechanical noise and starter transient need no media file/network.
-const engineAudio={ctx:null,master:null,osc:null,noise:null,filter:null,rumble:null,rpm:0,lastOn:false,muted:false,state:'off',resumePending:false,error:null,startPending:false,testPending:false};
+// Offline sample-based diesel. No pitched oscillator or artificial sawtooth.
+// The recorded truck supplies the engine's texture; a restrained low-frequency
+// layer adds weight. RPM is represented by narrow pitch changes, not a literal
+// 650→1550 RPM pitch multiplier that would turn an idle into a high whine.
+const engineAudio={ctx:null,master:null,loop:null,loopGain:null,filter:null,startBuffer:null,rpm:0,lastOn:false,muted:false,state:'off',resumePending:false,error:null,startPending:false,testPending:false,startAt:-Infinity,stopAt:-Infinity,oneShot:null,pitch:1};
 function syncSoundButtons(){
   const a=engineAudio,active=!a.muted&&a.ctx?.state==='running';
   for(const id of ['bDriveSound','bSoundPanel']){
@@ -1198,89 +1202,112 @@ function syncSoundButtons(){
     b.setAttribute('aria-pressed',String(active));b.title=a.error?'Audio konnte nicht aktiviert werden: '+a.error:'Bei stummem Ton iPhone-Stummmodus und Medienlautstärke prüfen.';
   }
 }
+function sampleBuffer(c,key){
+  const samples=window.DLSimEngineSamples,raw=atob(samples[key]);
+  const buf=c.createBuffer(1,raw.length/2,samples.sampleRate),data=buf.getChannelData(0);
+  for(let i=0;i<data.length;i++){const v=raw.charCodeAt(2*i)|(raw.charCodeAt(2*i+1)<<8);data[i]=(v&32768?v-65536:v)/32768;}
+  return buf;
+}
 function unlockAudio(){
   const a=engineAudio;
   try{
     if(!a.ctx){
       const C=window.AudioContext||window.webkitAudioContext;if(!C){a.error='Web Audio fehlt';syncSoundButtons();return;}
       const c=a.ctx=new C(),master=a.master=c.createGain();master.gain.value=0;
-      // The fundamental of an idling diesel is below many phone speakers'
-      // useful bandwidth. Emphasise the audible mechanical harmonics.
-      const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=24;comp.ratio.value=3;comp.attack.value=.012;comp.release.value=.16;
+      const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=2.5;comp.attack.value=.015;comp.release.value=.15;
       master.connect(comp).connect(c.destination);a.output=comp;
-      const osc=a.osc=c.createOscillator(),real=new Float32Array(19),imag=new Float32Array(19);
-      for(let i=1;i<real.length;i++)imag[i]=i===1?.26:i===2?.62:i<=8?(.95-(i-3)*.10):.34/Math.sqrt(i-7);
-      osc.setPeriodicWave(c.createPeriodicWave(real,imag));osc.frequency.value=32.5;
-      const high=c.createBiquadFilter();high.type='highpass';high.frequency.value=65;high.Q.value=.7;
-      const low=c.createBiquadFilter();low.type='lowpass';low.frequency.value=730;low.Q.value=.8;
-      const vg=c.createGain();vg.gain.value=.78;osc.connect(high).connect(low).connect(vg).connect(master);osc.start();a.filter=low;
-      const noise=a.noise=c.createBufferSource(),buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buf.getChannelData(0);
-      let z=0;for(let i=0;i<data.length;i++){z=.86*z+.14*(Math.random()*2-1);data[i]=clamp(z*2.9,-1,1);}
-      noise.buffer=buf;noise.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=310;bp.Q.value=.8;
-      const ng=c.createGain();ng.gain.value=.40;noise.connect(bp).connect(ng).connect(master);noise.start();a.rumble=bp;
+      const loop=a.loop=c.createBufferSource();loop.buffer=sampleBuffer(c,'idle');loop.loop=true;
+      a.startBuffer=sampleBuffer(c,'start');
+      const low=a.filter=c.createBiquadFilter();low.type='lowpass';low.frequency.value=1850;low.Q.value=.55;
+      const lg=a.loopGain=c.createGain();lg.gain.value=0;
+      loop.connect(low).connect(lg).connect(master);loop.start();
       c.onstatechange=()=>{syncSoundButtons();if(c.state==='running')flushAudioCues();};
     }
     if(a.ctx.state!=='running'){
-      // iOS accepts a release/tap more reliably than the initial pointerdown.
-      // Retry from each trusted user gesture, including the Motor Start click.
-      {
-        a.resumePending=true;
-        const pr=a.ctx.resume();
-        Promise.resolve(pr).then(()=>{a.resumePending=false;a.error=null;syncSoundButtons();flushAudioCues();},e=>{a.resumePending=false;a.error=e?.message||'Audio blockiert';syncSoundButtons();});
-        // Some WebKit versions leave resume() pending until the next tap.
-        setTimeout(()=>{a.resumePending=false;},500);
-      }
+      // Retry from each trusted gesture; iOS often unlocks on release.
+      a.resumePending=true;
+      const pr=a.ctx.resume();
+      Promise.resolve(pr).then(()=>{a.resumePending=false;a.error=null;syncSoundButtons();flushAudioCues();},e=>{a.resumePending=false;a.error=e?.message||'Audio blockiert';syncSoundButtons();});
+      setTimeout(()=>{a.resumePending=false;},500);
     }else{a.resumePending=false;flushAudioCues();}
     syncSoundButtons();
   }catch(e){a.error=e?.message||'Audio nicht verfügbar';syncSoundButtons();}
 }
+function cancelEngineCue(){
+  const a=engineAudio;
+  if(a.oneShot){try{a.oneShot.stop();}catch(_){}a.oneShot=null;}
+}
 function toggleEngineAudio(){
   const a=engineAudio;
   if(a.muted||a.ctx?.state!=='running'){
-    a.muted=false;a.testPending=true;unlockAudio();flushAudioCues();
-  }else{a.muted=true;a.testPending=false;a.startPending=false;}
+    a.muted=false;a.testPending=!G.motor;unlockAudio();flushAudioCues();
+  }else{
+    a.muted=true;a.testPending=false;a.startPending=false;cancelEngineCue();
+    if(a.master){const t=a.ctx.currentTime;a.master.gain.cancelScheduledValues(t);a.master.gain.setTargetAtTime(0,t,.015);}
+  }
   syncSoundButtons();
 }
 function flushAudioCues(){
   const a=engineAudio;if(a.ctx?.state!=='running'||a.muted||document.hidden)return;
   if(a.startPending){a.startPending=false;starterSound();}
-  if(a.testPending){a.testPending=false;starterSound(true);}
+  if(a.testPending){a.testPending=false;if(!G.motor)starterSound(true);}
 }
 function starterSound(test=false){
   const a=engineAudio,c=a.ctx;if(!c||a.muted||c.state!=='running')return;
-  const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter(),t=c.currentTime;
-  o.type='sawtooth';o.frequency.setValueAtTime(test?165:92,t);o.frequency.exponentialRampToValueAtTime(test?220:150,t+.38);
-  f.type='lowpass';f.frequency.value=950;g.gain.setValueAtTime(.015,t);g.gain.linearRampToValueAtTime(.20,t+.06);g.gain.exponentialRampToValueAtTime(.001,t+.48);
-  o.connect(f).connect(g).connect(a.output||c.destination);o.start();o.stop(t+.5);
+  cancelEngineCue();const t=c.currentTime,o=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();
+  a.oneShot=o;o.buffer=test?a.loop.buffer:a.startBuffer;
+  o.playbackRate.value=test?1:.86;
+  f.type='lowpass';f.frequency.value=1800;f.Q.value=.55;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(test?.70:.86,t+.045);
+  if(test){g.gain.setValueAtTime(.70,t+.42);g.gain.linearRampToValueAtTime(0,t+.65);}
+  else{g.gain.setValueAtTime(.86,t+.74);g.gain.linearRampToValueAtTime(0,t+1.25);a.startAt=t;a.stopAt=-Infinity;}
+  o.connect(f).connect(g).connect(a.master);o.onended=()=>{if(a.oneShot===o)a.oneShot=null;};
+  o.start(t);o.stop(t+(test?.68:1.55));
 }
 function updateEngineSound(dt,before){
-  const a=engineAudio,active=G.motor&&(G.phase==='driving'||G.phase==='rescue')&&!document.hidden;
+  const a=engineAudio,active=G.motor&&(G.phase==='driving'||G.phase==='rescue');
   let moving=false;
   if(before&&G.pose)moving=Math.abs(angDiff(before.az,G.pose.az))+Math.abs(before.a-G.pose.a)+Math.abs(before.L-G.pose.L)+Math.abs(before.bend-G.pose.bend)>.0001;
-  let rpm=0,state='off';
+  let rpm=0,state='off',pitch=1,level=0,cutoff=1900;
   if(active){
     if(G.phase==='driving'){
-      const v=Math.abs(G.driving.velocity);rpm=650+v/D.DRIVE.maxSpeed*510;state=v>.02?'driving':'idle';
-    }else if(moving){rpm=1550;state='hydraulics';}
-    else if(G.cam==='korb'){rpm=1050;state='pto';}
-    else{rpm=680;state='idle';}
+      const v=Math.abs(G.driving.velocity),load=clamp(v/D.DRIVE.maxSpeed,0,1);
+      rpm=650+load*510;state=v>.02?'driving':'idle';pitch=1+load*.20;level=.69+load*.15;cutoff=1600+load*380;
+    }else if(moving){rpm=1550;state='hydraulics';pitch=1.32;level=.95;cutoff=2200;}
+    else if(G.cam==='korb'){rpm=1050;state='pto';pitch=1.17;level=.82;cutoff=2050;}
+    else{rpm=680;state='idle';pitch=1;level=.76;}
   }
-  a.state=state;
+  a.state=document.hidden?'off':state;
   if(active&&!a.lastOn&&!a.muted){a.startPending=true;flushAudioCues();}
-  if(!active)a.startPending=false;
+  if(!active){
+    a.startPending=false;
+    if(a.lastOn){cancelEngineCue();a.startAt=-Infinity;a.stopAt=a.ctx?.currentTime??-Infinity;}
+  }
   a.lastOn=active;a.rpm+=(rpm-a.rpm)*Math.min(1,dt*(active?3:5));
-  if(!a.ctx)return;
+  if(!a.ctx||!a.loop)return;
   const t=a.ctx.currentTime;
-  a.osc.frequency.setTargetAtTime(Math.max(8,a.rpm/20),t,.055);
-  a.filter.frequency.setTargetAtTime(610+a.rpm*.30,t,.12);a.rumble.frequency.setTargetAtTime(230+a.rpm*.17,t,.12);
-  a.master.gain.setTargetAtTime(a.muted||document.hidden?0:active?(.27+a.rpm/9000):0,t,active?.075:.16);
+  const startElapsed=t-a.startAt,stopElapsed=t-a.stopAt;
+  // Actual recorded start transient blends into the steady truck loop.
+  if(active&&startElapsed<1.15){
+    const blend=clamp((startElapsed-.14)/.90,0,1);
+    level*=.24+.76*blend;pitch*=.94+.06*blend;
+  }else if(!active&&stopElapsed<.54){
+    // Diesel turns over a few more times as it comes to rest.
+    const blend=clamp(stopElapsed/.54,0,1);
+    pitch=.96-.38*blend;level=.65*(1-blend)**1.5;cutoff=1250;
+  }
+  a.pitch+=(pitch-a.pitch)*Math.min(1,dt*(active?4:9));
+  a.loop.playbackRate.setTargetAtTime(a.pitch,t,.05);
+  a.filter.frequency.setTargetAtTime(cutoff,t,.10);
+  a.loopGain.gain.setTargetAtTime(level,t,.06);
+  a.master.gain.setTargetAtTime(a.muted||document.hidden?0:.91,t,.025);
 }
 const unlockFromGesture=e=>{if(!e.target?.closest?.('#bDriveSound,#bSoundPanel'))unlockAudio();};
 document.addEventListener('pointerup',unlockFromGesture,{passive:true});
 document.addEventListener('touchend',unlockFromGesture,{passive:true});
 document.addEventListener('click',unlockFromGesture,{capture:true,passive:true});
 document.addEventListener('keydown',unlockAudio);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&engineAudio.ctx){engineAudio.master.gain.cancelScheduledValues(engineAudio.ctx.currentTime);engineAudio.master.gain.setValueAtTime(0,engineAudio.ctx.currentTime);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&engineAudio.ctx){cancelEngineCue();engineAudio.master.gain.cancelScheduledValues(engineAudio.ctx.currentTime);engineAudio.master.gain.setValueAtTime(0,engineAudio.ctx.currentTime);}});
 
 // ---------------------------------------------------------------------
 //  Hauptschleife
