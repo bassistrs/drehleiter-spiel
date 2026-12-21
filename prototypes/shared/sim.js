@@ -381,6 +381,81 @@ function bodyParts(f, th) {
   return [mk(a0, 1.3, 'Heck'), mk(1.3, a1 - VEH.cab, 'Aufbau'), mk(a1 - VEH.cab, a1, 'Führerhaus')];
 }
 
+// Slow manoeuvring model: integrate about the rear axle, not the turntable.
+const DRIVE={maxSpeed:1.4,maxSteer:rad(35),positionTol:.45,angleTol:rad(6)};
+function driveAdvance(p, metres, steer){
+  const axle=VEH.rearOverhang-VEH.rear, k=Math.tan(clamp(steer,-1,1)*DRIVE.maxSteer)/VEH.wheelbase;
+  const th=angDiff(p.th+metres*k,0);
+  const ax=p.x+axle*Math.cos(p.th),ay=p.y+axle*Math.sin(p.th);
+  const dx=Math.abs(k)<1e-8?metres*Math.cos(p.th):(Math.sin(th)-Math.sin(p.th))/k;
+  const dy=Math.abs(k)<1e-8?metres*Math.sin(p.th):(Math.cos(p.th)-Math.cos(th))/k;
+  return {x:ax+dx-axle*Math.cos(th),y:ay+dy-axle*Math.sin(th),th};
+}
+function driveIssue(S,p){
+  const {x,y,th}=p,f=frame(x,y,th),[cx,cy]=f.W(VEH.len/2-VEH.rear,0);
+  const body={cx,cy,hl:VEH.len/2,hw:VEH.wid/2,ang:th};
+  const basket=basketBox({px:x,py:y,th},{az:th,a:0,L:VEH.Lmin,bend:0});
+  for(const o of [body,basket]){
+    if(corners(o).some(([a,b])=>a<0||a>S.W||b<0||b>S.H))return 'Spielfeldrand';
+    for(const b of S.buildings)if(obbOverlap(o,b))return 'Gebäude';
+    for(const t of S.trees)if(obbCircle(o,t.x,t.y,.45))return 'Baum';
+    for(const l of S.lamps)if(obbCircle(o,l[0],l[1],.25))return 'Laterne';
+    for(const c of S.cars)if((o===body||c.tall)&&obbOverlap(o,c))return 'Parkendes Auto';
+    for(const fs of S.fences)if(o===body&&obbSeg(o,fs))return 'Zaun';
+  }
+  for(let i=0;i<=5;i++)for(let j of [-1,0,1]){
+    const [a,b]=f.W(-VEH.rear+VEH.len*i/5,j*VEH.wid/2);
+    if(ZT[zoneAt(S,a,b)].drive==='no')return 'Fahrbahn verlassen';
+  }
+  return null;
+}
+function driveSegment(S,p,metres,steer){
+  const n=Math.max(1,Math.ceil(Math.abs(metres)/.35));
+  for(let i=1;i<=n;i++)if(driveIssue(S,driveAdvance(p,metres*i/n,steer)))return null;
+  return driveAdvance(p,metres,steer);
+}
+function drivingArrived(p,target){
+  return Math.hypot(p.x-target.x,p.y-target.y)<=DRIVE.positionTol&&Math.abs(angDiff(p.th,target.th))<=DRIVE.angleTol;
+}
+// Reversible hybrid search. Nodes are continuous poses; discretisation only
+// prunes equivalent states. No automatic movement is ever applied to the player.
+function driveSearch(S,start,goal,heuristic,limit=15000){
+  const heap=[],best=new Map(),key=p=>[Math.round(p.x/.55),Math.round(p.y/.55),Math.round(angDiff(p.th,0)/rad(10)),p.dir||0].join(',');
+  const push=n=>{let i=heap.length;heap.push(n);while(i){const j=(i-1)>>1;if(heap[j].f<=n.f)break;heap[i]=heap[j];i=j;}heap[i]=n;};
+  const pop=()=>{const r=heap[0],n=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;if(heap[j].f>=n.f)break;heap[i]=heap[j];i=j;}heap[i]=n;}return r;};
+  const st={...start,g:0,f:heuristic(start),parent:null,dir:0,steer:0};push(st);best.set(key(st),0);
+  let count=0;
+  while(heap.length&&count++<limit){
+    const n=pop();if(n.g>best.get(key(n))+1e-6)continue;
+    if(goal(n)){
+      const path=[];for(let p=n;p.parent;p=p.parent)path.push({x:p.x,y:p.y,th:p.th,dir:p.dir,steer:p.steer,metres:p.metres});
+      return {end:{x:n.x,y:n.y,th:n.th},path:path.reverse()};
+    }
+    const steps=heuristic(n)<2.5?[.6]:[1.15,.6];
+    for(const step of steps)for(const dir of [1,-1])for(const steer of [0,-1,1,-.5,.5]){
+      const p=driveSegment(S,n,dir*step,steer);if(!p)continue;
+      const g=n.g+step*(1+.07*Math.abs(steer)+(dir<0?.035:0))+(n.dir&&n.dir!==dir?1.5:0);
+      const q={...p,dir,steer,metres:step,g,parent:n,f:g+heuristic(p)*1.32};
+      const k=key(q);if(g>=(best.get(k)??Infinity))continue;best.set(k,g);push(q);
+    }
+  }
+  return null;
+}
+function driveApproach(S,target){
+  const edgeGap=p=>Math.min(...corners({cx:p.x+(VEH.totalLen/2-VEH.rear)*Math.cos(p.th),cy:p.y+(VEH.totalLen/2-VEH.rear)*Math.sin(p.th),hl:VEH.totalLen/2,hw:VEH.wid/2,ang:p.th}).map(([x,y])=>Math.min(x,S.W-x,y)));
+  const edge=p=>edgeGap(p)<1.65 && Math.abs(Math.sin(p.th))<.35 && Math.abs(Math.cos(p.th))>.9 && (p.x<12||p.x>S.W-12)
+    ||edgeGap(p)<1.65&&p.y<12&&Math.abs(Math.cos(p.th))<.35;
+  const h=p=>Math.max(0,Math.min(p.x-2,S.W-p.x-2,S.roads.length>1?p.y-2:Infinity)-6);
+  const result=driveSearch(S,target,edge,h,18000);
+  if(!result)return null;
+  const points=[{...target},...result.path],path=[];
+  for(let i=points.length-1;i>0;i--)path.push({x:points[i-1].x,y:points[i-1].y,th:points[i-1].th,dir:-points[i].dir,steer:points[i].steer,metres:points[i].metres});
+  return {spawn:result.end,path};
+}
+function driveRoute(S,start,target){
+  const h=p=>Math.hypot(p.x-target.x,p.y-target.y)+Math.abs(angDiff(p.th,target.th))*3;
+  return driveSearch(S,start,p=>drivingArrived(p,target)&&checkSetup(S,p.x,p.y,p.th).ok,h,7000)?.path??null;
+}
 function place(S, px, py, th, req = {}, persons = 2) {
   const f = frame(px, py, th), issues = [];
   const ac = VEH.len / 2 - VEH.rear, [bcx, bcy] = f.W(ac, 0);
@@ -764,7 +839,7 @@ const api = {
   PI, rad, deg, clamp, angDiff, mulberry, axesOf, corners, obbOverlap, inOBB, obbCircle, segInOBB, segSeg, distSeg, obbSeg,
   VEH, SUPS, SUPNAME, extName, TIME, TRUPP, GAP, WIN, ZT, CAR_COL,
   makeStreet, car, wheels, tree, finalize, B, brZ, winTop, roofZ, zoneAt, truppOk, SCEN_DEFS, genScenario,
-  frame, roadAt, partAt, bodyParts, place, checkSetup, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, rotationRate, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
+  frame, roadAt, partAt, bodyParts, DRIVE, driveAdvance, driveIssue, driveSegment, drivingArrived, driveApproach, driveRoute, place, checkSetup, tellerCheck, rmax, swingCheck, korbContact, ladderJointL, ladderNominalL, poseKinematics, rotationRate, basketBox, vehicleContour, ownContour, pickupContact, groundClear, groundExitPoints, pickupDecision, motionIssue, poseAt, segmentSteps, planMotion, groundCandidates, planGround, ladderFor, ladderCollide, horizCheck,
   kindOf, prePen, reach, placeScore, personScore, evaluate, priority, rescuePlan, greedy, solve, nf
 };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.DLSim = api;

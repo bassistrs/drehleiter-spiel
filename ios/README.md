@@ -169,3 +169,33 @@ Loslassen getrennt, auch wenn ein Finger den ursprünglichen Bereich verlässt.
 Aktive Gesten werden hervorgehoben. In der Aufstellphase bleibt der Joystick
 im Hochformat oberhalb und im Querformat neben der Aufstellkarte. Nach Aufbau
 ist im Modus „Zu Fuß“ das Leiterpanel ausgeblendet; „Umlauf“ zeigt es wieder.
+
+## Einweisfahrt und Motorgeräusch (OTA 6)
+
+Nach dem Setzen von Drehkranzmitte und Ausrichtung startet „Zur Anfahrt“ eine
+Fahrt vom Spielfeldrand. Ein berechneter, umkehrbarer Rangierweg erzeugt
+Einweiserpfeile; das Fahrzeug bewegt sich ausschließlich durch Spielereingaben.
+Der linke Joystick lenkt, der rechte gibt Gas (oben) bzw. bremst (unten).
+Loslassen bremst automatisch. R/N/D sind mit dem rechten Daumen erreichbar,
+seitliches Wischen auf dem rechten Joystick wählt R oder D im Stillstand.
+Tastatur: W/S (Gas/Bremse), A/D (Lenkung), F/N/R (Gang), M (Motor).
+Maximal 1,4 m/s (ca. 5 km/h); Radstand 4,815 m, Lenkwinkel ±35° als
+Spielannahme. Fahrstellung inkl. Korbüberhang ist kollisionsgeprüft, Stützen
+bleiben eingefahren. Beide Außenspiegel sind live gerendert. Die vereinfachte
+Korbgeometrie wird nur aus der Fahrer-Windschutzscheibenansicht ausgeblendet,
+nicht aus dem Kollisionsmodell oder den Außenspiegeln.
+
+Innerhalb von 45 cm und 6° zum Ziel, im Stillstand mit N und laufendem Motor,
+ist der Aufbau am **tatsächlich erreichten Punkt** möglich, sofern die
+Abstützungs- und Ruhelageprüfung weiterhin erfolgreich ist. Kein Einrasten,
+kein Teleport. Bei Abweichung wird im Stillstand neu eingewiesen. Falls die
+begrenzte Wegsuche scheitert, kann neu rangiert oder der Stellpunkt geändert
+werden. Die Einweiserlogik ist ein Spielmodell, keine reale Einweiserausbildung.
+
+Web Audio erzeugt offline synthetisches Dieselgeräusch: Start, Auslaufen,
+Leerlauf, Schrittfahrt, erhöhte Drehzahl im Korb sowie bei Leiterbewegungen.
+Ton lässt sich in der Fahreransicht und im Umlaufpanel ausschalten.
+Browser/iOS muss Audio nach einem Fingertipp freigeben. Klang, Fahrzeuggefühl
+und Renderleistung sind auf echter iPhone-Hardware zu prüfen.
+Regression: `node tools/check-driving.cjs` prüft alle sechs Referenz-Anfahrten,
+Fahrzeugkontur, Rückfahrkinematik, Maximaltempo und Zielabweichungen.

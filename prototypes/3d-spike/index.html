@@ -116,6 +116,35 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 @media (max-width:760px) and (orientation:portrait){.panel{top:auto;left:calc(8px + env(safe-area-inset-left));width:auto;height:46%}.panel.min{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:auto}.hint{display:none}.chip h1{font-size:17px}}
 @media (max-width:500px){.top .chip:first-child{display:none}}
 @media (max-height:500px){.hint,.top .chip:first-child{display:none}.panel{top:calc(60px + env(safe-area-inset-top));width:min(300px,45%);padding:10px}.ph h2{font-size:19px}.sl{grid-template-columns:72px minmax(0,1fr) 50px}}
+
+/* Fahrerkabine: freie Windschutzscheibe, zwei echte Rückspiegel, Einweiser. */
+body.driving .top{display:none}
+#driveHUD{position:fixed;inset:0;pointer-events:none;z-index:4}
+#driveHUD button,#driveHUD .stick{pointer-events:auto}
+.driveMirror{position:absolute;top:calc(10px + env(safe-area-inset-top));width:clamp(72px,19vw,154px);height:clamp(100px,28vw,176px);border:4px solid #29313a;border-radius:12px;box-shadow:0 2px 6px #000b;overflow:hidden}
+#mirrorL{left:calc(7px + env(safe-area-inset-left))}#mirrorR{right:calc(7px + env(safe-area-inset-right))}
+.driveMirror span{position:absolute;bottom:2px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 1px 3px #000;font-size:10px;font-weight:700}
+#guide{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(130px,44vw,290px);background:#121a23ed;border:1px solid #82909a;border-radius:12px;text-align:center;padding:7px 5px;color:#fff;box-shadow:0 3px 12px #0005}
+#guide .arrows{display:flex;align-items:center;justify-content:center;gap:12px;font:800 clamp(32px,8vw,52px)/1 system-ui,sans-serif}
+#guide .arrows span{width:53px;color:#e3edf5}#guide .arrows #guideGo{color:#8ce4a9}
+#guide[data-kind=stop] .arrows #guideGo{color:#ff766e}#guide[data-kind=done] .arrows #guideGo{color:#8ce4a9}
+#guideDir{font:700 15px/1.2 system-ui,sans-serif;margin:3px 0}#guideDetail{color:#c7d4df;font:12px/1.25 system-ui,sans-serif;min-height:15px}
+#driveReadout{position:absolute;top:calc(clamp(105px,29vw,184px) + 10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#101820dc;border:1px solid #64747e;border-radius:8px;padding:4px 8px;white-space:nowrap;font:600 12px system-ui}
+#driveActions{position:absolute;top:calc(clamp(105px,29vw,184px) + 42px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:95vw}
+#driveActions button{min-height:42px;padding:0 9px;font-size:13px;white-space:nowrap}#driveActions:has(#bArrive:not([hidden])) #bDriveBack{display:none}
+#driveActions #bArrive{background:#275d43;border-color:#509e75}
+#driveControls{position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.driveHand{width:136px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.driveHand small{font-size:11px;font-weight:700;color:white;text-shadow:0 1px 4px #000}
+.driveHand .stick{position:relative;width:126px;height:126px;border-radius:50%;background:#151e27b8;border:2px solid #95a7b6;touch-action:none;user-select:none;box-shadow:0 2px 10px #0008}
+.driveHand .stick.active{background:#224763c9;border-color:#a6e3ff}
+.driveHand .stick span{position:absolute;color:#fff;font-size:12px;font-weight:700;pointer-events:none;text-shadow:0 1px 2px #000}
+#driveSteer .left{left:5px;top:46%}#driveSteer .right{right:5px;top:46%}
+#drivePedal .up{top:4px;left:50%;transform:translateX(-50%)}#drivePedal .down{bottom:4px;left:50%;transform:translateX(-50%)}
+#drivePedal .left{left:4px;top:46%}#drivePedal .right{right:4px;top:46%}
+#gearSelect{display:flex;gap:4px}#gearSelect button{min-width:40px;min-height:44px;padding:0 8px;font-weight:750}
+#gearSelect button[aria-pressed=true]{background:#246344;border-color:#88d0a6}
+@media(orientation:landscape){.driveMirror{width:clamp(85px,15vw,150px);height:clamp(86px,26vh,124px)}#driveReadout{top:calc(119px + env(safe-area-inset-top))}#driveActions{top:calc(147px + env(safe-area-inset-top))}.driveHand .stick{width:112px;height:112px}#guide{width:190px}#guide .arrows{font-size:35px}}
 </style>
 </head>
 <body>
@@ -140,7 +169,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
     <button id="bRest">Ruhelage</button><button id="bGround">Zum Boden</button>
     <div class="seg" role="group" aria-label="Tempo"><button data-sp="1" aria-pressed="true" aria-label="Hase, normale Geschwindigkeit">🐇 Hase</button><button data-sp="0.7" aria-pressed="false" aria-label="Schildkröte, langsame Geschwindigkeit">🐢 70%</button></div>
   </div>
-  <div class="row"><button id="bMotorPanel" class="motor">Motor Stopp</button><button id="bLimit">Nächste Grenze</button><button id="bRelocate" hidden>Neue Aufstellung</button></div>
+  <div class="row"><button id="bMotorPanel" class="motor">Motor Stopp</button><button id="bLimit">Nächste Grenze</button><button id="bSoundPanel" aria-label="Motorgeräusch umschalten">Ton an</button><button id="bRelocate" hidden>Neue Aufstellung</button></div>
   <div class="sl"><span>Drehen</span><input type="range" id="sAz" min="-180" max="180" step="1"><b id="vAz"></b></div>
   <div class="sl"><span>Aufrichten</span><input type="range" id="sA" min="-17" max="75" step="0.5"><b id="vA"></b></div>
   <div class="sl"><span>Ausfahren</span><input type="range" id="sL" min="6" max="26" step="0.1"><b id="vL"></b></div>
@@ -153,7 +182,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
   <div class="sh"><h2>Aufstellung</h2><small id="setupProgress"></small></div>
   <p id="setupStatus" role="status">Gehe zum geplanten Drehkranz.</p>
   <div class="row" id="setupAngles" hidden><button id="bTurnLeft" aria-label="Fahrzeug 15 Grad nach links drehen">−15°</button><span id="setupAngle">0°</span><button id="bTurnRight" aria-label="Fahrzeug 15 Grad nach rechts drehen">+15°</button></div>
-  <div class="row"><button id="bMark">Drehkranz hier setzen</button><button id="bSetup" class="primary" hidden disabled>Aufbauen</button></div>
+  <div class="row"><button id="bMark">Drehkranz hier setzen</button><button id="bSetup" class="primary" hidden disabled>Zur Anfahrt</button></div>
   <div class="row"><p class="note" id="setupHelp" style="flex:1">Joystick: gehen. Bild wischen: umsehen.</p><button id="bReference" class="mini" title="Referenzaufstellung zum Üben anzeigen">Üben: Referenz</button></div>
 </div>
 <div class="hint" id="hint"></div>
@@ -175,6 +204,16 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 <div id="walkControls" hidden>
   <div class="walkMove"><span class="walkLabel">Gehen</span><div id="walkStick" role="application" aria-label="Joystick zum Vorwärts-, Rückwärts- und Seitwärtsgehen"><span class="wu" aria-hidden="true">↑</span><span class="wl" aria-hidden="true">←</span><span class="wr" aria-hidden="true">→</span><span class="wd" aria-hidden="true">↓</span><i></i></div></div>
   <div id="walkLook"><span class="walkLabel">Umsehen</span><small>Bild wischen</small></div>
+</div>
+<div id="driveHUD" hidden>
+  <div class="driveMirror" id="mirrorL"><span>LINKS</span></div><div class="driveMirror" id="mirrorR"><span>RECHTS</span></div>
+  <div id="guide" data-kind="stop" aria-live="polite"><div class="arrows"><span id="guideGo">■</span><span id="guideSteer">–</span></div><div id="guideDir">Motor starten</div><div id="guideDetail">Fahrzeug steht</div></div>
+  <div id="driveReadout">N · 0,0 km/h · Motor aus</div>
+  <div id="driveActions"><button id="bDriveMotor" class="motor off">Motor Start</button><button id="bDriveSound" aria-label="Ton umschalten">Ton an</button><button id="bDriveBack">Stellpunkt ändern</button><button id="bArrive" hidden>Aufbauen</button></div>
+  <div id="driveControls">
+    <div class="driveHand"><small>LENKEN</small><div class="stick" id="driveSteer" aria-label="Links und rechts lenken"><span class="left">◀</span><span class="right">▶</span><i></i></div></div>
+    <div class="driveHand"><div id="gearSelect" role="group" aria-label="Fahrtrichtung"><button data-gear="-1" aria-pressed="false">R</button><button data-gear="0" aria-pressed="true">N</button><button data-gear="1" aria-pressed="false">D</button></div><small>GAS / BREMSE · GANG</small><div class="stick" id="drivePedal" aria-label="Oben Gas, unten Bremse, links Rückwärtsgang, rechts Vorwärtsgang"><span class="up">GAS</span><span class="down">BREMSE</span><span class="left">R</span><span class="right">D</span><i></i></div></div>
+  </div>
 </div>
 <div id="over" hidden><div class="box"><h2>Game Over</h2><p id="overMsg" style="margin:0"></p><button class="pri" id="bRestart" style="background:var(--red);border-color:#ff5148">Neustart in Ruhelage</button></div></div>
 <div id="success" hidden><div class="box"><h2>Einsatz erfolgreich</h2><p id="successMsg"></p><button id="bNext">Nächster Einsatz</button><button id="bRepeat">Einsatz wiederholen</button></div></div>
@@ -569,7 +608,7 @@ function loadScenario(i, seed) {
     if(!E){$('load').textContent='Kein geeigneter DLK-Stellplatz gefunden.';return;}
     if(G.S)for(const p of G.S.persons)if(p.fig?.parent===korb)korb.remove(p.fig);
     G.scen=i;G.S=S;G.sol=sol;G.refE=E;
-    G.phase='planning';G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;
+    G.phase='planning';G.driving=null;G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;
     buildWorld(S);resetMission();
     beginPlanning(false);
     $('scen').value = String(i);
@@ -596,7 +635,7 @@ function beginPlanning(relocate){
   if(relocate&&(!G.P||!isRest()||occupied()!==1||G.transfers.length||!G.motor||G.over||G.complete))return false;
   const previous=G.P;
   stopMovement();clearControls();clearWalkInput();G.phase='planning';G.motor=false;G.stage=0;G.stop=null;G.stopT=0;
-  G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;truck.visible=false;turret.visible=false;drawSetupPreview(null);
+  G.driving=null;G.E=null;G.P=null;G.pose=null;G.contour=[];G.draft=null;truck.visible=false;turret.visible=false;drawSetupPreview(null);
   const S=G.S,tp=S.persons[awaiting()[0]??0]?.W??[S.W/2,S.y.F];
   let cand;
   if(relocate&&previous){
@@ -612,6 +651,7 @@ function beginPlanning(relocate){
 }
 function renderPlanning(){
   const planning=G.phase==='planning',d=G.draft;
+  document.body.classList.toggle('driving',G.phase==='driving');$('driveHUD').hidden=G.phase!=='driving';
   $('setupCard').hidden=!planning;
   updateWalkHUD();
   document.querySelector('[data-cam="korb"]').disabled=planning;
@@ -623,7 +663,7 @@ function renderPlanning(){
     status.className='';status.textContent='Gehe zum geplanten Drehkranz.';
   }else{
     const r=d.result;status.className=r.ok?(r.warnings.length?'warn':'ok'):'bad';
-    status.textContent=r.ok?(r.warnings.length?'Aufstellbar · '+r.warnings[0]:'Fahrzeug und Stützen passen. Aufstellung bestätigen.'):'Nicht aufstellbar · '+r.reason;
+    status.textContent=r.ok?(r.warnings.length?'Aufstellbar · '+r.warnings[0]:'Fahrzeug und Stützen passen. Anfahrt starten.'):'Nicht aufstellbar · '+r.reason;
     $('setupAngle').textContent=`Richtung ${Math.round((deg(d.th)+360)%360)}°`;
   }
   $('bMark').textContent=G.cam==='walk'?'Drehkranz hier setzen':'Zu Fuß neu setzen';
@@ -647,12 +687,32 @@ function confirmSetup(){
   if(G.phase!=='planning'||!G.draft)return false;
   const {x,y,th}=G.draft,r=D.checkSetup(G.S,x,y,th);
   if(!r.ok){setDraft(x,y,th);return false;}
-  const E=evaluate(G.S,x,y,th);
-  installPosition(E);sceneCenter(G.P);setCam('orbit');renderPanel();
-  // Poor reachability isn't an invalid setup: let the player assess and move.
+  const route=D.driveApproach(G.S,{x,y,th});
+  if(!route){$('setupStatus').className='warn';$('setupStatus').textContent='Kein Einweisweg gefunden. Stellpunkt oder Richtung ändern.';return false;}
+  const p={...route.spawn};
+  G.driving={...p,gear:0,velocity:0,steer:0,path:route.path,origin:p,segmentStart:p,cursor:0,travel:0,notice:'',replanAt:0,needsRoute:false};
+  G.phase='driving';G.motor=false;G.P=null;G.pose=null;supG.clear();truck.visible=true;turret.visible=true;
+  clearControls();applyDrivingPose();setCam('driver');renderDrivingHUD(true);return true;
+}
+function applyDrivingPose(){
+  const p=G.driving;if(!p)return;
+  truck.position.copy(V(p.x,p.y));truck.rotation.y=-p.th;
+  turret.position.copy(V(p.x,p.y,VEH.pivotH));turret.rotation.y=-p.th;
+  main.rotation.z=0;secs.forEach((s,k)=>s.position.x=SEC0+k*(VEH.Lmin-(SEC0+SEC))/3);
+  arm.position.x=ladderJointL(VEH.Lmin);arm.rotation.z=0;korb.position.x=VEH.arm;korb.rotation.z=0;
+}
+function confirmArrival(){
+  const p=G.driving,d=G.draft;
+  if(G.phase!=='driving'||!p||!d||!G.motor||Math.abs(p.velocity)>.02||p.gear!==0||!D.drivingArrived(p,d))return false;
+  const r=D.checkSetup(G.S,p.x,p.y,p.th);if(!r.ok){p.notice=r.reason;return false;}
+  const E=evaluate(G.S,p.x,p.y,p.th);installPosition(E);G.driving=null;sceneCenter(G.P);setCam('orbit');renderPanel();
   const accessible=awaiting().filter(i=>E.res[i]?.ok).length;
   setStop(accessible?`Aufgebaut · ${accessible}/${awaiting().length} offene Personen anleiterbar.`:'Aufgestellt, aber kein offenes Rettungsfenster erreichbar. Neue Aufstellung wählen.',accessible?'ok':'warn',6);
   return true;
+}
+function backToPlanning(){
+  if(G.phase!=='driving'||Math.abs(G.driving.velocity)>.02)return;
+  const d=G.draft;beginPlanning(false);setDraft(d.x,d.y,d.th,true);
 }
 $('bMark').onclick=markHere;
 $('bTurnLeft').onclick=()=>G.draft&&setDraft(G.draft.x,G.draft.y,G.draft.th-rad(15));
@@ -687,6 +747,7 @@ function renderPanel(){
 }
 function syncMotorUI(){
   if(!G.P)return;
+  $('bSoundPanel').textContent=engineAudio.muted?'Ton aus':'Ton an';$('bSoundPanel').setAttribute('aria-pressed',String(!engineAudio.muted));
   const stopped=!G.motor,locked=G.over||G.complete||stopped, busy=G.transfers.length>0;
   $('bed').classList.toggle('motor-off',stopped);
   $('bMotor').innerHTML=stopped?'Motor<br>Start':'Motor<br>Stopp';
@@ -741,16 +802,17 @@ function setStop(m,kind='warn',seconds=3) { G.stop=m;G.stopKind=kind;G.stopT=sec
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
 function setCam(c) {
   if(G.phase==='planning'&&c==='korb')return;
+  if(G.phase==='driving'&&c!=='driver'||c==='driver'&&G.phase!=='driving')return;
   clearWalkInput();clearControls();
   G.cam=c;controls.enabled=c==='orbit';
-  const planning=G.phase==='planning';
-  $('bed').hidden=planning||c!=='korb';$('panel').hidden=planning||c!=='orbit';$('hint').hidden=planning||c!=='orbit';
+  const planning=G.phase==='planning',driving=G.phase==='driving';
+  $('bed').hidden=planning||driving||c!=='korb';$('panel').hidden=planning||driving||c!=='orbit';$('hint').hidden=planning||driving||c!=='orbit';
   renderPlanning();
   document.querySelectorAll('[data-cam]').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === c));
   if (c === 'korb') G.look = { yaw: korbYaw(), pitch: -0.18 };
-  camera.fov = c === 'orbit' ? 55 : 72; frameProjection();
+  camera.fov = c === 'orbit' ? 55 : c==='driver'?78:72; frameProjection();
   if (c === 'orbit' && G.center) resetOrbit();
-  $('hint').innerHTML = { orbit: '<b>Umlauf:</b> ziehen = drehen, zwei Finger / Mausrad = zoomen, rechte Maustaste = verschieben.', walk: '<b>Zu Fuß:</b> Joystick oder WASD = gehen, Szene ziehen = umsehen.', korb: '' }[c];
+  $('hint').innerHTML = { orbit: '<b>Umlauf:</b> ziehen = drehen, zwei Finger / Mausrad = zoomen, rechte Maustaste = verschieben.', walk: '<b>Zu Fuß:</b> Joystick oder WASD = gehen, Szene ziehen = umsehen.', korb: '',driver:'' }[c];
 }
 
 // ---------------------------------------------------------------------
@@ -770,7 +832,7 @@ function updateWalkHUD(){
   }else el.style.removeProperty('--walk-bottom');
 }
 function clearWalkInput(){drag=null;walkStick.reset();$('walkLook').classList.remove('active');}
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk') { e.preventDefault(); if (!e.repeat) nextLimit(); } if(e.key.toLowerCase()==='m'&&!e.repeat)toggleMotor(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'BUTTON') return; keys[e.key.toLowerCase()] = true; if (e.key === ' ' && G.cam !== 'walk' && G.cam!=='driver') { e.preventDefault(); if (!e.repeat) nextLimit(); } if(e.key.toLowerCase()==='m'&&!e.repeat)toggleMotor(); if(G.phase==='driving'&&!e.repeat){if(e.key.toLowerCase()==='r')setGear(-1);if(e.key.toLowerCase()==='n')setGear(0);if(e.key.toLowerCase()==='f')setGear(1);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();} });
 function stick(el) {
   const s = { x: 0, y: 0, id: null }, knob = el.querySelector('i');
   const move = e => { if (e.pointerId !== s.id) return; const r = el.getBoundingClientRect(), rr = r.width / 2; let dx = (e.clientX - r.left - rr) / (rr * 0.8), dy = (e.clientY - r.top - rr) / (rr * 0.8); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } s.x = dx; s.y = -dy; knob.style.transform = `translate(${dx * rr * 0.55}px,${dy * rr * 0.55}px)`; };
@@ -783,7 +845,7 @@ function stick(el) {
   s.reset=()=>{s.id=null;s.x=s.y=0;knob.style.transform='';el.classList.remove('active');};
   return s;
 }
-const stL = stick($('stL')), stR = stick($('stR')), walkStick=stick($('walkStick'));
+const stL = stick($('stL')), stR = stick($('stR')), walkStick=stick($('walkStick')), steering=stick($('driveSteer')), pedal=stick($('drivePedal'));
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateWalkHUD).observe($('setupCard'));
 $('bGrenze').onclick=$('bLimit').onclick=()=>nextLimit();
 $('bMotor').onclick=$('bMotorPanel').onclick=()=>toggleMotor();
@@ -793,7 +855,7 @@ function nextLimit(){
   if(G.stage<STAGES.length-1&&STAGES[G.stage+1]>=occupied()){G.stage++;setStop(`Freigestellt: ${activeLimit()} Personen`,'ok');renderPanel();}
   else setStop('Keine weitere Freistellung bei dieser Korbbelegung.');
 }
-function clearControls(){stL.reset();stR.reset();for(const k in keys)keys[k]=false;}
+function clearControls(){stL.reset();stR.reset();steering.reset();pedal.reset();for(const k in keys)keys[k]=false;}
 function slotPosition(slot){return new THREE.Vector3(.65,-VEH.korbDrop+.04,slot===0?-.53:.53);}
 function animateTransfer(i,kind,end,slot){
   const p=G.S.persons[i],fig=p.fig;
@@ -807,7 +869,9 @@ function finishMission(){
   $('success').hidden=false;renderPanel();
 }
 function toggleMotor(){
+  if(G.phase==='driving'){toggleDriveMotor();return;}
   if(!G.P||G.complete||G.over||G.transfers.length)return;
+  unlockAudio();
   if(!G.motor){G.motor=true;clearControls();setStop('Motor an. Leiter steuerbar.','ok');renderPanel();return;}
   G.motor=false;stopMovement();clearControls();applyPose();
   const k=kin(G.pose),passengers=aboard(),points=groundExitPoints(G.S,G.P,G.pose,passengers.length,k,G.contour);
@@ -870,7 +934,7 @@ addEventListener('blur', () => { clearWalkInput();clearControls(); });
 // a gesture starting on walkStick can move the player. Pointer capture
 // keeps the roles unchanged even when either finger leaves its region.
 cv.addEventListener('pointerdown',e=>{
-  if(G.cam==='orbit'||drag||e.button!==0)return;
+  if(G.cam==='orbit'||G.cam==='driver'||drag||e.button!==0)return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,cam:G.cam};
   cv.setPointerCapture(e.pointerId);if(G.cam==='walk')$('walkLook').classList.add('active');e.preventDefault();
 });
@@ -991,6 +1055,196 @@ function hud(k, R, Rm, c, win) {
 }
 
 // ---------------------------------------------------------------------
+// Driver input, independent steering and accelerator fingers.
+// The arrows are instructions only. No path node ever sets vehicle pose.
+// ---------------------------------------------------------------------
+function setGear(g){
+  const p=G.driving;if(G.phase!=='driving'||!p)return false;
+  if(Math.abs(p.velocity)>.02){p.notice='Zum Schalten anhalten';p.noticeT=1.5;return false;}
+  p.gear=g;p.notice='';renderDrivingHUD(true);return true;
+}
+function toggleDriveMotor(){
+  const p=G.driving;if(!p)return;
+  unlockAudio();G.motor=!G.motor;
+  if(!G.motor){p.velocity=0;p.gear=0;pedal.reset();steering.reset();}
+  p.notice='';renderDrivingHUD(true);
+}
+$('bDriveMotor').onclick=toggleDriveMotor;
+$('bDriveBack').onclick=backToPlanning;
+$('bArrive').onclick=confirmArrival;
+document.querySelectorAll('[data-gear]').forEach(b=>b.onclick=()=>setGear(+b.dataset.gear));
+$('bDriveSound').onclick=()=>{unlockAudio();engineAudio.muted=!engineAudio.muted;renderDrivingHUD(true);};
+$('bSoundPanel').onclick=()=>{unlockAudio();engineAudio.muted=!engineAudio.muted;syncMotorUI();};
+const approachAngle=(a,b,t)=>a+angDiff(b,a)*t;
+function drivingAdvice(p){
+  const d=G.draft,n=p.path?.[p.cursor];
+  const distance=Math.hypot(p.x-d.x,p.y-d.y),angle=Math.abs(deg(angDiff(p.th,d.th)));
+  if(D.drivingArrived(p,d)){
+    const valid=D.checkSetup(G.S,p.x,p.y,p.th).ok;
+    if(valid)return {done:true,dir:0,steer:0,distance,angle,detail:'Anhalten · N wählen · aufbauen'};
+  }
+  if(!n)return {done:false,dir:0,steer:0,distance,angle,detail:p.lastRouteFail?'Kein Einweisweg. Neu rangieren oder Stellpunkt ändern.':'Einweisweg wird neu berechnet'};
+  // Estimate progress along the active constant-curvature segment.
+  const a=p.segmentStart,dx=n.x-a.x,dy=n.y-a.y,len=Math.hypot(dx,dy)||.001;
+  const along=((p.x-a.x)*dx+(p.y-a.y)*dy)/len;
+  const t=clamp(along/len,0,1),expected=D.driveAdvance(a,n.dir*n.metres*t,n.steer);
+  const heading=angDiff(expected.th,p.th),lat=-(p.x-expected.x)*Math.sin(expected.th)+(p.y-expected.y)*Math.cos(expected.th);
+  // Reverse steering correctly changes the direction of heading correction.
+  const correction=n.dir*heading*1.35-lat*.38;
+  const steer=clamp(n.steer+correction,-1,1);
+  return {dir:n.dir,steer,distance,angle,along,len,expected,heading,lat,detail:distance<3?'Langsam an den Drehkranzpunkt':'Einweiser folgen'};
+}
+function updateDriveRoute(p,dt){
+  p.replanAt=Math.max(0,p.replanAt-dt);
+  let advice=drivingAdvice(p);
+  if(advice.done)return advice;
+  let n=p.path?.[p.cursor];
+  if(n&&advice.along>=advice.len-.035&&Math.abs(advice.lat)<.5&&Math.abs(advice.heading)<rad(12)){
+    p.segmentStart=n;p.cursor++;
+    advice=drivingAdvice(p);n=p.path?.[p.cursor];
+  }
+  const drift=n&&(Math.abs(advice.lat)>.65||Math.abs(advice.heading)>rad(16)||advice.along<-.65||advice.along>advice.len+.7);
+  if(!n||drift)p.needsRoute=true;
+  // Do not block animation repeatedly while the vehicle is moving. Replan
+  // after braking from the real vehicle pose, never from a snapped position.
+  if(p.needsRoute&&Math.abs(p.velocity)<.025&&p.replanAt===0&&(!p.lastRouteFail||Math.hypot(p.x-p.lastRouteFail.x,p.y-p.lastRouteFail.y)>.3||Math.abs(angDiff(p.th,p.lastRouteFail.th))>rad(4))){
+    p.replanAt=2;p.needsRoute=false;
+    const route=D.driveRoute(G.S,{x:p.x,y:p.y,th:p.th},G.draft);
+    if(route?.length){p.lastRouteFail=null;p.path=route;p.cursor=0;p.segmentStart={x:p.x,y:p.y,th:p.th};advice=drivingAdvice(p);}
+    else{p.lastRouteFail={x:p.x,y:p.y,th:p.th};p.path=[];p.cursor=0;p.needsRoute=true;advice={...advice,dir:0,steer:0,detail:'Kein Einweisweg. Stellpunkt ändern oder neu rangieren.'};}
+  }
+  return advice;
+}
+let driveHudT=0;
+function stepDriving(dt){
+  const p=G.driving;if(!p)return;
+  p.noticeT=Math.max(0,(p.noticeT||0)-dt);
+  if(!p.noticeT)p.notice='';
+  // The same right-hand control can shift by swiping sideways at a standstill.
+  if(pedal.id!==null&&Math.abs(pedal.x)>.70&&Math.abs(pedal.y)<.32){
+    const g=pedal.x>0?1:-1;if(g!==p.gear&&Math.abs(p.velocity)<.02)setGear(g);
+  }
+  const steerInput=steering.id!==null?steering.x:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  p.steer=Math.abs(steerInput)<.10?0:clamp(steerInput,-1,1);
+  let gas=pedal.id!==null?Math.max(0,pedal.y):keys.w||keys.arrowup?1:0;
+  let brake=pedal.id!==null?Math.max(0,-pedal.y):keys.s||keys.arrowdown||keys[' ']?1:0;
+  if(gas<.10)gas=0;
+  if(!G.motor||!p.gear||document.hidden)gas=0;
+  const want=p.gear*D.DRIVE.maxSpeed*gas;
+  const rate=brake>.08?4:gas?1.9:2.8;
+  const target=brake>.08?0:want;
+  p.velocity+=clamp(target-p.velocity,-rate*dt,rate*dt);
+  if(Math.abs(p.velocity)<.007)p.velocity=0;
+  if(p.velocity){
+    const move=D.driveAdvance(p,p.velocity*dt,p.steer),issue=D.driveIssue(G.S,move);
+    if(issue){p.velocity=0;p.notice='Halt · '+issue;p.noticeT=1.2;}
+    else{p.x=move.x;p.y=move.y;p.th=move.th;}
+  }
+  applyDrivingPose();p.advice=updateDriveRoute(p,dt);
+  if((driveHudT-=dt)<=0){renderDrivingHUD();driveHudT=.10;}
+}
+function renderDrivingHUD(force=false){
+  const p=G.driving;if(!p)return;
+  const a=p.advice||drivingAdvice(p),stopped=Math.abs(p.velocity)<.02,ready=a.done&&stopped&&p.gear===0&&G.motor;
+  let dir=a.dir>0?'Vorwärts':'Rückwärts',detail=a.detail,go=a.dir>0?'↑':'↓',steer=Math.abs(a.steer)<.13?'│':a.steer>0?'→':'←',kind='go';
+  const steerText=Math.abs(a.steer)<.13?'Gerade':(Math.abs(a.steer)>.72?'Stark ':'Leicht ')+(a.steer>0?'rechts':'links');
+  if(!G.motor){dir='Motor starten';go='■';steer='–';kind='stop';detail='Motor aus';}
+  else if(a.done){dir=ready?'Position erreicht':'Halt';go=ready?'✓':'■';steer='–';kind=ready?'done':'stop';detail=a.detail;}
+  else if(p.notice){dir='Halt';go='■';steer='–';kind='stop';detail=p.notice;}
+  else if(p.needsRoute||!a.dir){dir='Halt';go='■';steer='–';kind='stop';detail=a.detail;}
+  else if(p.gear!==a.dir){dir=stopped?(a.dir>0?'D wählen':'R wählen'):'Halt · Gang wechseln';go=stopped?(a.dir>0?'↑':'↓'):'■';steer='–';kind=stopped?'go':'stop';detail=stopped?'Richtung wählen':'Bremsen, dann umschalten';}
+  else detail=steerText+' · '+(a.distance<3?'langsam':'Schrittgeschwindigkeit');
+  $('guide').dataset.kind=kind;$('guideGo').textContent=go;$('guideSteer').textContent=steer;$('guideDir').textContent=dir;$('guideDetail').textContent=detail;
+  $('driveReadout').textContent=`${p.gear===0?'N':p.gear>0?'D':'R'} · ${nf(Math.abs(p.velocity)*3.6)} km/h · ${nf(a.distance)} m · ${Math.round(a.angle)}°`;
+  $('bDriveMotor').textContent=G.motor?'Motor Stopp':'Motor Start';$('bDriveMotor').classList.toggle('off',!G.motor);
+  $('bDriveSound').textContent=engineAudio.muted?'Ton aus':'Ton an';$('bDriveSound').setAttribute('aria-pressed',String(!engineAudio.muted));
+  $('bDriveBack').hidden=!stopped;$('bArrive').hidden=!ready;
+  document.querySelectorAll('[data-gear]').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.gear===p.gear));b.disabled=!stopped;});
+}
+
+// Mirrors are live rear-facing views of the same 3D world, horizontally
+// mirrored in a texture pass. No second renderer/context is needed on iOS.
+const mirrorCamera=new THREE.PerspectiveCamera(68,.75,.10,100);
+const mirrorTarget=new THREE.WebGLRenderTarget(128,176,{depthBuffer:true});
+const mirrorScene=new THREE.Scene(),mirrorScreenCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
+mirrorTarget.texture.repeat.x=-1;mirrorTarget.texture.offset.x=1;
+mirrorScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:mirrorTarget.texture,depthTest:false,depthWrite:false,toneMapped:false})));
+mirrorScreenCamera.position.z=1;
+function renderMirrors(){
+  const p=G.driving;if(!p)return;const f=D.frame(p.x,p.y,p.th),shadow=renderer.shadowMap.autoUpdate,auto=renderer.autoClear;
+  renderer.shadowMap.autoUpdate=false;
+  for(const [id,side] of [['mirrorL',-1],['mirrorR',1]]){
+    const r=$(id).getBoundingClientRect(),w=Math.max(1,Math.floor(r.width-8)),h=Math.max(1,Math.floor(r.height-8));
+    if(w<10||h<10)continue;
+    const mw=Math.min(160,w),mh=Math.min(190,h);
+    if(mirrorTarget.width!==mw||mirrorTarget.height!==mh)mirrorTarget.setSize(mw,mh);
+    mirrorCamera.aspect=w/h;mirrorCamera.updateProjectionMatrix();
+    const [x,y]=f.W(VEH.len-VEH.rear-.45,side*(VEH.wid/2+.24)),yaw=p.th+PI-side*.23;
+    mirrorCamera.position.copy(V(x,y,2.38));mirrorCamera.lookAt(V(x+Math.cos(yaw)*10,y+Math.sin(yaw)*10,1.35));
+    renderer.setRenderTarget(mirrorTarget);renderer.setScissorTest(false);renderer.autoClear=true;renderer.render(scene,mirrorCamera);
+    renderer.setRenderTarget(null);
+    const sx=Math.round(r.left+4),sy=Math.round(innerHeight-r.bottom+4);
+    renderer.setViewport(sx,sy,w,h);renderer.setScissor(sx,sy,w,h);renderer.setScissorTest(true);renderer.autoClear=false;
+    renderer.render(mirrorScene,mirrorScreenCamera);
+  }
+  renderer.setViewport(0,0,innerWidth,innerHeight);renderer.setScissorTest(false);renderer.autoClear=auto;renderer.shadowMap.autoUpdate=shadow;
+}
+
+// Self-contained procedural six-cylinder diesel. Synthetic firing harmonics,
+// filtered mechanical noise and starter transient need no media file/network.
+const engineAudio={ctx:null,master:null,osc:null,noise:null,filter:null,rumble:null,rpm:0,lastOn:false,muted:false,state:'off'};
+function unlockAudio(){
+  const a=engineAudio;
+  try{
+    if(!a.ctx){
+      const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+      const c=a.ctx=new C(),master=a.master=c.createGain();master.gain.value=0;master.connect(c.destination);
+      const osc=a.osc=c.createOscillator(),real=new Float32Array(13),imag=new Float32Array(13);
+      for(let i=1;i<real.length;i++)imag[i]=(i%3===0?.85:.58)/Math.pow(i,.78);
+      osc.setPeriodicWave(c.createPeriodicWave(real,imag));osc.frequency.value=32.5;
+      const low=c.createBiquadFilter();low.type='lowpass';low.frequency.value=440;low.Q.value=.8;
+      const vg=c.createGain();vg.gain.value=.55;osc.connect(low).connect(vg).connect(master);osc.start();a.filter=low;
+      const noise=a.noise=c.createBufferSource(),buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buf.getChannelData(0);
+      let z=0;for(let i=0;i<data.length;i++){z=(z+.037*(Math.random()*2-1))/.0375/28;data[i]=clamp(z*3,-1,1);}
+      noise.buffer=buf;noise.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=210;bp.Q.value=.7;
+      const ng=c.createGain();ng.gain.value=.32;noise.connect(bp).connect(ng).connect(master);noise.start();a.rumble=bp;
+    }
+    if(a.ctx.state==='suspended'||a.ctx.state==='interrupted')a.ctx.resume().catch(()=>{});
+  }catch(e){/* Audio is optional; the simulator remains operable. */}
+}
+function starterSound(){
+  const a=engineAudio,c=a.ctx;if(!c||a.muted)return;
+  const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+  o.type='sawtooth';o.frequency.setValueAtTime(78,c.currentTime);o.frequency.exponentialRampToValueAtTime(132,c.currentTime+.38);
+  f.type='lowpass';f.frequency.value=580;g.gain.setValueAtTime(.02,c.currentTime);g.gain.linearRampToValueAtTime(.14,c.currentTime+.06);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.45);
+  o.connect(f).connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.46);
+}
+function updateEngineSound(dt,before){
+  const a=engineAudio,active=G.motor&&(G.phase==='driving'||G.phase==='rescue')&&!document.hidden;
+  let moving=false;
+  if(before&&G.pose)moving=Math.abs(angDiff(before.az,G.pose.az))+Math.abs(before.a-G.pose.a)+Math.abs(before.L-G.pose.L)+Math.abs(before.bend-G.pose.bend)>.0001;
+  let rpm=0,state='off';
+  if(active){
+    if(G.phase==='driving'){
+      const v=Math.abs(G.driving.velocity);rpm=650+v/D.DRIVE.maxSpeed*510;state=v>.02?'driving':'idle';
+    }else if(moving){rpm=1550;state='hydraulics';}
+    else if(G.cam==='korb'){rpm=1050;state='pto';}
+    else{rpm=680;state='idle';}
+  }
+  a.state=state;
+  if(active&&!a.lastOn&&a.ctx)starterSound();
+  a.lastOn=active;a.rpm+=(rpm-a.rpm)*Math.min(1,dt*(active?3:5));
+  if(!a.ctx)return;
+  const t=a.ctx.currentTime;
+  a.osc.frequency.setTargetAtTime(Math.max(8,a.rpm/20),t,.055);
+  a.filter.frequency.setTargetAtTime(310+a.rpm*.22,t,.12);a.rumble.frequency.setTargetAtTime(130+a.rpm*.09,t,.12);
+  a.master.gain.setTargetAtTime(a.muted||document.hidden?0:active?(.13+a.rpm/14000):0,t,active?.075:.16);
+}
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+document.addEventListener('keydown',unlockAudio);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&engineAudio.ctx){engineAudio.master.gain.cancelScheduledValues(engineAudio.ctx.currentTime);engineAudio.master.gain.setValueAtTime(0,engineAudio.ctx.currentTime);}});
+
+// ---------------------------------------------------------------------
 //  Hauptschleife
 // ---------------------------------------------------------------------
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; frameProjection();updateWalkHUD(); }
@@ -1001,7 +1255,10 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!G.S) return;
+  const before=G.pose?{...G.pose}:null;
   if(G.phase==='rescue'&&G.P){if(G.cam!=='walk')driveStep(dt,readInput());stepPose(dt);applyPose();updateTransfers(dt);}
+  if(G.phase==='driving')stepDriving(dt);
+  updateEngineSound(dt,before);
   if (G.stopT > 0) G.stopT -= dt;
   // Freistellung bleibt bewusst aktiv; beim Einstieg wird sie falls nötig
   // sofort auf die zulässige Korbbelegung zurückgesetzt.
@@ -1019,6 +1276,9 @@ function loop(now) {
     if (!blocked(G.S, w.x + dx, w.y)) w.x += dx; if (!blocked(G.S, w.x, w.y + dy)) w.y += dy;
     camera.position.copy(V(w.x, w.y, 1.75));
     camera.lookAt(tmp.copy(V(w.x + cx * Math.cos(w.pitch), w.y + cy * Math.cos(w.pitch), 1.75 + Math.sin(w.pitch))));
+  } else if(G.cam==='driver'){
+    const p=G.driving, f=D.frame(p.x,p.y,p.th),[x,y]=f.W(VEH.len-VEH.rear+.13,-.62);
+    camera.position.copy(V(x,y,2.50));camera.lookAt(V(x+Math.cos(p.th)*12,y+Math.sin(p.th)*12,1.30));
   } else if (G.cam === 'korb') {
     const eye = korb.localToWorld(tmp.set(0.12, -VEH.korbDrop + 1.75, 0)).clone();
     const yaw = G.pose.az + G.look.yaw, pc = Math.cos(G.look.pitch);
@@ -1031,7 +1291,11 @@ function loop(now) {
     s.position.copy(V(d.sm.W[0] + f.n[0] * ld + f.td[0] * wob, d.sm.W[1] + f.n[1] * ld + f.td[1] * wob, z)); s.scale.set(sz, sz, 1); s.material.opacity = (d.fire ? 0.8 : 0.55) * Math.sin(ph * PI); }
   for (const p of G.S.persons) if (p.fig && G.people[G.S.persons.indexOf(p)]==='waiting') p.fig.userData.arm.rotation.z = -0.5 - Math.sin(t * 6 + p.t) * 0.5;
   if(G.phase==='rescue'&&G.P&&(statT-=dt)<=0){status();statT=.1;}
+  // The simplified folded basket would occlude the whole virtual windscreen.
+  // Cut it away only from the driver camera; retain the physical footprint and mirrors.
+  if(G.cam==='driver')korb.visible=false;
   renderer.render(scene, camera);
+  if(G.cam==='driver'){korb.visible=true;renderMirrors();}
   fpsN++; fpsT += dt;
   if (fpsT >= 1) { const i = renderer.info.render; $('fps').textContent = `${Math.round(fpsN / fpsT)} fps · ${i.calls} Draw Calls · ${Math.round(i.triangles / 1000)}k Dreiecke`; fpsN = 0; fpsT = 0; }
 }
@@ -1047,7 +1311,7 @@ function start(d) {
 }
 window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, cam: G.cam, seed: G.S && G.S.seed }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit, setDraft, confirmSetup, beginPlanning, markHere, setSpeed };
+window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit, setDraft, confirmSetup, beginPlanning, markHere, setSpeed, confirmArrival, stepDriving, setGear, toggleDriveMotor, drivingAdvice, engineAudio };
 }
 </script>
 </body>
