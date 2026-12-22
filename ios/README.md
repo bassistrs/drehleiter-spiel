@@ -238,3 +238,11 @@ Sim-Kern: Leiterdrehpunkt 2,65 m (vorher 2,85), Fahrerhausdach 2,58 m
 Stellplätze, Anleiterarten und Punkte der Referenzlösungen sind unverändert,
 Zeiten höchstens 1 s länger. Regression: `node tools/check-model.cjs`.
 Auf dem iPhone bitte fps in Umlauf und Korb ablesen (Modell ca. 7.400 Dreiecke).
+
+## Grafik-Pass und korrigierte Abstützung (OTA 10)
+
+Siehe `docs/asset-contract.md`, Abschnitt OTA 10. Das GLB bleibt offline
+in der HTML-Datei eingebettet. Fahrzeug- und Leiterdrehpunkte, Anleiterlogik,
+Rettungs- und Einweisabläufe bleiben erhalten. Die Stützen-Eigenkontur wurde
+an die neue Darstellung angepasst. Die tatsächliche iPhone-Bildrate, Nahansicht
+von vier Stützen und Rollbewegung müssen im Gerätetest geprüft werden.

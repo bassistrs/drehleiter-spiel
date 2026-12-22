@@ -90,6 +90,19 @@ if (box.korb) {
   chk(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.min[1]) <= VEH.totalLen - VEH.rear + eps, `Korb eingeklappt vorn ${f(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.min[1]))} ≤ Gesamtlänge (${f(VEH.totalLen - VEH.rear)})`);
   chk(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.max[1]) >= VEH.len - VEH.rear + 0.05, `Korb eingeklappt hinten ${f(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.max[1]))} vor der Fahrerhausfront (${f(VEH.len - VEH.rear)})`);
 }
+// A bounding-box check alone missed the white contour stripe crossing the rear tyre in OTA 9.
+// Read the actual triangle indices and POSITION values of the white truck material,
+// and reject any side-facing strip whose bounding box spans the tyre opening.
+const binStart=20+glb.readUInt32LE(12)+8;
+function values(index){const a=J.accessors[index],v=J.bufferViews[a.bufferView],base=binStart+(v.byteOffset||0)+(a.byteOffset||0),n=a.type==='VEC3'?3:1,bytes=a.componentType===5125||a.componentType===5126?4:a.componentType===5123?2:1,stride=v.byteStride||n*bytes,read=a.componentType===5126?'readFloatLE':a.componentType===5125?'readUInt32LE':a.componentType===5123?'readUInt16LE':'readUInt8';return Array.from({length:a.count},(_,i)=>Array.from({length:n},(_,k)=>glb[read](base+i*stride+k*bytes)));}
+const truckRoot=roots.find(n=>n.name==='DLK_truck'),ax=VEH.rearOverhang-VEH.rear;let stripeHits=0,whiteTriangles=0;
+for(const ci of truckRoot.children){const c=J.nodes[ci];if(c.mesh===undefined)continue;for(const pr of J.meshes[c.mesh].primitives){if(J.materials[pr.material]?.name!=='DLK_Weiss')continue;const pos=values(pr.attributes.POSITION),ids=pr.indices===undefined?pos.map((_,i)=>i):values(pr.indices).map(v=>v[0]);for(let i=0;i<ids.length;i+=3){whiteTriangles++;const pts=ids.slice(i,i+3).map(j=>pos[j]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),zs=pts.map(p=>p[2]);if(Math.min(...xs)<ax+.50&&Math.max(...xs)>ax-.50&&Math.min(...ys)<1.02&&Math.max(...ys)>.05&&(Math.min(...zs)>1.18||Math.max(...zs)<-1.18))stripeHits++;}}}
+chk(whiteTriangles>0&&stripeHits===0,`Weiße Kontur kreuzt keine hintere Radöffnung (${stripeHits} störende Dreiecke)`);
+const sm=VEH.supportMount;
+chk(sm.height<1&&sm.height>sm.head&&sm.side<VEH.extMin,`Stützenansatz am Fahrgestell (${sm.height} m), nicht im Geräteraum`);
+const P={px:0,py:0,th:0,sup:Object.fromEntries(['VL','VR','HL','HR'].map(k=>[k,{ext:VEH.extMax}]))};
+const supportBoxes=require(path.join(root,'prototypes/shared/sim.js')).vehicleContour(P).filter(b=>b.name==='Abstützung');
+chk(supportBoxes.length===32&&supportBoxes.every(b=>b.z1<1), 'Eigenkontur übernimmt den abgesenkten Stützenansatz');
 const kb = glb.length / 1024;
 chk(tris <= C.MAX_TRIS, `Dreiecke gesamt ${Math.round(tris)} ≤ ${C.MAX_TRIS}`);
 chk(kb <= C.MAX_KB, `GLB ${kb.toFixed(0)} KB ≤ ${C.MAX_KB} KB`);

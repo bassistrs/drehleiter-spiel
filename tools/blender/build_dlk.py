@@ -230,7 +230,7 @@ T = "truck"
 
 # Rahmen
 for s in (1, -1):
-    box(T, "schwarz", REAR + 0.1, FRONT - 0.3, s * 0.38, s * 0.48, 0.72, 0.98, "rahmen")
+    box(T, "schwarz", REAR + 0.1, FRONT - 0.3, s * 0.30, s * 0.40, 0.70, 0.98, "rahmen")
 
 # Fahrerhaus: Seitenprofil mit geneigter Front
 cab_bot = 1.06
@@ -285,10 +285,24 @@ BX1 = CAB0 - 0.06                        # Ende Geräteraum (Fahrerhausrückwand
 HI0 = V["podestEnd"]                     # Beginn hoher Geräteraum
 HI_TOP = V["bodyTop"]                    # Oberkante hoher Geräteraum
 POD = V["podestTop"] - 0.1              # Riffelblech Podest; Drehkranz-Gehäuse reicht bis podestTop
-box(T, "rot", REAR, AR0, -W2, W2, 0.56, POD, "podest_heck")
+# Der Unterbau ist in Radlauf und Stützöffnungen unterbrochen; oberhalb
+# der Öffnungen bleibt der Geräteaufbau geschlossen. Keine Fläche kreuzt Reifen.
+SM = V["supportMount"]
+SLOT_HALF = SM["width"] / 2 + .055
+SLOT_TOP = SM["height"] + .18
+slots = sorted((a-SLOT_HALF, a+SLOT_HALF) for a in V["outA"].values())
+def lower_body(a, b, top, name):
+    box(T, "rot", a, b, -W2, W2, SLOT_TOP, top, name)
+    cursor = a
+    for lo, hi in slots:
+        if hi <= a or lo >= b: continue
+        if cursor < max(a,lo): box(T, "rot", cursor, max(a,lo), -W2, W2, .56, SLOT_TOP, name+"_unten")
+        cursor = min(b,max(cursor,hi))
+    if cursor < b: box(T, "rot", cursor, b, -W2, W2, .56, SLOT_TOP, name+"_unten")
+lower_body(REAR, AR0, POD, "podest_heck")
 box(T, "rot", AR0, AR1, -W2, W2, 1.14, POD, "podest_radlauf")
-box(T, "rot", AR1, HI0, -W2, W2, 0.56, POD, "podest_vorn")
-box(T, "rot", HI0, BX1, -W2, W2, 0.56, HI_TOP, "geraeteraum")
+lower_body(AR1, HI0, POD, "podest_vorn")
+lower_body(HI0, BX1, HI_TOP, "geraeteraum")
 box(T, "boden", REAR + 0.02, HI0, -W2 + 0.02, W2 - 0.02, POD, POD + 0.025, "podest_riffelblech")
 box(T, "alu", HI0, BX1 - 0.02, -W2 + 0.03, W2 - 0.03, HI_TOP, HI_TOP + 0.025, "geraeteraum_dach")
 # Riffelblech-Kante am Podestrand und Aufstiegstritte am Heck
@@ -305,16 +319,24 @@ def shutter(a, b, z0, z1):
         box(T, "alu_dunkel", a, b, s * (W2 + 0.004), s * (W2 + 0.03), z0, z0 + 0.04, "griffleiste")
 
 
-shutter(REAR + 0.06, AR0 - 0.06, 0.66, POD - 0.14)
+shutter(REAR + 0.06, AR0 - 0.06, SLOT_TOP + .025, POD - 0.14)
 shutter(AR0 + 0.06, AR1 - 0.06, 1.24, POD - 0.14)
 shutter(AR1 + 0.06, HI0 - 0.06, 0.66, POD - 0.14)
-shutter(HI0 + 0.1, BX1 - 0.1, 0.66, HI_TOP - 0.12)
+shutter(HI0 + 0.1, BX1 - 0.1, SLOT_TOP + .025, HI_TOP - 0.12)
 # Konturmarkierung (weiß): unten durchgehend, oben je Aufbauteil
-side_quads(T, "weiss", REAR, BX1, 0.58, 0.63, W2 + 0.006, name="kontur")
+# Konturmarkierung nur auf real vorhandenem Blech; Radlauf/Stützöffnungen aussparen.
+for a,b in [(REAR, AR0), (AR1, BX1)]:
+    cursor=a
+    for lo,hi in slots:
+        if hi<=a or lo>=b: continue
+        if cursor<max(a,lo): side_quads(T, "weiss", cursor,max(a,lo),.58,.63,W2+.006,name="kontur")
+        cursor=min(b,max(cursor,hi))
+    if cursor<b: side_quads(T, "weiss",cursor,b,.58,.63,W2+.006,name="kontur")
+side_quads(T, "weiss", AR0, AR1, 1.16, 1.21, W2+.006, name="kontur_radlauf")
 side_quads(T, "weiss", REAR, HI0, POD - 0.09, POD - 0.04, W2 + 0.006, name="kontur")
 side_quads(T, "weiss", HI0, BX1, HI_TOP - 0.08, HI_TOP - 0.03, W2 + 0.006, name="kontur")
 for x in (HI0 + 0.02, BX1 - 0.07):
-    side_quads(T, "weiss", x, x + 0.05, 0.63, HI_TOP - 0.03, W2 + 0.006, name="kontur")
+    side_quads(T, "weiss", x, x + 0.05, SLOT_TOP, HI_TOP - 0.03, W2 + 0.006, name="kontur")
 side_quads(T, "weiss", CAB0, FRONT - 0.05, cab_bot + 0.02, cab_bot + 0.08, 1.226, name="kontur_fh")
 # Radlauf-Kotflügel hinten
 for s in (1, -1):
@@ -332,10 +354,14 @@ box(T, "blau", REAR + 0.0, REAR + 0.14, 0.96, 1.1, 2.25, 2.37, "kennleuchte_heck
 
 # Räder: vorn einfach, hinten zwilling
 def wheel(x, y, wide):
-    cyl(T, "gummi", (x, y, WR), "y", WR, wide, 24, "reifen")
+    cyl(T, "gummi", (x, y, WR), "y", WR - .025, wide, 40, "reifen")
+    cyl(T, "gummi", (x, y, WR), "y", WR, wide-.065, 40, "laufflaeche")
     s = 1 if y > 0 else -1
     cyl(T, "alu", (x, y + s * (wide / 2 + 0.003), WR), "y", 0.29, 0.01, 20, "felge")
-    cyl(T, "alu_dunkel", (x, y + s * (wide / 2 + 0.02), WR), "y", 0.11, 0.04, 12, "nabe")
+    cyl(T, "alu_dunkel", (x, y + s * (wide / 2 + 0.02), WR), "y", 0.11, 0.04, 20, "nabe")
+    for i in range(8):
+        a=i*math.tau/8
+        cyl(T,"alu_dunkel",(x+math.cos(a)*.17,y+s*(wide/2+.011),WR+math.sin(a)*.17),"y",.023,.018,8,"radschraube")
 
 
 for s in (1, -1):
@@ -345,13 +371,17 @@ for s in (1, -1):
 cyl(T, "schwarz", (AX_R, 0, WR), "y", 0.09, 1.7, 10, "achse")
 cyl(T, "schwarz", (AX_F, 0, WR), "y", 0.07, 1.8, 10, "achse")
 
-# Stützkästen der X-Abstützung (Ausleger selbst kommen vom Spiel, variable Breite)
-for a in (V["outA"]["V"], V["outA"]["H"]):
-    box(T, "alu_dunkel", a - 0.2, a + 0.2, -W2 + 0.05, W2 - 0.05, 1.02, 1.42, "stuetzkasten")
-    for s in (1, -1):
-        quad(T, "warn", [(a - 0.2, s * (W2 - 0.045), 1.04), (a + 0.2, s * (W2 - 0.045), 1.04),
-                         (a + 0.2, s * (W2 - 0.045), 1.4), (a - 0.2, s * (W2 - 0.045), 1.4)][::(-1 if s > 0 else 1)],
-             uv=[(0, 0), (1.2, 0), (1.2, 1.1), (0, 1.1)][::(-1 if s > 0 else 1)], name="stuetze_warn")
+# Unter dem Geräteraum sitzt ein nach außen offener Stützkasten auf dem
+# Fahrgestell. Der sichtbare Ausleger beginnt in dieser Öffnung, nicht am Rollladen.
+for a in V["outA"].values():
+    h=SM["height"]; half=SLOT_HALF
+    box(T,"schwarz",a-half,a+half,-SM["side"],SM["side"],h-.14,h+.14,"stuetzkasten_kern")
+    for s in (1,-1):
+        for x0,x1 in ((a-half,a-half+.035),(a+half-.035,a+half)):
+            box(T,"alu_dunkel",x0,x1,s*SM["side"],s*(W2-.015),h-.15,h+.15,"stuetzkasten_wange")
+        box(T,"alu_dunkel",a-half,a+half,s*SM["side"],s*(W2-.015),h+.13,h+.17,"stuetzkasten_deckel")
+        box(T,"alu_dunkel",a-half,a+half,s*SM["side"],s*(W2-.015),h-.17,h-.13,"stuetzkasten_boden")
+        quad(T,"warn",[(a-half,s*(W2-.012),h+.13),(a+half,s*(W2-.012),h+.13),(a+half,s*(W2-.012),h+.17),(a-half,s*(W2-.012),h+.17)][::(-1 if s>0 else 1)],uv=[(0,0),(1.2,0),(1.2,.15),(0,.15)],name="stuetze_warn")
 
 # Drehkranz auf dem Podest und Leiterauflage über dem Fahrerhaus
 cyl(T, "alu_dunkel", (0, 0, POD + 0.06), "z", 0.82, 0.07, 40, "drehkranz_unterbau")

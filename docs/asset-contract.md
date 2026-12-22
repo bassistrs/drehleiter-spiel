@@ -112,3 +112,25 @@ Florian Remscheid 01 DLK23 02, Quelle: [bos-fahrzeuge.info](https://bos-fahrzeug
 | 1 Ich-Perspektive | Korb (Gitter, Tür, Tragehalterung, Pult mit Anzeige), Leiterholme mit echter Höhe (braucht `pivotH`), Sprossenprofil | offen |
 | 2 Fahrzeug | Drehturm mit Hydraulikzylindern (zur Laufzeit ausgerichtet), Stützen als Modellteile, Fahrerhaus-Innenraum für die Fahrerkamera, Rollladen-Details | offen |
 | 3 Material und Licht | Environment-Map (`RoomEnvironment`), Normal-Maps für Riffelblech und Lack, Verschmutzung | offen |
+
+## OTA 10 – Geometriekorrekturen und Grafik-Pass
+
+- Untere Konturmarkierung endet an den Radläufen und Stützöffnungen. Die
+  weiße Markierung ist Teil der Karosserie, nicht des sichtbaren Fahrgestellrahmens.
+- Stützkästen sind unterhalb der Rollläden ausgespart und nach außen geöffnet.
+  `VEH.supportMount` definiert den Ansatz (0,76 m), den Fußkopf (0,36 m)
+  und den seitlichen Start (0,84 m). Darstellung und Eigenkontur nutzen beides.
+  Das sind angenäherte Spielmaße, keine vermessenen Herstellervorgaben.
+- Stützen mit Teleskopprofil, Zylinder, Teller und ggf. Unterlegplatte;
+  Stützbreiten, Tellerpositionen und Bedienabläufe unverändert.
+- Räder mit abgesetzter Lauffläche, Nabe und Radschrauben. Der Blender-Export
+  enthält weiterhin dieselben acht Baugruppen/Pivots (ca. 9.500 Dreiecke).
+- Grafik der gesamten Szene: offline erzeugte Himmelsreflexion, neutrale
+  Tonwertabbildung, korrigierte Schatten, körnige Straßen- und Fassadenmaterialien,
+  Fenster/Haustüren, gerundete Pkw (statische Geometrie nach Material gebündelt),
+  Kronen, Personen, Rauch und Laternen. Keine neuen spielrelevanten Hindernisse.
+- Renderbudget: DPR max. 1,75; Fahrzeug-Asset < 1,5 MB. Die tatsächliche
+  Bildrate auf dem iPhone muss im nächsten Spieltest überprüft werden.
+- Nächste Asset-Stufen: manuell ausgearbeitete Fahrzeugdetails, echte
+  Fahrerhaus-Innenansicht, hochwertigere Albedo-/Normaltexturen und animierte
+  Menschen. Die Darstellung bleibt bewusst stilisiert statt fotorealistisch.

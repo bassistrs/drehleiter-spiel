@@ -58,7 +58,9 @@ const VEH = {
   korbDrop: 0.9, korbD: 1.0, korbW: 1.9, korbH: 1.1, // Korbboden unter der Spitze, Tiefe, Breite, Brüstungshöhe
   bendMinL: 7.0, // Spielmodell: Gelenkachse ist nach kurzer Teleskopfahrt frei vor dem Grundteil
   korbTol: 0.2, // angeleitert: Oberkante Korbbrüstung höchstens 20 cm von Oberkante Fenstersims
-  outA: { V: 3.9, H: -1.25 }, extMin: 1.0, extMax: 2.35, extHalb: 1.675, teller: 0.25,
+  outA: { V: 3.9, H: -1.25 },
+  // Geometrie der X-Stützen (Spielannahme, lokal ab Drehkranz). Blender, Renderer und Eigenkontur teilen diese Werte.
+  supportMount: { height: .76, side: .84, head: .36, width: .30, thick: .22 }, extMin: 1.0, extMax: 2.35, extHalb: 1.675, teller: 0.25,
   // Referenzradien ab Drehpunkt (S. 90): 19.75 m bei 3 Personen / voller,
   // 12.05 m bei minimaler Stützung, Laststufen-Differenzen aus Tabelle.
   // Für das Gelenkmodell nur interpolierte Spielgrenzen, kein Herstellerkennfeld.
@@ -103,10 +105,10 @@ function vehicleContour(P) {
   // Stützen: der Balken und Fußteller sind Teile der Eigenkontur.
   for(const key of SUPS) if(P.sup?.[key]){
     const a=VEH.outA[key[0]], sign=key[1]==='L'?-1:1, ext=P.sup[key].ext;
-    const start=VEH.wid/2-.2;
+    const m=VEH.supportMount,start=m.side;
     for(let i=0;i<=6;i++){
       const t=i/6,[cx,cy]=f.W(a,sign*(start+(ext-start)*t));
-      boxes.push({cx,cy,hl:.16,hw:Math.max(.15,(ext-start)/12+.07),ang:P.th,z0:Math.max(0,1.35-t-.18),z1:1.35-t+.14,name:'Abstützung'});
+      boxes.push({cx,cy,hl:.16,hw:Math.max(.15,(ext-start)/12+.07),ang:P.th,z0:Math.max(0,m.height+(m.head-m.height)*t-.16),z1:m.height+(m.head-m.height)*t+.16,name:'Abstützung'});
     }
     const [cx,cy]=f.W(a,sign*ext);
     boxes.push({cx,cy,hl:VEH.teller,hw:VEH.teller,ang:P.th,z0:0,z1:.38,name:'Abstützung'});
