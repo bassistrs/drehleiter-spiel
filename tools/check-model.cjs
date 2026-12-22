@@ -1,0 +1,97 @@
+// Prüft das Drehleiter-Modell gegen den Asset-Vertrag (docs/asset-contract.md)
+// und die Maße aus dem Sim-Kern. Ohne Abhängigkeiten: liest GLB-JSON und die
+// Pflichtfelder min/max der POSITION-Accessoren.
+//   node tools/check-model.cjs
+const fs = require('fs'), path = require('path');
+const root = path.resolve(__dirname, '..');
+const { VEH } = require(path.join(root, 'prototypes/shared/sim.js'));
+const glbPath = path.join(root, 'prototypes/shared/assets/dlk.glb');
+const glb = fs.readFileSync(glbPath);
+const fail = [], ok = m => console.log('  ok  ' + m), bad = m => { fail.push(m); console.log('  !!  ' + m); };
+const eps = 0.002;
+
+if (glb.readUInt32LE(0) !== 0x46546c67 || glb.readUInt32LE(4) !== 2) throw new Error('Keine GLB-2.0-Datei');
+const J = JSON.parse(glb.slice(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
+
+// Vertrag: Konstanten, die auch in prototypes/3d-spike/index.html stehen
+const C = { SEC_LEN: 7.0, SEC_W: [1.05, 0.94, 0.83, 0.72], SEC_DY: 0.035, MAX_TRIS: 60000, MAX_KB: 1500 };
+const html = fs.readFileSync(path.join(root, 'prototypes/3d-spike/index.html'), 'utf8');
+if (/const SEC = 7\.0\b/.test(html) && /s\.position\.y = 0\.035 \* k/.test(html) && /1\.05 - k \* 0\.11/.test(html)) ok('Konstanten Leitersatz stimmen mit index.html überein');
+else bad('Konstanten Leitersatz (SEC, Breiten, Versatz 0.035) in index.html geändert: Vertrag und Blender-Skript anpassen');
+
+const PARTS = ['truck', 'turret', 'sec0', 'sec1', 'sec2', 'sec3', 'arm', 'korb'];
+const roots = J.scenes[J.scene || 0].nodes.map(i => J.nodes[i]);
+const isIdentity = n => !n.matrix && (!n.translation || n.translation.every(v => Math.abs(v) < 1e-6))
+  && (!n.rotation || (Math.abs(n.rotation[3] - 1) < 1e-6)) && (!n.scale || n.scale.every(v => Math.abs(v - 1) < 1e-6));
+
+let tris = 0;
+const box = {};
+for (const p of PARTS) {
+  const n = roots.find(r => r.name === 'DLK_' + p);
+  if (!n) { bad(`Knoten DLK_${p} fehlt`); continue; }
+  if (!isIdentity(n)) bad(`DLK_${p} hat eine Transformation (muss Identität sein)`);
+  const b = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  for (const ci of n.children || []) {
+    const c = J.nodes[ci];
+    if (!isIdentity(c)) bad(`${c.name} unter DLK_${p} hat eine Transformation`);
+    if (c.children?.length) bad(`${c.name} hat Unterknoten (nicht vorgesehen)`);
+    if (c.mesh === undefined) continue;
+    for (const pr of J.meshes[c.mesh].primitives) {
+      const a = J.accessors[pr.attributes.POSITION];
+      for (let k = 0; k < 3; k++) { b.min[k] = Math.min(b.min[k], a.min[k]); b.max[k] = Math.max(b.max[k], a.max[k]); }
+      tris += (pr.indices !== undefined ? J.accessors[pr.indices].count : a.count) / 3;
+    }
+  }
+  box[p] = b;
+}
+const extra = roots.filter(r => !PARTS.includes(r.name.replace(/^DLK_/, '')));
+if (extra.length) bad('Unerwartete Wurzelknoten: ' + extra.map(r => r.name).join(', '));
+
+// Achsen im GLB = Three.js lokal: x vorn/entlang der Leiter, y oben, z rechts
+const chk = (cond, msg) => (cond ? ok : bad)(msg);
+const f = v => v.toFixed(3);
+const H = VEH.overallH, piv = VEH.pivotH;
+if (box.truck) {
+  const b = box.truck;
+  chk(b.min[1] >= -eps && b.min[1] < 0.01, `Fahrzeug steht auf dem Boden (min y ${f(b.min[1])})`);
+  chk(b.max[1] <= H + eps, `Fahrzeughöhe ${f(b.max[1])} ≤ ${H}`);
+  chk(b.min[0] >= -VEH.rear - 0.12 && b.max[0] <= VEH.len - VEH.rear + 0.08, `Länge Fahrgestell ${f(b.min[0])} … ${f(b.max[0])} (Heck ${-VEH.rear}, Front ${f(VEH.len - VEH.rear)})`);
+  chk(Math.max(-b.min[2], b.max[2]) <= VEH.wid / 2 + 0.26, `Breite inkl. Spiegel ±${f(Math.max(-b.min[2], b.max[2]))}`);
+}
+if (box.turret) {
+  const b = box.turret;
+  chk(b.min[0] >= -VEH.swingR - eps, `Leiterheck ${f(b.min[0])} ≥ -swingR (${-VEH.swingR})`);
+  chk(piv + b.max[1] <= H + eps, `Drehturm oben ${f(piv + b.max[1])} ≤ ${H}`);
+  chk(Math.max(-b.min[2], b.max[2]) <= VEH.wid / 2 + eps, `Drehturm innerhalb Fahrzeugbreite`);
+}
+for (let k = 0; k < 4; k++) {
+  const b = box['sec' + k]; if (!b) continue;
+  chk(b.min[0] >= -eps && b.max[0] <= C.SEC_LEN + eps, `Leiterteil ${k + 1}: Länge 0 … ${f(b.max[0])} ≤ ${C.SEC_LEN}`);
+  chk(Math.max(-b.min[2], b.max[2]) <= C.SEC_W[k] / 2 + eps, `Leiterteil ${k + 1}: Breite ±${f(b.max[2])} ≤ ±${C.SEC_W[k] / 2}`);
+  chk(b.min[1] >= -eps && piv + k * C.SEC_DY + b.max[1] <= H + eps, `Leiterteil ${k + 1}: Fahrstellung oben ${f(piv + k * C.SEC_DY + b.max[1])} ≤ ${H}`);
+  if (k) chk(Math.max(-b.min[2], b.max[2]) < Math.max(-box['sec' + (k - 1)].min[2], box['sec' + (k - 1)].max[2]) - 0.04, `Leiterteil ${k + 1} passt in Leiterteil ${k}`);
+}
+if (box.arm) {
+  const b = box.arm;
+  chk(b.max[0] <= VEH.arm + eps, `Gelenkteil-Länge ${f(b.max[0])} ≤ ${VEH.arm}`);
+  chk(piv + b.max[1] <= H + eps, `Gelenkteil oben in Fahrstellung ${f(piv + b.max[1])} ≤ ${H}`);
+  chk(Math.max(-b.min[2], b.max[2]) < C.SEC_W[3] / 2, `Gelenkteil schmaler als Leiterteil 4`);
+}
+if (box.korb) {
+  const b = box.korb;
+  chk(Math.abs(b.min[1] + VEH.korbDrop + 0.08) < 0.01, `Korbboden-Oberkante bei -korbDrop (${-VEH.korbDrop})`);
+  chk(Math.max(-b.min[2], b.max[2]) <= VEH.korbW / 2 + eps, `Korbbreite ±${f(b.max[2])} ≤ ±${VEH.korbW / 2}`);
+  chk(b.min[0] >= -0.06 && b.max[0] <= VEH.korbD + 0.3, `Korbtiefe ${f(b.min[0])} … ${f(b.max[0])} (korbD ${VEH.korbD}, Werfer ragt vor)`);
+  chk(piv + b.max[1] <= H + eps, `Korb oben in Fahrstellung ${f(piv + b.max[1])} ≤ ${H}`);
+}
+const kb = glb.length / 1024;
+chk(tris <= C.MAX_TRIS, `Dreiecke gesamt ${Math.round(tris)} ≤ ${C.MAX_TRIS}`);
+chk(kb <= C.MAX_KB, `GLB ${kb.toFixed(0)} KB ≤ ${C.MAX_KB} KB`);
+chk(!(J.extensionsUsed || []).some(e => /draco|meshopt|basisu|ktx/i.test(e)), 'keine Erweiterungen, die WASM/Decoder brauchen (CSP der iOS-App)');
+
+const js = path.join(root, 'prototypes/shared/dlk-model.js');
+const emb = fs.existsSync(js) && fs.readFileSync(js, 'utf8').match(/DLK_MODEL_GLB="([^"]+)"/);
+chk(emb && Buffer.from(emb[1], 'base64').equals(glb), 'dlk-model.js ist aktuell (node tools/embed-model.cjs)');
+
+if (fail.length) { console.error(`\n${fail.length} Abweichung(en) vom Asset-Vertrag.`); process.exit(1); }
+console.log('\nModell entspricht dem Asset-Vertrag.');

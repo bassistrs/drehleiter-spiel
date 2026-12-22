@@ -64,7 +64,7 @@ OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben
 ### Ein kompatibles OTA veröffentlichen
 
 1. Spielquellen ändern, `npm --prefix ios/tools run build` und
-   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-ota.cjs` ausführen.
+   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-model.cjs && node tools/check-ota.cjs` ausführen.
 2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
    Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
    öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.

@@ -9,6 +9,12 @@ Prototyp: [`prototypes/3d-spike/index.html`](../prototypes/3d-spike/index.html).
 | v1 | Gemeinsamer Sim-Kern, 3D-Szene, Referenzpose per Knopf, Regler, Kameras Umlauf / zu Fuß / Korb |
 | v2 | Bedienstand im Korb (zwei Joysticks, Taster „Nächste Grenze“, Anzeige wie am Bedienstand), Person im Fenster, Anleiterkriterium Brüstung/Sims, Gelenk erst bei ausgefahrenem Leitersatz, Kollision = Game Over |
 
+## 3D-Modell der Drehleiter (Blender)
+
+Die Drehleiter kommt jetzt als GLB aus Blender (`tools/blender/build_dlk.py`), erzeugt aus `VEH`. Der Loader ersetzt die Platzhalter aus Quadern; Gruppen, Drehpunkte und `applyPose()` bleiben gleich. Fehlt das Modell, bleibt der Platzhalter. Vertrag, Werkzeugkette und Detailstufen: [`asset-contract.md`](asset-contract.md). Für automatisierte Bildprüfungen gibt es `window.__dlTest` (Referenzaufstellung, Pose, Kamera).
+
+**Offene Spielentscheidung:** Das Referenzfahrzeug (Remscheid, Magirus DLK 23-12 Vario CS) hat laut Datenblatt kein Gelenkteil. Das Spiel modelliert eines.
+
 ## Ziel
 
 Die zwei größten technischen Risiken auf dem Weg zum 3D-Spiel früh prüfen:

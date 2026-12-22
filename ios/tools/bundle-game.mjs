@@ -8,6 +8,7 @@ import { build } from 'esbuild';
 const src=readFileSync('prototypes/3d-spike/index.html','utf8');
 const sim=readFileSync('prototypes/shared/sim.js','utf8');
 const audio=readFileSync('prototypes/shared/engine-audio.js','utf8');
+const model=readFileSync('prototypes/shared/dlk-model.js','utf8');
 const moduleMatch = src.match(/<script type="module">([\s\S]*?)<\/script>/);
 if (!moduleMatch) throw new Error('Das 3D-Modul wurde nicht gefunden. Bitte den Export anpassen.');
 let app = moduleMatch[1];
@@ -39,7 +40,7 @@ const html=src.replace('<head>', `<head>
   #load{z-index:20}
 }</style>` )
  .replace('Lade 3D-Engine …','Starte integrierte 3D-Engine …')
- .replace(/<script type="importmap">[\s\S]*?<\/script>\s*<script src="\.\.\/shared\/sim\.js"><\/script>\s*<script src="\.\.\/shared\/engine-audio\.js"><\/script>\s*<script>[\s\S]*?<\/script>\s*<script type="module">[\s\S]*?<\/script>/,()=>guard+'\n<script>\n'+sim+'\n</script>\n<script>\n'+audio+'\n</script>\n<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>')
+ .replace(/<script type="importmap">[\s\S]*?<\/script>\s*<script src="\.\.\/shared\/sim\.js"><\/script>\s*<script src="\.\.\/shared\/engine-audio\.js"><\/script>\s*<script src="\.\.\/shared\/dlk-model\.js"><\/script>\s*<script>[\s\S]*?<\/script>\s*<script type="module">[\s\S]*?<\/script>/,()=>guard+'\n<script>\n'+sim+'\n</script>\n<script>\n'+audio+'\n</script>\n<script>\n'+model+'\n</script>\n<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n</script>')
  .replace('<div id="load">Starte integrierte 3D-Engine …</div>', '<div id="load">Starte integrierte 3D-Engine …<noscript><p>JavaScript ist in dieser Vorschau deaktiviert. Bitte in einem Browser mit JavaScript öffnen.</p></noscript></div>');
 if (/<script[^>]+(?:src=|type="module"|type="importmap")/i.test(html)) throw new Error('Der Export enthält noch externe oder modulare Skripte.');
 mkdirSync('ios/DrehleiterSim/Game', { recursive: true });
