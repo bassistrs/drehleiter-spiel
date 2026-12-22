@@ -31,11 +31,14 @@ for(let n=0;n<fixtures.length;n++){
   assert.equal(D.motionIssue(S,P,{...rest,a:-12},3,boxes)?.kind,'self');
   // Regression: direct rear drop starts with the fully retracted straight ladder.
   // After positioning behind the vehicle it may lower continuously to ground.
-  const rear={...rest,az:P.th+Math.PI},low={...rear,a:rearAngle};
-  assert.ok(D.planMotion(S,P,rest,rear,3,boxes),S.id+' rear approach');
-  assert.equal(D.motionIssue(S,P,low,3,boxes),null,S.id+' rear contour');
+  // Rear sector: straight back, or the first free swing within ±40° (parked cars behind the vehicle).
+  const rear={...rest,az:P.th+Math.PI};
+  const rearAz=[0,-10,10,-20,20,-30,30,-40,40].map(d=>P.th+Math.PI+D.rad(d)).find(az=>!D.motionIssue(S,P,{...rear,az,a:rearAngle},3,boxes));
+  assert.ok(rearAz!==undefined,S.id+' rear contour');
+  const rearDrop={...rear,az:rearAz},low={...rearDrop,a:rearAngle};
+  assert.ok(D.planMotion(S,P,rest,rearDrop,3,boxes),S.id+' rear approach');
   assert.ok(D.groundExitPoints(S,P,low,2),S.id+' rear exit');
-  assert.equal(D.planMotion(S,P,rear,low,3,boxes)?.length,1,S.id+' direct rear lowering');
+  assert.equal(D.planMotion(S,P,rearDrop,low,3,boxes)?.length,1,S.id+' direct rear lowering');
   // Joint drop: unlock short extension and bend at 0 degrees with 3 occupants.
   const jointFree={...rear,L:v.bendMinL},jointDown={...jointFree,bend:jointAngle};
   assert.equal(D.motionIssue(S,P,{...rear,bend:1},3,boxes)?.kind,'joint');

@@ -27,6 +27,7 @@ Einsatz-Simulation rund um die Drehleiter: Aufstellung planen, abstützen, anlei
 ## Projektstruktur
 - `prototypes/shared/sim.js`: Simulationskern ohne Darstellung (Fahrzeug, Welt, Szenarien, Kinematik, Bewertung). Wird von 2D und 3D genutzt und ist die Vorlage für den Unity-Port.
 - `prototypes/st1-aufstellen/`: 2D-Spieltest. `prototypes/3d-spike/`: 3D-Darstellung.
+- `tools/blender/build_dlk.py`: erzeugt das 3D-Modell der Drehleiter (`prototypes/shared/assets/dlk.glb`) aus den Maßen des Sim-Kerns. Regeln, Drehpunkte und Prüfung: [`docs/asset-contract.md`](docs/asset-contract.md).
 - `tools/bundle.mjs`: setzt `sim.js` inline und erzeugt eine einzelne HTML-Datei, z. B. zum Teilen: `node tools/bundle.mjs prototypes/3d-spike/index.html dist/3d-spike.html`
 
 ## Roadmap

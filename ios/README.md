@@ -64,7 +64,7 @@ OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben
 ### Ein kompatibles OTA veröffentlichen
 
 1. Spielquellen ändern, `npm --prefix ios/tools run build` und
-   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-ota.cjs` ausführen.
+   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-model.cjs && node tools/check-ota.cjs` ausführen.
 2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
    Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
    öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.
@@ -220,3 +220,21 @@ erneutes Einschalten spielt eine kurze Hörprobe. Die native iOS-Hülle wurde
 nicht geändert: Bei aktivem Stummmodus kann WebKit den Ton unterdrücken.
 Wenn auch ohne Stummmodus kein Ton hörbar ist, muss die Audio-Session auf dem
 iPhone bzw. im nächsten nativen TestFlight-Build geprüft werden.
+
+## 3D-Modell der Drehleiter (OTA 9)
+
+Die Drehleiter ist jetzt ein Blender-Modell statt Quadern
+(`tools/blender/build_dlk.py`, Asset-Vertrag `docs/asset-contract.md`).
+Das GLB steckt base64-eingebettet im Bundle (keine Netzwerkzugriffe, kein
+WebAssembly, CSP unverändert); fehlt es, erscheint der bisherige Platzhalter.
+Formvorbild ist die DLK der Feuerwehr Remscheid, markenneutral lackiert: ohne
+Logos, Schriftzüge und Kennzeichen. Neu sichtbar: gestufter Aufbau mit Podest
+und großem Drehgestell, Hauptbedienstand mit Sitz, Fachwerk-Leitersatz,
+Korb mit Bedienpult, Flutlicht und Wasserwerfer. In Fahrstellung ist der Korb
+hochgeklappt und klappt beim Anheben bis 4° aus (nur Darstellung).
+
+Sim-Kern: Leiterdrehpunkt 2,65 m (vorher 2,85), Fahrerhausdach 2,58 m
+(vorher 2,73), Eigenkontur mit Podest (1,65 m) und Geräteraum (2,50 m).
+Stellplätze, Anleiterarten und Punkte der Referenzlösungen sind unverändert,
+Zeiten höchstens 1 s länger. Regression: `node tools/check-model.cjs`.
+Auf dem iPhone bitte fps in Umlauf und Korb ablesen (Modell ca. 7.400 Dreiecke).
