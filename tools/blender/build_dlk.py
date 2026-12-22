@@ -38,9 +38,10 @@ VEH = json.loads(subprocess.check_output(
 # ---- Konstanten aus dem Asset-Vertrag (müssen zu prototypes/3d-spike/index.html passen)
 SEC_LEN = 7.0                              # Länge eines Leiterteils
 SEC_W = [1.05 - k * 0.11 for k in range(4)]  # Außenbreite über Holme
-SEC_H = [0.38, 0.33, 0.28, 0.24]           # Holmhöhe Untergurt bis Handlauf
-ARM_Y = 0.14                               # Gelenkteil liegt über dem Leitersatz
-ARM_W, ARM_H = 0.62, 0.25
+SEC_H = [0.50, 0.44, 0.38, 0.33]           # Holmhöhe Untergurt bis Handlauf
+SEC_Z0 = -0.10                             # Untergurt liegt 10 cm unter der Leiterachse
+ARM_Y = 0.06                               # Gelenkteil liegt im Leiterteil 4
+ARM_W, ARM_H = 0.62, 0.33
 
 # ---------------------------------------------------------------------------
 #  Szene und Materialien
@@ -264,7 +265,7 @@ for s in (1, -1):
     # Kotflügel vorn
     box(T, "weiss", AX_F - 0.62, AX_F + 0.6, s * 0.92, s * 1.24, cab_bot - 0.04, cab_bot + 0.02, "kotfluegel")
     # Druckkammerlautsprecher am Dach
-    cyl(T, "schwarz", (CAB0 + 0.9, s * 0.3, CAB_TOP + 0.08), "x", 0.07, 0.3, 12, "horn")
+    cyl(T, "schwarz", (CAB0 + 0.9, s * 0.68, CAB_TOP + 0.08), "x", 0.07, 0.3, 12, "horn")
 quad(T, "schwarz", [(FRONT + 0.003, -0.78, 1.18), (FRONT + 0.003, 0.78, 1.18),
                     (FRONT + 0.003, 0.78, 1.55), (FRONT + 0.003, -0.78, 1.55)], name="grill")
 for z in (1.26, 1.36, 1.46):
@@ -276,49 +277,58 @@ box(T, "weiss", FRONT - 0.04, FRONT + 0.004, -1.2, 1.2, cab_bot, 1.17, "front_we
 for s in (1, -1):
     box(T, "weiss", AX_F + 0.6, FRONT - 0.02, s * 1.2, s * 1.232, cab_bot, 1.3, "eckblende_weiss")
 
-# Geräteaufbau: Kästen vor und hinter der Hinterachse, darüber durchgehend
+# Geräteaufbau wie beim Vorbild gestuft: hoher Geräteraum direkt hinter dem
+# Fahrerhaus, dahinter ein niedriges Podest mit dem Drehkranz. (Der Sim-Kern
+# rechnet die Eigenkollision weiter mit einem Quader bis bodyTop, also sicher.)
 AR0, AR1 = AX_R - 0.68, AX_R + 0.66      # Radlauf
-BX1 = CAB0 - 0.06
-box(T, "rot", REAR, AR0, -W2, W2, 0.56, BODY_TOP, "aufbau_heck")
-box(T, "rot", AR0, AR1, -W2, W2, 1.14, BODY_TOP, "aufbau_radlauf")
-box(T, "rot", AR1, BX1, -W2, W2, 0.56, BODY_TOP, "aufbau_mitte")
-box(T, "alu", REAR + 0.02, BX1 - 0.02, -W2 + 0.03, W2 - 0.03, BODY_TOP, BODY_TOP + 0.03, "dachlaufsteg")
+BX1 = CAB0 - 0.06                        # Ende Geräteraum (Fahrerhausrückwand)
+HI0 = 2.05                               # Beginn hoher Geräteraum
+HI_TOP = 2.5                             # Oberkante hoher Geräteraum (unter der Leiter 2,75)
+POD = 1.55                               # Oberkante Podest, trägt den Drehkranz
+box(T, "rot", REAR, AR0, -W2, W2, 0.56, POD, "podest_heck")
+box(T, "rot", AR0, AR1, -W2, W2, 1.14, POD, "podest_radlauf")
+box(T, "rot", AR1, HI0, -W2, W2, 0.56, POD, "podest_vorn")
+box(T, "rot", HI0, BX1, -W2, W2, 0.56, HI_TOP, "geraeteraum")
+box(T, "boden", REAR + 0.02, HI0, -W2 + 0.02, W2 - 0.02, POD, POD + 0.025, "podest_riffelblech")
+box(T, "alu", HI0, BX1 - 0.02, -W2 + 0.03, W2 - 0.03, HI_TOP, HI_TOP + 0.025, "geraeteraum_dach")
+# Riffelblech-Kante am Podestrand und Aufstiegstritte am Heck
+for s in (1, -1):
+    box(T, "alu", REAR, HI0, s * (W2 - 0.03), s * (W2 + 0.005), POD - 0.12, POD + 0.025, "podestkante")
+for z in (0.8, 1.15):
+    box(T, "alu_dunkel", REAR - 0.12, REAR, -0.35, 0.35, z - 0.02, z + 0.02, "aufstieg")
 
 
-def shutters(x0, x1, n):
-    seg = (x1 - x0) / n
-    for i in range(n):
-        a, b = x0 + seg * i + 0.06, x0 + seg * (i + 1) - 0.06
-        z0, z1 = 0.66, BODY_TOP - 0.1
-        rep = (z1 - z0) / 0.05
-        side_quads(T, "rollladen", a, b, z0, z1, W2 + 0.004, [(0, 0), (1, 0), (1, rep), (0, rep)], "rollladen")
-        for s in (1, -1):
-            box(T, "alu_dunkel", a, b, s * (W2 + 0.004), s * (W2 + 0.03), z0, z0 + 0.04, "griffleiste")
+def shutter(a, b, z0, z1):
+    rep = (z1 - z0) / 0.05
+    side_quads(T, "rollladen", a, b, z0, z1, W2 + 0.004, [(0, 0), (1, 0), (1, rep), (0, rep)], "rollladen")
+    for s in (1, -1):
+        box(T, "alu_dunkel", a, b, s * (W2 + 0.004), s * (W2 + 0.03), z0, z0 + 0.04, "griffleiste")
 
 
-shutters(REAR, AR0, 1)
-shutters(AR1, BX1, 2)
-side_quads(T, "rollladen", AR0 + 0.06, AR1 - 0.06, 1.24, BODY_TOP - 0.1, W2 + 0.004,
-           [(0, 0), (1, 0), (1, (BODY_TOP - 1.34) / 0.05), (0, (BODY_TOP - 1.34) / 0.05)], "rollladen")
-# Konturmarkierung (weiß) unten und oben am Aufbau
-for z0 in (0.58, BODY_TOP - 0.07):
-    side_quads(T, "weiss", REAR, BX1, z0, z0 + 0.05, W2 + 0.006, name="kontur")
+shutter(REAR + 0.06, AR0 - 0.06, 0.66, POD - 0.14)
+shutter(AR0 + 0.06, AR1 - 0.06, 1.24, POD - 0.14)
+shutter(AR1 + 0.06, HI0 - 0.06, 0.66, POD - 0.14)
+shutter(HI0 + 0.1, BX1 - 0.1, 0.66, HI_TOP - 0.12)
+# Konturmarkierung (weiß): unten durchgehend, oben je Aufbauteil
+side_quads(T, "weiss", REAR, BX1, 0.58, 0.63, W2 + 0.006, name="kontur")
+side_quads(T, "weiss", REAR, HI0, POD - 0.09, POD - 0.04, W2 + 0.006, name="kontur")
+side_quads(T, "weiss", HI0, BX1, HI_TOP - 0.08, HI_TOP - 0.03, W2 + 0.006, name="kontur")
+for x in (HI0 + 0.02, BX1 - 0.07):
+    side_quads(T, "weiss", x, x + 0.05, 0.63, HI_TOP - 0.03, W2 + 0.006, name="kontur")
 side_quads(T, "weiss", CAB0, FRONT - 0.05, cab_bot + 0.02, cab_bot + 0.08, 1.226, name="kontur_fh")
 # Radlauf-Kotflügel hinten
 for s in (1, -1):
     box(T, "schwarz", AR0, AR1, s * 0.86, s * 1.26, 1.1, 1.16, "kotfluegel_h")
 # Heck: Warnmarkierung, Rückleuchten, Kennleuchte
-quad(T, "warn", [(REAR - 0.004, 1.2, 0.6), (REAR - 0.004, -1.2, 0.6), (REAR - 0.004, -1.2, 1.25),
-                 (REAR - 0.004, 1.2, 1.25)], uv=[(0, 0), (6, 0), (6, 1.6), (0, 1.6)], name="heckwarn")
-quad(T, "rollladen", [(REAR - 0.004, 1.12, 1.32), (REAR - 0.004, -1.12, 1.32),
-                      (REAR - 0.004, -1.12, BODY_TOP - 0.08), (REAR - 0.004, 1.12, BODY_TOP - 0.08)],
-     uv=[(0, 0), (1, 0), (1, 18), (0, 18)], name="heckrollladen")
+quad(T, "warn", [(REAR - 0.004, 1.2, 0.6), (REAR - 0.004, -1.2, 0.6), (REAR - 0.004, -1.2, POD - 0.05),
+                 (REAR - 0.004, 1.2, POD - 0.05)], uv=[(0, 0), (6, 0), (6, 2.3), (0, 2.3)], name="heckwarn")
 for s in (1, -1):
     box(T, "rueck", REAR - 0.04, REAR, s * 0.9, s * 1.2, 0.36, 0.5, "rueckleuchte")
     box(T, "orange", REAR - 0.04, REAR, s * 0.75, s * 0.88, 0.36, 0.5, "blinker_h")
 box(T, "alu_dunkel", REAR - 0.1, REAR + 0.2, -1.2, 1.2, 0.3, 0.36, "unterfahrschutz")
-box(T, "schwarz", REAR + 0.05, REAR + 0.3, -0.13, 0.13, BODY_TOP + 0.03, BODY_TOP + 0.07, "kl_heck_sockel")
-box(T, "blau", REAR + 0.08, REAR + 0.27, -0.1, 0.1, BODY_TOP + 0.07, BODY_TOP + 0.18, "kennleuchte_heck")
+# Heck-Kennleuchte auf Mast am Podest (bleibt unter dem Leiterheck)
+box(T, "alu_dunkel", REAR + 0.04, REAR + 0.1, 1.0, 1.06, POD, 2.25, "kl_mast")
+box(T, "blau", REAR + 0.0, REAR + 0.14, 0.96, 1.1, 2.25, 2.37, "kennleuchte_heck")
 
 # Räder: vorn einfach, hinten zwilling
 def wheel(x, y, wide):
@@ -343,39 +353,49 @@ for a in (V["outA"]["V"], V["outA"]["H"]):
                          (a + 0.2, s * (W2 - 0.045), 1.4), (a - 0.2, s * (W2 - 0.045), 1.4)][::(-1 if s > 0 else 1)],
              uv=[(0, 0), (1.2, 0), (1.2, 1.1), (0, 1.1)][::(-1 if s > 0 else 1)], name="stuetze_warn")
 
-# Drehkranz-Unterbau und Leiterauflage über dem Fahrerhaus
-cyl(T, "alu_dunkel", (0, 0, BODY_TOP + 0.04), "z", 0.78, 0.08, 32, "drehkranz_unterbau")
+# Drehkranz auf dem Podest und Leiterauflage über dem Fahrerhaus
+cyl(T, "alu_dunkel", (0, 0, POD + 0.06), "z", 0.82, 0.07, 40, "drehkranz_unterbau")
 LA = FRONT - 0.9
+LADDER_LOW = V["pivotH"] + SEC_Z0         # Unterkante Leitersatz in Fahrstellung
 for s in (1, -1):
-    box(T, "alu_dunkel", LA - 0.06, LA + 0.06, s * 0.42, s * 0.54, CAB_TOP, V["pivotH"] - 0.04, "auflage_pfosten")
-box(T, "alu_dunkel", LA - 0.12, LA + 0.12, -0.6, 0.6, V["pivotH"] - 0.08, V["pivotH"] - 0.02, "auflage_traverse")
+    box(T, "alu_dunkel", LA - 0.06, LA + 0.06, s * 0.42, s * 0.54, CAB_TOP, LADDER_LOW - 0.045, "auflage_pfosten")
+box(T, "alu_dunkel", LA - 0.12, LA + 0.12, -0.6, 0.6, LADDER_LOW - 0.05, LADDER_LOW - 0.005, "auflage_traverse")
 
 # ---------------------------------------------------------------------------
 #  Drehturm (Ursprung: Leiterdrehpunkt, Höhe pivotH)
 # ---------------------------------------------------------------------------
 R = "turret"
 SW = V["swingR"]
-cyl(R, "alu", (0, 0, -0.43), "z", 0.85, 0.1, 32, "drehteller")
-box(R, "rot", -0.65, 0.65, -0.68, 0.68, -0.38, -0.12, "drehgestell")
+Z_POD = POD + 0.095 - V["pivotH"]        # Drehteller-Unterkante relativ zum Leiterdrehpunkt
+# Drehteller und Drehgestell: tragen den Leitersatz vom Podest bis zum Drehpunkt
+cyl(R, "alu_dunkel", (0, 0, Z_POD + 0.05), "z", 0.9, 0.1, 40, "drehteller")
+prism(R, "rot", [(-0.85, Z_POD + 0.1), (0.8, Z_POD + 0.1), (0.8, Z_POD + 0.32), (0.45, -0.45), (-0.85, -0.45)],
+      -0.7, 0.7, bevel=0.04, name="drehgestell")
+box(R, "boden", -0.85, 0.5, -0.7, 0.7, -0.45, -0.43, "drehgestell_deck")
 for s in (1, -1):
-    prism(R, "rot", [(-0.6, -0.38), (0.55, -0.38), (0.3, 0.12), (0.12, 0.3), (-0.12, 0.3), (-0.6, -0.05)],
-          s * 0.57, s * 0.65, name="lagerbock")
+    prism(R, "rot", [(-0.55, -0.45), (0.5, -0.45), (0.3, 0.12), (0.12, 0.3), (-0.12, 0.3), (-0.55, -0.05)],
+          s * 0.57, s * 0.66, name="lagerbock")
+    # Aufrichtzylinder in Ruhelage (Gehäuse, liegt zwischen Drehgestell und Leiter)
+    beam(R, "alu_dunkel", (0.55, s * 0.4, Z_POD + 0.35), (0.95, s * 0.4, -0.18), 0.16, "aufrichtzylinder")
+    beam(R, "alu", (0.95, s * 0.4, -0.18), (1.1, s * 0.4, -0.12), 0.08, "kolbenstange")
 cyl(R, "alu_dunkel", (0, 0, 0), "y", 0.07, 1.36, 14, "lagerbolzen")
-box(R, "alu_dunkel", -SW, -0.62, -0.72, 0.72, -0.46, -0.16, "leiterheck")
-box(R, "alu", -SW, -0.62, -0.72, 0.72, -0.16, -0.13, "heck_belag")
-# Hauptbedienstand links am Drehturm
-box(R, "rot_dunkel", -1.05, -0.62, 0.78, 1.14, -0.46, 0.05, "bedienstand")
-prism(R, "pult", [(-1.05, 0.05), (-0.62, 0.05), (-0.62, 0.25), (-1.05, 0.12)], 0.78, 1.14, name="pult")
+# Hauptbedienstand: Sitz mit Pult hinten links, Plattform hinter dem Drehgestell
+box(R, "boden", -SW, -0.85, -0.72, 0.72, Z_POD + 0.1, Z_POD + 0.13, "heckplattform")
+prism(R, "rot", [(-SW, Z_POD + 0.13), (-0.85, Z_POD + 0.13), (-0.85, -0.2), (-1.0, 0.05), (-SW, 0.05)],
+      0.15, 0.72, bevel=0.03, name="bedienstand_schale")
+box(R, "schwarz", -1.3, -0.95, 0.25, 0.65, -0.62, -0.52, "sitz")
+box(R, "schwarz", -1.36, -1.28, 0.25, 0.65, -0.52, -0.05, "lehne")
+prism(R, "pult", [(-1.0, -0.2), (-0.85, -0.2), (-0.85, 0.15), (-0.98, 0.05)], 0.2, 0.7, name="pult")
+quad(R, "glas", [(-0.86, 0.66, -0.15), (-0.86, 0.66, 0.12), (-0.86, 0.32, 0.12), (-0.86, 0.32, -0.15)], name="monitor")
 for i, c in enumerate(("gruen", "gelb", "gruen")):
-    box(R, c, -0.95 + i * 0.1, -0.9 + i * 0.1, 0.9, 0.95, 0.12 + i * 0.03, 0.17 + i * 0.03, "taster")
-# Stromerzeuger 5 kVA rechts am Leiterheck
-box(R, "gelb_lack", -1.3, -0.85, -0.7, -0.38, -0.13, 0.22, "generator")
-box(R, "schwarz", -1.31, -0.84, -0.71, -0.37, -0.13, -0.08, "generator_rahmen")
-# Geländer am Leiterheck
-for s in (1, -1):
-    for x in (-SW + 0.03, -0.66):
-        box(R, "alu", x - 0.02, x + 0.02, s * 0.68, s * 0.72, -0.13, 0.32, "gelaender_pfosten")
-    box(R, "alu", -SW + 0.01, -0.64, s * 0.68, s * 0.72, 0.28, 0.32, "gelaender")
+    box(R, c, -0.97, -0.93, 0.28 + i * 0.05, 0.31 + i * 0.05, 0.02, 0.06, "taster")
+# Stromerzeuger 5 kVA rechts auf der Heckplattform
+box(R, "gelb_lack", -1.32, -0.9, -0.7, -0.3, Z_POD + 0.13, Z_POD + 0.5, "generator")
+box(R, "schwarz", -1.33, -0.89, -0.71, -0.29, Z_POD + 0.13, Z_POD + 0.18, "generator_rahmen")
+# Geländer rechts hinten
+for x in (-SW + 0.03, -0.9):
+    box(R, "alu", x - 0.02, x + 0.02, -0.72, -0.68, Z_POD + 0.13, Z_POD + 1.0, "gelaender_pfosten")
+box(R, "alu", -SW + 0.01, -0.88, -0.72, -0.68, Z_POD + 0.96, Z_POD + 1.0, "gelaender")
 
 
 # ---------------------------------------------------------------------------
@@ -405,12 +425,12 @@ def truss(part, material, length, w, h, z0=0.0, rung_mat=None, bays=8):
 for k in range(4):
     part = f"sec{k}"
     m = "alu_hell" if k % 2 else "alu"
-    truss(part, m, SEC_LEN, SEC_W[k], SEC_H[k], rung_mat="alu_dunkel")
+    truss(part, m, SEC_LEN, SEC_W[k], SEC_H[k], z0=SEC_Z0, rung_mat="alu_dunkel")
     # Führungsrollen-Gehäuse am Kopfende, rote Endkappen
     for s in (1, -1):
         y = s * (SEC_W[k] / 2 - 0.025)
-        box(part, "rot", SEC_LEN - 0.12, SEC_LEN, y - 0.025, y + 0.025, 0, SEC_H[k], "kopf")
-        box(part, "rot", 0, 0.1, y - 0.025, y + 0.025, 0, 0.1, "fuss")
+        box(part, "rot", SEC_LEN - 0.12, SEC_LEN, y - 0.025, y + 0.025, SEC_Z0, SEC_Z0 + SEC_H[k], "kopf")
+        box(part, "rot", 0, 0.1, y - 0.025, y + 0.025, SEC_Z0, SEC_Z0 + 0.12, "fuss")
 
 # Gelenkteil (Ursprung: Gelenkachse auf der Leiterachse)
 A = "arm"
@@ -447,6 +467,10 @@ for (x0, x1, ya, yb) in ((0.05, KD - 0.05, y2 - 0.035, y2 - 0.015), (0.05, KD - 
 quad(K, "warn", [(KD + 0.001, -y2 + 0.06, FZ + 0.02), (KD + 0.001, y2 - 0.06, FZ + 0.02),
                  (KD + 0.001, y2 - 0.06, FZ + 0.46), (KD + 0.001, -y2 + 0.06, FZ + 0.46)],
      uv=[(0, 0), (4.4, 0), (4.4, 1.1), (0, 1.1)], name="korbfront_warn")
+# Bodenunterseite: zeigt eingeklappt nach vorn, deshalb Warnmarkierung (wie beim Vorbild)
+quad(K, "warn", [(0.04, -y2 + 0.04, FZ - 0.081), (0.04, y2 - 0.04, FZ - 0.081),
+                 (KD - 0.04, y2 - 0.04, FZ - 0.081), (KD - 0.04, -y2 + 0.04, FZ - 0.081)],
+     uv=[(0, 0), (4.6, 0), (4.6, 2.3), (0, 2.3)], name="korbboden_warn")
 # Korb-Bedienpult an der Fassadenseite (Bediener blickt darüber zum Gebäude)
 box(K, "pult", KD - 0.2, KD - 0.05, -0.3, 0.3, FZ + 0.5, FZ + 0.92, "pultgehaeuse")
 prism(K, "pult", [(KD - 0.32, FZ + 0.92), (KD - 0.05, FZ + 0.92), (KD - 0.05, FZ + 1.02), (KD - 0.32, FZ + 0.96)],
@@ -456,9 +480,9 @@ for i, (c, y) in enumerate((("gruen", -0.18), ("gelb", 0.0), ("gruen", 0.18))):
 for y in (-0.12, 0.12):
     cyl(K, "schwarz", (KD - 0.12, y, FZ + 1.06), "z", 0.02, 0.1, 8, "korbjoystick")
 # Wasserwerfer rechts vorn, Flutlicht an beiden vorderen Ecken
-cyl(K, "alu_dunkel", (KD + 0.02, -y2 + 0.3, FZ + KH - 0.1), "z", 0.05, 0.12, 12, "ww_drehgelenk")
-beam(K, "rot", (KD + 0.02, -y2 + 0.3, FZ + KH - 0.04), (KD + 0.16, -y2 + 0.3, FZ + KH + 0.02), 0.07, "wasserwerfer")
-cyl(K, "alu", (KD + 0.2, -y2 + 0.3, FZ + KH + 0.035), "x", 0.04, 0.08, 12, "ww_duese")
+cyl(K, "alu_dunkel", (KD - 0.1, -y2 + 0.3, FZ + KH + 0.04), "z", 0.05, 0.08, 12, "ww_drehgelenk")
+beam(K, "rot", (KD - 0.1, -y2 + 0.3, FZ + KH + 0.08), (KD - 0.06, -y2 + 0.3, FZ + KH + 0.17), 0.07, "wasserwerfer")
+cyl(K, "alu", (KD - 0.055, -y2 + 0.3, FZ + KH + 0.2), "z", 0.035, 0.06, 12, "ww_duese")
 for y in (y2 - 0.13, -y2 + 0.13):
     box(K, "schwarz", KD - 0.09, KD - 0.02, y - 0.07, y + 0.07, FZ + KH + 0.01, FZ + KH + 0.11, "flutlicht")
     box(K, "licht", KD - 0.019, KD - 0.012, y - 0.06, y + 0.06, FZ + KH + 0.02, FZ + KH + 0.1, "flutlicht_glas")

@@ -47,9 +47,9 @@ Das GLB enthält genau acht Wurzelknoten. Jeder Knoten hat die Identität als Tr
 |---|---|---|---|
 | `DLK_truck` | `truck` | Drehkranzmitte am Boden | Stellplatz, Fahrzeugrichtung |
 | `DLK_turret` | `turret` | Leiterdrehpunkt auf Höhe `pivotH` | Drehen (y-Achse) |
-| `DLK_sec0` … `DLK_sec3` | `secs[k]` | Fuß des Leiterteils k, Unterkante Untergurt | Ausfahren (x); die Gruppe sitzt bei y = 0,035·k, Aufrichten über `main` |
+| `DLK_sec0` … `DLK_sec3` | `secs[k]` | Fuß des Leiterteils k auf der Leiterachse; Untergurt-Unterkante bei y = −0,10 | Ausfahren (x); die Gruppe sitzt bei y = 0,035·k, Aufrichten über `main` |
 | `DLK_arm` | `arm` | Gelenkachse auf der Leiterachse | Knicken (z-Achse) |
-| `DLK_korb` | `korb` | Leiterspitze (Ende Gelenkteil) | wird waagerecht gehalten |
+| `DLK_korb` | `korb` | Leiterspitze (Ende Gelenkteil) | wird waagerecht gehalten; in Fahrstellung um 90° hochgeklappt um den Klapppunkt (0,27 / −0,33) im Korbsystem (`KORB_FOLD`, `placeKorb()`), klappt bis 4° Aufrichtung aus |
 
 Was das Spiel weiterhin selbst erzeugt: die Ausleger der X-Abstützung (variable Breite je Stütze), die Personen im Korb und die orange Markierung der Fassadenseite.
 
@@ -59,11 +59,13 @@ Was das Spiel weiterhin selbst erzeugt: die Ausleger der X-Abstützung (variable
 |---|---|
 | Fahrzeug | steht auf y = 0; Höhe ≤ `overallH` (3,25 m); x von −`rear` (−1,45) bis `len − rear` (6,62), Anbauteile ±0,1 m; Breite ≤ `wid` (2,50 m), mit Spiegeln ≤ 3,02 m |
 | Drehturm | Leiterheck nicht hinter −`swingR` (1,40 m), oben ≤ `overallH` |
-| Leiterteil k | Länge 7,00 m, Breite ≤ 1,05 − 0,11·k, jedes Teil passt in das vorherige; in Fahrstellung oben ≤ `overallH` |
+| Leiterteil k | Länge 7,00 m, Breite ≤ 1,05 − 0,11·k, jedes Teil passt in das vorherige; in Fahrstellung oben ≤ `overallH` und unten über dem Fahrerhausdach (`cabTop`) |
 | Gelenkteil | Länge `arm` (4,00 m), schmaler als Leiterteil 4 |
-| Korb | Boden-Oberkante bei −`korbDrop` (−0,90 m), Breite ≤ `korbW` (1,90 m), Tiefe `korbD` (1,00 m) plus Wasserwerfer ≤ 0,3 m, in Fahrstellung oben ≤ `overallH` |
+| Korb | Boden-Oberkante bei −`korbDrop` (−0,90 m), Breite ≤ `korbW` (1,90 m), Tiefe ≤ `korbD` (1,00 m); eingeklappt oben ≤ `overallH`, vorn innerhalb `totalLen`, hinten vor der Fahrerhausfront |
 
-Daraus folgt eine harte Grenze für die Optik: Weil der Leiterdrehpunkt im Spielmodell bei 2,85 m liegt, darf der Leitersatz in Fahrstellung nur 0,40 m hoch bauen. Echte Leiterholme sind höher. Soll das Modell hier realistischer werden, muss zuerst `pivotH` im Sim-Kern angepasst werden (Auswirkung auf alle Referenzlösungen).
+Daraus folgt eine harte Grenze für die Optik: Der Leitersatz muss in Fahrstellung zwischen Fahrerhausdach (`cabTop` 2,73 m) und Fahrzeughöhe (3,25 m) liegen. Mit dem Leiterdrehpunkt bei 2,85 m sind das 0,10 m unter und 0,40 m über der Achse, also 0,50 m Holmhöhe für das Grundteil. Echte Leiterholme sind höher. Mehr geht nur, wenn `cabTop` und `pivotH` im Sim-Kern angepasst werden.
+
+**Aufbau gestuft (wie beim Vorbild):** hoher Geräteraum hinter dem Fahrerhaus (bis 2,50 m), dahinter ein Podest auf 1,55 m mit dem Drehkranz. Das Drehgestell überbrückt die 1,3 m vom Podest bis zum Leiterdrehpunkt. Der Sim-Kern rechnet die Eigenkollision weiterhin mit einem Quader bis `bodyTop` (2,32 m) über die ganze Aufbaulänge. Das ist vorsichtig: Ein Absenken der Leiter über das Podest wird früher gesperrt, als die Optik vermuten lässt.
 
 ## Lackierung und Marken
 
@@ -95,9 +97,9 @@ Florian Remscheid 01 DLK23 02, Quelle: [bos-fahrzeuge.info](https://bos-fahrzeug
 **Aus den Fotos (11 Aufnahmen, bos-fahrzeuge.info, nicht im Repository: Urheberrecht der Fotografen):**
 
 - Drehturm mit Hauptbedienstand am Heck, Leitersatz liegt nach vorn über dem Fahrerhaus ✓
-- Korb in Fahrstellung **über** dem Fahrerhaus, mit seiner Front vor der Frontscheibe. Im Spielmodell hängt er tiefer vor der Scheibe, weil `korbDrop` (0,90 m) und die Fahrstellung (Aufrichtung 0°) das so vorgeben. Für mehr Realismus braucht es eine eigene Korblage in Fahrstellung im Sim-Kern.
+- Korb in Fahrstellung **eingeklappt**: Der Boden steht senkrecht vor der Leiterspitze, die Unterseite mit Warnmarkierung zeigt nach vorn. Umgesetzt als reine Darstellung (`placeKorb()`), der Sim-Kern rechnet weiter mit dem waagerechten Korb.
 - Leitersatz als hohes Fachwerk (deutlich höher als die 0,40 m, die `pivotH` heute zulässt)
-- Aufbau: großer Geräteraum direkt hinter dem Fahrerhaus, Rollläden silber, Kästen hinten tiefer als in der Mitte
+- Aufbau: hoher Geräteraum direkt hinter dem Fahrerhaus, dahinter niedriges Podest mit Drehkranz und großem Drehgestell, Hauptbedienstand mit Sitz hinten links ✓ (umgesetzt)
 - Fahrerhaus: Frontlenker, eine Sitzreihe (Besatzung 1/1), hoch bauend, Trittstufen unter der Tür
 
 **Abweichung:** Laut Datenblatt hat das Referenzfahrzeug einen starren Leitersatz (DLK, nicht DLAK). Das Spiel modelliert seit Spieltest 1 ein Gelenkteil. Das ist eine Spielentscheidung, die zu klären ist (siehe `docs/3d-spike.md`).
@@ -106,7 +108,7 @@ Florian Remscheid 01 DLK23 02, Quelle: [bos-fahrzeuge.info](https://bos-fahrzeug
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 0 Grobform | Gelenkkette, Hüllmaße, Grundmaterialien, Fachwerk-Leiter, Korb mit Bedienpult, Farbschema nach Fotos | **erledigt** (≈ 6.950 Dreiecke) |
-| 1 Ich-Perspektive | Korb (Gitter, Tür, Tragehalterung, Pult mit Anzeige), Leiterholme mit echter Höhe (braucht `pivotH`), Korblage in Fahrstellung über dem Fahrerhaus, Sprossenprofil | offen |
+| 0 Grobform | Gelenkkette, Hüllmaße, Grundmaterialien, Fachwerk-Leiter, Korb mit Bedienpult, Farbschema nach Fotos, gestufter Aufbau, Klappkorb | **erledigt** (≈ 7.400 Dreiecke) |
+| 1 Ich-Perspektive | Korb (Gitter, Tür, Tragehalterung, Pult mit Anzeige), Leiterholme mit echter Höhe (braucht `pivotH`), Sprossenprofil | offen |
 | 2 Fahrzeug | Drehturm mit Hydraulikzylindern (zur Laufzeit ausgerichtet), Stützen als Modellteile, Fahrerhaus-Innenraum für die Fahrerkamera, Rollladen-Details | offen |
 | 3 Material und Licht | Environment-Map (`RoomEnvironment`), Normal-Maps für Riffelblech und Lack, Verschmutzung | offen |

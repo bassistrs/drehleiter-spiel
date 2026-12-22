@@ -14,9 +14,9 @@ if (glb.readUInt32LE(0) !== 0x46546c67 || glb.readUInt32LE(4) !== 2) throw new E
 const J = JSON.parse(glb.slice(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
 
 // Vertrag: Konstanten, die auch in prototypes/3d-spike/index.html stehen
-const C = { SEC_LEN: 7.0, SEC_W: [1.05, 0.94, 0.83, 0.72], SEC_DY: 0.035, MAX_TRIS: 60000, MAX_KB: 1500 };
+const C = { SEC_LEN: 7.0, SEC_W: [1.05, 0.94, 0.83, 0.72], SEC_DY: 0.035, SEC_Z0: -0.10, FOLD: { cx: 0.27, cy: -0.33 }, MAX_TRIS: 60000, MAX_KB: 1500 };
 const html = fs.readFileSync(path.join(root, 'prototypes/3d-spike/index.html'), 'utf8');
-if (/const SEC = 7\.0\b/.test(html) && /s\.position\.y = 0\.035 \* k/.test(html) && /1\.05 - k \* 0\.11/.test(html)) ok('Konstanten Leitersatz stimmen mit index.html überein');
+if (/const SEC = 7\.0\b/.test(html) && /s\.position\.y = 0\.035 \* k/.test(html) && /1\.05 - k \* 0\.11/.test(html) && /KORB_FOLD = \{ cx: 0\.27, cy: -0\.33 \}/.test(html)) ok('Konstanten Leitersatz und Korb-Klapppunkt stimmen mit index.html überein');
 else bad('Konstanten Leitersatz (SEC, Breiten, Versatz 0.035) in index.html geändert: Vertrag und Blender-Skript anpassen');
 
 const PARTS = ['truck', 'turret', 'sec0', 'sec1', 'sec2', 'sec3', 'arm', 'korb'];
@@ -68,7 +68,8 @@ for (let k = 0; k < 4; k++) {
   const b = box['sec' + k]; if (!b) continue;
   chk(b.min[0] >= -eps && b.max[0] <= C.SEC_LEN + eps, `Leiterteil ${k + 1}: Länge 0 … ${f(b.max[0])} ≤ ${C.SEC_LEN}`);
   chk(Math.max(-b.min[2], b.max[2]) <= C.SEC_W[k] / 2 + eps, `Leiterteil ${k + 1}: Breite ±${f(b.max[2])} ≤ ±${C.SEC_W[k] / 2}`);
-  chk(b.min[1] >= -eps && piv + k * C.SEC_DY + b.max[1] <= H + eps, `Leiterteil ${k + 1}: Fahrstellung oben ${f(piv + k * C.SEC_DY + b.max[1])} ≤ ${H}`);
+  chk(piv + k * C.SEC_DY + b.max[1] <= H + eps, `Leiterteil ${k + 1}: Fahrstellung oben ${f(piv + k * C.SEC_DY + b.max[1])} ≤ ${H}`);
+  chk(b.min[1] >= C.SEC_Z0 - eps && piv + k * C.SEC_DY + b.min[1] >= VEH.cabTop + 0.005, `Leiterteil ${k + 1}: Unterkante ${f(piv + k * C.SEC_DY + b.min[1])} über dem Fahrerhausdach (${VEH.cabTop})`);
   if (k) chk(Math.max(-b.min[2], b.max[2]) < Math.max(-box['sec' + (k - 1)].min[2], box['sec' + (k - 1)].max[2]) - 0.04, `Leiterteil ${k + 1} passt in Leiterteil ${k}`);
 }
 if (box.arm) {
@@ -82,7 +83,12 @@ if (box.korb) {
   chk(Math.abs(b.min[1] + VEH.korbDrop + 0.08) < 0.01, `Korbboden-Oberkante bei -korbDrop (${-VEH.korbDrop})`);
   chk(Math.max(-b.min[2], b.max[2]) <= VEH.korbW / 2 + eps, `Korbbreite ±${f(b.max[2])} ≤ ±${VEH.korbW / 2}`);
   chk(b.min[0] >= -0.06 && b.max[0] <= VEH.korbD + 0.3, `Korbtiefe ${f(b.min[0])} … ${f(b.max[0])} (korbD ${VEH.korbD}, Werfer ragt vor)`);
-  chk(piv + b.max[1] <= H + eps, `Korb oben in Fahrstellung ${f(piv + b.max[1])} ≤ ${H}`);
+  // Fahrstellung: Korb um 90° hochgeklappt um (cx, cy); Höhe hängt nur von der Korbtiefe ab
+  const fy = x => C.FOLD.cy + (x - C.FOLD.cx), fx = y => C.FOLD.cx - (y - C.FOLD.cy);
+  chk(piv + fy(b.max[0]) <= H + eps, `Korb eingeklappt oben ${f(piv + fy(b.max[0]))} ≤ ${H}`);
+  chk(piv + fy(b.min[0]) >= VEH.cabTop - 0.6, `Korb eingeklappt unten ${f(piv + fy(b.min[0]))} (vor der Frontscheibe)`);
+  chk(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.min[1]) <= VEH.totalLen - VEH.rear + eps, `Korb eingeklappt vorn ${f(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.min[1]))} ≤ Gesamtlänge (${f(VEH.totalLen - VEH.rear)})`);
+  chk(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.max[1]) >= VEH.len - VEH.rear + 0.05, `Korb eingeklappt hinten ${f(VEH.totalLen - VEH.rear - VEH.korbD + fx(b.max[1]))} vor der Fahrerhausfront (${f(VEH.len - VEH.rear)})`);
 }
 const kb = glb.length / 1024;
 chk(tris <= C.MAX_TRIS, `Dreiecke gesamt ${Math.round(tris)} ≤ ${C.MAX_TRIS}`);

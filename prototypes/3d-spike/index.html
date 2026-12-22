@@ -619,7 +619,19 @@ function applyPose() {
   main.rotation.z = rad(p.a);
   const off = (p.L - (SEC0 + SEC)) / 3; secs.forEach((s, k) => s.position.x = SEC0 + k * off);
   arm.position.x = ladderJointL(p.L); arm.rotation.z = -rad(p.bend);
-  korb.position.x = VEH.arm; korb.rotation.z = rad(p.bend) - rad(p.a);
+  placeKorb(rad(p.bend) - rad(p.a), korbFold(p));
+}
+// Fahrstellung: Der Korb ist hochgeklappt (Boden zeigt nach vorn) und klappt
+// aus, sobald die Leiter aus der Auflage gehoben wird. Nur Darstellung, der
+// Sim-Kern rechnet mit dem waagerechten Korb. Klapppunkt im Korbsystem laut
+// Asset-Vertrag: so gewählt, dass der Korb eingeklappt unter 3,25 m und
+// innerhalb der Gesamtlänge bleibt.
+const KORB_FOLD = { cx: 0.27, cy: -0.33 };
+function korbFold(p) { return clamp(1 - Math.abs(p.a) / 4, 0, 1) * clamp(1 - (p.L - VEH.Lmin) / 0.6, 0, 1) * clamp(1 - Math.abs(p.bend) / 5, 0, 1); }
+function placeKorb(level, f) {
+  const t = f * PI / 2, { cx, cy } = KORB_FOLD, dx = cx - (Math.cos(t) * cx - Math.sin(t) * cy), dy = cy - (Math.sin(t) * cx + Math.cos(t) * cy);
+  korb.position.set(VEH.arm + Math.cos(level) * dx - Math.sin(level) * dy, Math.sin(level) * dx + Math.cos(level) * dy, 0);
+  korb.rotation.z = level + t;
 }
 
 function loadScenario(i, seed) {
@@ -732,7 +744,7 @@ function applyDrivingPose(){
   truck.position.copy(V(p.x,p.y));truck.rotation.y=-p.th;
   turret.position.copy(V(p.x,p.y,VEH.pivotH));turret.rotation.y=-p.th;
   main.rotation.z=0;secs.forEach((s,k)=>s.position.x=SEC0+k*(VEH.Lmin-(SEC0+SEC))/3);
-  arm.position.x=ladderJointL(VEH.Lmin);arm.rotation.z=0;korb.position.x=VEH.arm;korb.rotation.z=0;
+  arm.position.x=ladderJointL(VEH.Lmin);arm.rotation.z=0;placeKorb(0,1);
 }
 function confirmArrival(){
   const p=G.driving,d=G.draft;
