@@ -47,8 +47,13 @@ const VEH = {
   name: 'Iveco/Magirus 23/12 · Spielmodell',
   // Maßzeichnung Magirus 01/2006, S. 31–32: 1.315 + 4.815 + 1.940 = 8.070 m Fahrgestell.
   // Lage des Drehpunkts (ca. 0.49 m hinter Hinterachse), Aufbauhöhen und Gelenk weiterhin Spielannahmen.
+  // Höhen (Spielannahme, aus Gesamthöhe 3,25 m abgeleitet): Fachwerk-Grundteil ca. 0,62 m hoch liegt in
+  // Fahrstellung knapp über dem Fahrerhausdach (2,58 m), Leiterachse/Drehpunkt bei 2,65 m.
   len: 8.07, totalLen: 9.7, overallH: 3.25, wid: 2.5, rear: 1.45, wheelbase: 4.815, frontOverhang: 1.315, rearOverhang: 1.94,
-  cab: 2.2, pivotH: 2.85, bodyTop: 2.32, cabTop: 2.73, capacity: 3, groundMin: 0.1, groundExit: 0.35,
+  cab: 2.2, pivotH: 2.65, bodyTop: 2.5, cabTop: 2.58,
+  // Aufbau gestuft wie beim Vorbild: Podest mit Drehkranz hinten (bis podestEnd ab Drehpunkt),
+  // davor hoher Geräteraum bis bodyTop. Spielannahmen nach Fotos.
+  podestTop: 1.65, podestEnd: 2.05, capacity: 3, groundMin: 0.1, groundExit: 0.35,
   Lmin: 6.0, Lmax: 26.0, arm: 4.0, bendMax: 75, aMax: 75, aMin: -17,
   korbDrop: 0.9, korbD: 1.0, korbW: 1.9, korbH: 1.1, // Korbboden unter der Spitze, Tiefe, Breite, Brüstungshöhe
   bendMinL: 7.0, // Spielmodell: Gelenkachse ist nach kurzer Teleskopfahrt frei vor dem Grundteil
@@ -58,7 +63,7 @@ const VEH = {
   // 12.05 m bei minimaler Stützung, Laststufen-Differenzen aus Tabelle.
   // Für das Gelenkmodell nur interpolierte Spielgrenzen, kein Herstellerkennfeld.
   cap: { 1: 24.35, 2: 21.85, 3: 19.75, 4: 17.65 }, minCap: { 1: 16.65, 2: 14.15, 3: 12.05, 4: 9.95 },
-  swingR: 1.4, swingZ: 2.6,
+  swingR: 1.4, swingZ: 2.4, // Leiterheck: Radius, Prüfhöhe gegen Baumkronen (pivotH − 0,25)
   rot: 90/19, up: 4, extSp: 0.9, bendSp: 6 // °/s, °/s, m/s, °/s
 };
 // Beim Einfahren taucht das Gelenkteil in den Leitersatz ein. Der Korb sitzt
@@ -92,7 +97,8 @@ function vehicleContour(P) {
   const f=frame(P.px,P.py,P.th), a0=-VEH.rear,a1=VEH.len-VEH.rear,cab0=a1-VEH.cab;
   const box=(lo,hi,hw,z0,z1,name)=>{const [cx,cy]=f.W((lo+hi)/2,0);return {cx,cy,hl:(hi-lo)/2,hw,ang:P.th,z0,z1,name};};
   const boxes=[box(a0,a1,VEH.wid/2,.12,1.05,'Fahrgestell'),
-    box(a0,cab0,VEH.wid/2,1.0,VEH.bodyTop,'Aufbau'),
+    box(a0,VEH.podestEnd,VEH.wid/2,1.0,VEH.podestTop,'Podest'),
+    box(VEH.podestEnd,cab0,VEH.wid/2,1.0,VEH.bodyTop,'Aufbau'),
     box(cab0,a1,VEH.wid/2,0.82,VEH.cabTop,'Führerhaus')];
   // Stützen: der Balken und Fußteller sind Teile der Eigenkontur.
   for(const key of SUPS) if(P.sup?.[key]){

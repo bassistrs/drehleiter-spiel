@@ -14,9 +14,9 @@ if (glb.readUInt32LE(0) !== 0x46546c67 || glb.readUInt32LE(4) !== 2) throw new E
 const J = JSON.parse(glb.slice(20, 20 + glb.readUInt32LE(12)).toString('utf8'));
 
 // Vertrag: Konstanten, die auch in prototypes/3d-spike/index.html stehen
-const C = { SEC_LEN: 7.0, SEC_W: [1.05, 0.94, 0.83, 0.72], SEC_DY: 0.035, SEC_Z0: -0.10, FOLD: { cx: 0.27, cy: -0.33 }, MAX_TRIS: 60000, MAX_KB: 1500 };
+const C = { SEC_LEN: 7.0, SEC_W: [1.05, 0.94, 0.83, 0.72], SEC_DY: 0.035, SEC_Z0: -0.02, FOLD: { cx: 0.15, cy: -0.25 }, MAX_TRIS: 60000, MAX_KB: 1500 };
 const html = fs.readFileSync(path.join(root, 'prototypes/3d-spike/index.html'), 'utf8');
-if (/const SEC = 7\.0\b/.test(html) && /s\.position\.y = 0\.035 \* k/.test(html) && /1\.05 - k \* 0\.11/.test(html) && /KORB_FOLD = \{ cx: 0\.27, cy: -0\.33 \}/.test(html)) ok('Konstanten Leitersatz und Korb-Klapppunkt stimmen mit index.html überein');
+if (/const SEC = 7\.0\b/.test(html) && /s\.position\.y = 0\.035 \* k/.test(html) && /1\.05 - k \* 0\.11/.test(html) && /KORB_FOLD = \{ cx: 0\.15, cy: -0\.25 \}/.test(html)) ok('Konstanten Leitersatz und Korb-Klapppunkt stimmen mit index.html überein');
 else bad('Konstanten Leitersatz (SEC, Breiten, Versatz 0.035) in index.html geändert: Vertrag und Blender-Skript anpassen');
 
 const PARTS = ['truck', 'turret', 'sec0', 'sec1', 'sec2', 'sec3', 'arm', 'korb'];

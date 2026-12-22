@@ -63,9 +63,9 @@ Was das Spiel weiterhin selbst erzeugt: die Ausleger der X-Abstützung (variable
 | Gelenkteil | Länge `arm` (4,00 m), schmaler als Leiterteil 4 |
 | Korb | Boden-Oberkante bei −`korbDrop` (−0,90 m), Breite ≤ `korbW` (1,90 m), Tiefe ≤ `korbD` (1,00 m); eingeklappt oben ≤ `overallH`, vorn innerhalb `totalLen`, hinten vor der Fahrerhausfront |
 
-Daraus folgt eine harte Grenze für die Optik: Der Leitersatz muss in Fahrstellung zwischen Fahrerhausdach (`cabTop` 2,73 m) und Fahrzeughöhe (3,25 m) liegen. Mit dem Leiterdrehpunkt bei 2,85 m sind das 0,10 m unter und 0,40 m über der Achse, also 0,50 m Holmhöhe für das Grundteil. Echte Leiterholme sind höher. Mehr geht nur, wenn `cabTop` und `pivotH` im Sim-Kern angepasst werden.
+Daraus folgt die Grenze für die Optik: Der Leitersatz liegt in Fahrstellung zwischen Fahrerhausdach (`cabTop` 2,58 m) und Fahrzeughöhe (3,25 m). Mit dem Leiterdrehpunkt bei 2,65 m sind das 0,02 m unter und 0,60 m über der Achse, also 0,62 m Holmhöhe für das Grundteil. (Bis Dezember 2026: `pivotH` 2,85 m und `cabTop` 2,73 m, damit nur 0,50 m. Die Absenkung um 0,20 m ändert die Referenzlösungen kaum: gleiche Stellplätze, Anleiterarten und Punkte, Zeiten höchstens 1 s länger.)
 
-**Aufbau gestuft (wie beim Vorbild):** hoher Geräteraum hinter dem Fahrerhaus (bis 2,50 m), dahinter ein Podest auf 1,55 m mit dem Drehkranz. Das Drehgestell überbrückt die 1,3 m vom Podest bis zum Leiterdrehpunkt. Der Sim-Kern rechnet die Eigenkollision weiterhin mit einem Quader bis `bodyTop` (2,32 m) über die ganze Aufbaulänge. Das ist vorsichtig: Ein Absenken der Leiter über das Podest wird früher gesperrt, als die Optik vermuten lässt.
+**Aufbau gestuft (wie beim Vorbild):** hoher Geräteraum hinter dem Fahrerhaus (bis `bodyTop` 2,50 m), dahinter ein Podest bis `podestEnd` (2,05 m vor dem Drehpunkt) mit Oberkante `podestTop` 1,65 m inklusive Drehkranz. Das Drehgestell überbrückt den Abstand vom Podest zum Leiterdrehpunkt. Sim-Kern (`vehicleContour`: Quader „Podest“ und „Aufbau“) und Blender-Skript lesen dieselben Werte aus `VEH`.
 
 ## Lackierung und Marken
 

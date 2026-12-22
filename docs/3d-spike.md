@@ -13,6 +13,8 @@ Prototyp: [`prototypes/3d-spike/index.html`](../prototypes/3d-spike/index.html).
 
 Die Drehleiter kommt jetzt als GLB aus Blender (`tools/blender/build_dlk.py`), erzeugt aus `VEH`. Der Loader ersetzt die Platzhalter aus Quadern; Gruppen, Drehpunkte und `applyPose()` bleiben gleich. Fehlt das Modell, bleibt der Platzhalter. Vertrag, Werkzeugkette und Detailstufen: [`asset-contract.md`](asset-contract.md). Für automatisierte Bildprüfungen gibt es `window.__dlTest` (Referenzaufstellung, Pose, Kamera).
 
+**Sim-Kern-Anpassung für das Modell:** `pivotH` 2,85 → 2,65 m, `cabTop` 2,73 → 2,58 m, `swingZ` 2,6 → 2,4 m, Eigenkontur gestuft (`podestTop`, `podestEnd`, `bodyTop` 2,50 m). Referenzlösungen: gleiche Stellplätze, Anleiterarten und Punkte; Zeiten höchstens +1 s. `check-rescue` akzeptiert beim direkten Absenken nach hinten jetzt den ersten freien Schwenkwinkel innerhalb ±40°, weil bei „Wohnblock mit Risalit“ ein geparktes Auto genau hinter dem Fahrzeug steht.
+
 **Offene Spielentscheidung:** Das Referenzfahrzeug (Remscheid, Magirus DLK 23-12 Vario CS) hat laut Datenblatt kein Gelenkteil. Das Spiel modelliert eines.
 
 ## Ziel

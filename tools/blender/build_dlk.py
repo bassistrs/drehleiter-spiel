@@ -38,10 +38,10 @@ VEH = json.loads(subprocess.check_output(
 # ---- Konstanten aus dem Asset-Vertrag (müssen zu prototypes/3d-spike/index.html passen)
 SEC_LEN = 7.0                              # Länge eines Leiterteils
 SEC_W = [1.05 - k * 0.11 for k in range(4)]  # Außenbreite über Holme
-SEC_H = [0.50, 0.44, 0.38, 0.33]           # Holmhöhe Untergurt bis Handlauf
-SEC_Z0 = -0.10                             # Untergurt liegt 10 cm unter der Leiterachse
+SEC_H = [0.62, 0.55, 0.48, 0.42]           # Holmhöhe Untergurt bis Handlauf
+SEC_Z0 = -0.02                             # Untergurt liegt 2 cm unter der Leiterachse
 ARM_Y = 0.06                               # Gelenkteil liegt im Leiterteil 4
-ARM_W, ARM_H = 0.62, 0.33
+ARM_W, ARM_H = 0.62, 0.42
 
 # ---------------------------------------------------------------------------
 #  Szene und Materialien
@@ -235,17 +235,17 @@ for s in (1, -1):
 # Fahrerhaus: Seitenprofil mit geneigter Front
 cab_bot = 1.06
 prism(T, "rot", [(CAB0, cab_bot), (FRONT, cab_bot), (FRONT, 1.62), (FRONT - 0.05, 1.98),
-                 (FRONT - 0.17, 2.6), (FRONT - 0.28, CAB_TOP), (CAB0, CAB_TOP)],
+                 (FRONT - 0.15, CAB_TOP - 0.11), (FRONT - 0.26, CAB_TOP), (CAB0, CAB_TOP)],
       -1.22, 1.22, bevel=0.05, name="fahrerhaus")
 # Frontscheibe, Seitenfenster, Kühlergrill, Stoßfänger
 quad(T, "glas", [(FRONT - 0.045, -1.08, 2.0), (FRONT - 0.045, 1.08, 2.0),
-                 (FRONT - 0.165, 1.04, 2.57), (FRONT - 0.165, -1.04, 2.57)], name="frontscheibe")
+                 (FRONT - 0.13, 1.04, CAB_TOP - 0.16), (FRONT - 0.13, -1.04, CAB_TOP - 0.16)], name="frontscheibe")
 for s in (1, -1):
     pts = [(FRONT - 1.18, s * 1.224, 1.78), (FRONT - 0.22, s * 1.224, 1.78),
-           (FRONT - 0.30, s * 1.224, 2.55), (FRONT - 1.18, s * 1.224, 2.55)]
+           (FRONT - 0.28, s * 1.224, CAB_TOP - 0.17), (FRONT - 1.18, s * 1.224, CAB_TOP - 0.17)]
     quad(T, "glas", pts if s < 0 else pts[::-1], name="seitenfenster")
     # Türfuge und Griff
-    box(T, "schwarz", FRONT - 1.24, FRONT - 1.22, s * 1.215, s * 1.226, cab_bot + 0.05, 2.58, "tuerfuge")
+    box(T, "schwarz", FRONT - 1.24, FRONT - 1.22, s * 1.215, s * 1.226, cab_bot + 0.05, CAB_TOP - 0.12, "tuerfuge")
     box(T, "alu_dunkel", FRONT - 1.05, FRONT - 0.85, s * 1.222, s * 1.236, 1.62, 1.66, "griff")
     # Trittstufen
     for z in (0.62, 0.92):
@@ -279,12 +279,12 @@ for s in (1, -1):
 
 # Geräteaufbau wie beim Vorbild gestuft: hoher Geräteraum direkt hinter dem
 # Fahrerhaus, dahinter ein niedriges Podest mit dem Drehkranz. (Der Sim-Kern
-# rechnet die Eigenkollision weiter mit einem Quader bis bodyTop, also sicher.)
+# rechnet die Eigenkollision mit denselben Stufen: podestTop/podestEnd/bodyTop.)
 AR0, AR1 = AX_R - 0.68, AX_R + 0.66      # Radlauf
 BX1 = CAB0 - 0.06                        # Ende Geräteraum (Fahrerhausrückwand)
-HI0 = 2.05                               # Beginn hoher Geräteraum
-HI_TOP = 2.5                             # Oberkante hoher Geräteraum (unter der Leiter 2,75)
-POD = 1.55                               # Oberkante Podest, trägt den Drehkranz
+HI0 = V["podestEnd"]                     # Beginn hoher Geräteraum
+HI_TOP = V["bodyTop"]                    # Oberkante hoher Geräteraum
+POD = V["podestTop"] - 0.1              # Riffelblech Podest; Drehkranz-Gehäuse reicht bis podestTop
 box(T, "rot", REAR, AR0, -W2, W2, 0.56, POD, "podest_heck")
 box(T, "rot", AR0, AR1, -W2, W2, 1.14, POD, "podest_radlauf")
 box(T, "rot", AR1, HI0, -W2, W2, 0.56, POD, "podest_vorn")
@@ -357,9 +357,7 @@ for a in (V["outA"]["V"], V["outA"]["H"]):
 cyl(T, "alu_dunkel", (0, 0, POD + 0.06), "z", 0.82, 0.07, 40, "drehkranz_unterbau")
 LA = FRONT - 0.9
 LADDER_LOW = V["pivotH"] + SEC_Z0         # Unterkante Leitersatz in Fahrstellung
-for s in (1, -1):
-    box(T, "alu_dunkel", LA - 0.06, LA + 0.06, s * 0.42, s * 0.54, CAB_TOP, LADDER_LOW - 0.045, "auflage_pfosten")
-box(T, "alu_dunkel", LA - 0.12, LA + 0.12, -0.6, 0.6, LADDER_LOW - 0.05, LADDER_LOW - 0.005, "auflage_traverse")
+box(T, "alu_dunkel", LA - 0.12, LA + 0.12, -0.6, 0.6, CAB_TOP, max(CAB_TOP + 0.01, LADDER_LOW - 0.005), "auflage")
 
 # ---------------------------------------------------------------------------
 #  Drehturm (Ursprung: Leiterdrehpunkt, Höhe pivotH)
