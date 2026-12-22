@@ -70,7 +70,8 @@ Daraus folgt eine harte Grenze für die Optik: Weil der Leiterdrehpunkt im Spiel
 Das Modell ist bewusst markenneutral:
 
 - keine Hersteller-, Fahrgestell- oder Stadtlogos, kein Wappen, keine Funkrufnamen, keine Schriftzüge
-- Grundfarbe Rot, weiße Konturmarkierung unten und oben am Aufbau, Heck und Stützkästen rot-weiß schraffiert (DIN-Muster), Rollläden alu, Leitersatz alu mit roten Kopfstücken, Korb rot mit weißem Reflexstreifen
+- Grundfarbe Tagesleuchtrot (bewusst nicht exakt RAL 3024), Stoßfänger, untere Fahrerhausfront und vordere Kotflügel weiß, weiße Konturmarkierung unten und oben am Aufbau, Heck, Stützkästen und Korbfront rot-weiß schraffiert (DIN-Muster), Rollläden alu, Leitersatz alu mit roten Kopfstücken, gelber Stromerzeuger am Leiterheck
+- weggelassen gegenüber dem Vorbild: Schriftzüge „FEUERWEHR“ (Front) und „FEUERWEHR REMSCHEID“ (Leitersatz), Hersteller-Logos von Fahrgestell und Aufbau, „112“-Tafel am Korb, Kennzeichen
 - Fahrerhaus: generische Frontlenker-Kabine mit geneigter Front, keine Nachbildung eines bestimmten Kühlergrills
 
 Formvorbild ist eine DLK 23/12 auf einem zweiachsigen 14-t-Fahrgestell, nicht ein bestimmtes Fahrzeug.
@@ -91,13 +92,21 @@ Florian Remscheid 01 DLK23 02, Quelle: [bos-fahrzeuge.info](https://bos-fahrzeug
 | Korb-Ausstattung | 2 Flutlichter, Wasserwerfer 1.600 l/min, Krankentragehalterung | Flutlichter und Wasserwerfer modelliert, Tragehalterung fehlt noch |
 | Kennleuchten | 3 Doppelblitz, davon eine am Heck | 2 vorn auf dem Dach, 1 am Heck ✓ |
 
+**Aus den Fotos (11 Aufnahmen, bos-fahrzeuge.info, nicht im Repository: Urheberrecht der Fotografen):**
+
+- Drehturm mit Hauptbedienstand am Heck, Leitersatz liegt nach vorn über dem Fahrerhaus ✓
+- Korb in Fahrstellung **über** dem Fahrerhaus, mit seiner Front vor der Frontscheibe. Im Spielmodell hängt er tiefer vor der Scheibe, weil `korbDrop` (0,90 m) und die Fahrstellung (Aufrichtung 0°) das so vorgeben. Für mehr Realismus braucht es eine eigene Korblage in Fahrstellung im Sim-Kern.
+- Leitersatz als hohes Fachwerk (deutlich höher als die 0,40 m, die `pivotH` heute zulässt)
+- Aufbau: großer Geräteraum direkt hinter dem Fahrerhaus, Rollläden silber, Kästen hinten tiefer als in der Mitte
+- Fahrerhaus: Frontlenker, eine Sitzreihe (Besatzung 1/1), hoch bauend, Trittstufen unter der Tür
+
 **Abweichung:** Laut Datenblatt hat das Referenzfahrzeug einen starren Leitersatz (DLK, nicht DLAK). Das Spiel modelliert seit Spieltest 1 ein Gelenkteil. Das ist eine Spielentscheidung, die zu klären ist (siehe `docs/3d-spike.md`).
 
 ## Detailstufen (Roadmap)
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 0 Grobform | Gelenkkette, Hüllmaße, Grundmaterialien, Fachwerk-Leiter, Korb mit Bedienpult | **erledigt** (≈ 6.900 Dreiecke) |
-| 1 Ich-Perspektive | Korb (Gitter, Tür, Tragehalterung, Pult mit Anzeige), Leiterholme mit echter Höhe (braucht `pivotH`), Sprossenprofil | offen |
+| 0 Grobform | Gelenkkette, Hüllmaße, Grundmaterialien, Fachwerk-Leiter, Korb mit Bedienpult, Farbschema nach Fotos | **erledigt** (≈ 6.950 Dreiecke) |
+| 1 Ich-Perspektive | Korb (Gitter, Tür, Tragehalterung, Pult mit Anzeige), Leiterholme mit echter Höhe (braucht `pivotH`), Korblage in Fahrstellung über dem Fahrerhaus, Sprossenprofil | offen |
 | 2 Fahrzeug | Drehturm mit Hydraulikzylindern (zur Laufzeit ausgerichtet), Stützen als Modellteile, Fahrerhaus-Innenraum für die Fahrerkamera, Rollladen-Details | offen |
 | 3 Material und Licht | Environment-Map (`RoomEnvironment`), Normal-Maps für Riffelblech und Lack, Verschmutzung | offen |

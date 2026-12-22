@@ -99,8 +99,8 @@ warn_img = make_image("warnmarkierung", 32, 32, lambda x, y: (
     (lin(.93), lin(.93), lin(.92)) if ((x + y) // 8) % 2 else (lin(.72), lin(.07), lin(.06))))
 
 M = {
-    "rot": mat("DLK_Lack_Rot", "#b3201a", 0.1, 0.38),
-    "rot_dunkel": mat("DLK_Lack_Rot_Dunkel", "#7e1611", 0.1, 0.45),
+    "rot": mat("DLK_Lack_Leuchtrot", "#e2442b", 0.05, 0.4),  # tagesleuchtrot, bewusst nicht exakt RAL 3024
+    "rot_dunkel": mat("DLK_Lack_Rot_Dunkel", "#a8301e", 0.05, 0.45),
     "weiss": mat("DLK_Weiss", "#ecebe6", 0.0, 0.45),
     "alu": mat("DLK_Alu", "#c9cdd1", 0.6, 0.32),
     "alu_hell": mat("DLK_Alu_Hell", "#dfe2e5", 0.55, 0.3),
@@ -117,6 +117,7 @@ M = {
     "boden": mat("DLK_Riffelblech", "#5d6267", 0.5, 0.6),
     "pult": mat("DLK_Bedienpult", "#2a2f34", 0.2, 0.55),
     "gruen": mat("DLK_Taster_Gruen", "#39b54a", 0.0, 0.4, emit="#39b54a", emit_k=0.5),
+    "gelb_lack": mat("DLK_Lack_Gelb", "#e9b51e", 0.05, 0.45),
     "gelb": mat("DLK_Taster_Gelb", "#f2c230", 0.0, 0.4, emit="#f2c230", emit_k=0.4),
 }
 
@@ -261,15 +262,19 @@ for s in (1, -1):
     box(T, "licht", FRONT + 0.0, FRONT + 0.05, s * 0.68, s * 1.0, 0.66, 0.8, "scheinwerfer")
     box(T, "orange", FRONT + 0.0, FRONT + 0.05, s * 1.02, s * 1.14, 0.66, 0.8, "blinker")
     # Kotflügel vorn
-    box(T, "schwarz", AX_F - 0.62, AX_F + 0.6, s * 0.92, s * 1.24, cab_bot - 0.04, cab_bot + 0.02, "kotfluegel")
+    box(T, "weiss", AX_F - 0.62, AX_F + 0.6, s * 0.92, s * 1.24, cab_bot - 0.04, cab_bot + 0.02, "kotfluegel")
     # Druckkammerlautsprecher am Dach
     cyl(T, "schwarz", (CAB0 + 0.9, s * 0.3, CAB_TOP + 0.08), "x", 0.07, 0.3, 12, "horn")
 quad(T, "schwarz", [(FRONT + 0.003, -0.78, 1.18), (FRONT + 0.003, 0.78, 1.18),
                     (FRONT + 0.003, 0.78, 1.55), (FRONT + 0.003, -0.78, 1.55)], name="grill")
 for z in (1.26, 1.36, 1.46):
     box(T, "alu_dunkel", FRONT, FRONT + 0.012, -0.76, 0.76, z - 0.012, z + 0.012, "grillrippe")
-box(T, "alu_dunkel", FRONT - 0.18, FRONT + 0.06, -1.2, 1.2, 0.44, 0.84, "stossfaenger")
-box(T, "schwarz", FRONT - 0.3, FRONT - 0.05, -1.1, 1.1, 0.84, cab_bot, "frontschuerze")
+box(T, "weiss", FRONT - 0.18, FRONT + 0.06, -1.2, 1.2, 0.44, 0.84, "stossfaenger")
+box(T, "weiss", FRONT - 0.3, FRONT - 0.02, -1.18, 1.18, 0.84, cab_bot, "frontschuerze")
+# Untere Fahrerhausfront weiß (wie beim Vorbild), darüber Leuchtrot
+box(T, "weiss", FRONT - 0.04, FRONT + 0.004, -1.2, 1.2, cab_bot, 1.17, "front_weiss")
+for s in (1, -1):
+    box(T, "weiss", AX_F + 0.6, FRONT - 0.02, s * 1.2, s * 1.232, cab_bot, 1.3, "eckblende_weiss")
 
 # Geräteaufbau: Kästen vor und hinter der Hinterachse, darüber durchgehend
 AR0, AR1 = AX_R - 0.68, AX_R + 0.66      # Radlauf
@@ -363,6 +368,9 @@ box(R, "rot_dunkel", -1.05, -0.62, 0.78, 1.14, -0.46, 0.05, "bedienstand")
 prism(R, "pult", [(-1.05, 0.05), (-0.62, 0.05), (-0.62, 0.25), (-1.05, 0.12)], 0.78, 1.14, name="pult")
 for i, c in enumerate(("gruen", "gelb", "gruen")):
     box(R, c, -0.95 + i * 0.1, -0.9 + i * 0.1, 0.9, 0.95, 0.12 + i * 0.03, 0.17 + i * 0.03, "taster")
+# Stromerzeuger 5 kVA rechts am Leiterheck
+box(R, "gelb_lack", -1.3, -0.85, -0.7, -0.38, -0.13, 0.22, "generator")
+box(R, "schwarz", -1.31, -0.84, -0.71, -0.37, -0.13, -0.08, "generator_rahmen")
 # Geländer am Leiterheck
 for s in (1, -1):
     for x in (-SW + 0.03, -0.66):
@@ -435,6 +443,10 @@ for (x0, x1, ya, yb) in ((0.05, KD - 0.05, y2 - 0.035, y2 - 0.015), (0.05, KD - 
                          (KD - 0.035, KD - 0.015, -y2 + 0.05, y2 - 0.05), (0.015, 0.035, -y2 + 0.05, y2 - 0.05)):
     box(K, "rot", x0, x1, ya, yb, FZ, FZ + 0.48, "bruestung")
     box(K, "weiss", x0 - 0.002, x1 + 0.002, ya - 0.002, yb + 0.002, FZ + 0.36, FZ + 0.42, "reflex")
+# Korbfront außen rot-weiß schraffiert (Warnmarkierung)
+quad(K, "warn", [(KD + 0.001, -y2 + 0.06, FZ + 0.02), (KD + 0.001, y2 - 0.06, FZ + 0.02),
+                 (KD + 0.001, y2 - 0.06, FZ + 0.46), (KD + 0.001, -y2 + 0.06, FZ + 0.46)],
+     uv=[(0, 0), (4.4, 0), (4.4, 1.1), (0, 1.1)], name="korbfront_warn")
 # Korb-Bedienpult an der Fassadenseite (Bediener blickt darüber zum Gebäude)
 box(K, "pult", KD - 0.2, KD - 0.05, -0.3, 0.3, FZ + 0.5, FZ + 0.92, "pultgehaeuse")
 prism(K, "pult", [(KD - 0.32, FZ + 0.92), (KD - 0.05, FZ + 0.92), (KD - 0.05, FZ + 1.02), (KD - 0.32, FZ + 0.96)],
