@@ -67,7 +67,7 @@ Die Werte sind weit unter dem, was ein aktuelles iPhone schafft. Die fps aus dem
 
 ## v2: Bedienstand und neue Regeln (aus PO-Feedback)
 
-- **Joysticks wie am Magirus-Bedienstand:** links Drehen (◀ ▶) sowie Aus- und Einfahren (▲ ▼), rechts Aufrichten und Senken (▲ ▼) sowie Gelenk strecken und knicken (◀ ▶). Die Geschwindigkeit hängt vom Ausschlag ab (quadratische Kennlinie), alle Achsen laufen gleichzeitig. Tastatur: W/S, A/D, I/K, J/L. Gamepad: beide Sticks. Der Taster ist die Leertaste bzw. die A-Taste am Gamepad.
+- **Joysticks (mit OTA 12 korrigiert):** links Drehen (◀ ▶), Neigen (▲ / vor) und Aufrichten (▼ / zurück); rechts Ausfahren (▲ / vor) und Einfahren (▼ / zurück). Gelenk strecken/abwinkeln (◀ ▶) bleibt als Spielbelegung rechts erhalten; die genaue seitliche Belegung ist am konkreten Gelenkmodell noch zu bestätigen. Die Geschwindigkeit hängt vom Ausschlag ab (quadratische Kennlinie). Tastatur weiterhin W/S = Aus-/Einfahren, A/D = Drehen, I/K = Aufrichten/Neigen, J/L = Strecken/Abwinkeln. Gamepad wie Touch. Der Taster ist die Leertaste bzw. die A-Taste am Gamepad. Quellen siehe `ios/README.md` (OTA 12).
 - **Korbbetrieb mit Abschaltgrenzen 3, 2 und 1 Person:** Der Lastmomentbegrenzer stoppt an der aktiven Grenze. Der Taster „Nächste Grenze“ schaltet weiter (bei Magirus: eingeschränkter Korbbetrieb zur Ausladungserweiterung). Zurück auf die vorherige Grenze geht es automatisch, sobald man mindestens 0,3 m innerhalb der vorherigen Grenze ist (Annahme).
 - **Bedienstand-Anzeige:** Ampelbalken Ausladung/zulässig, Korbhöhe, Ausladung, Leiterlänge, Aufrichtung, Drehung, Gelenk, Benutzungsfeld (Seitenansicht mit den Grenzen 3/2/1 Pers.) und eine Meldezeile. Ein Tipp auf den Titel verkleinert die Anzeige.
 - **Person im Fenster:** Die Wände sind jetzt Schalen mit echter Fensteröffnung, dahinter liegt ein Raum. Die Person steht innen, davor sitzt ein Fenstersims.
@@ -79,7 +79,7 @@ Die Werte sind weit unter dem, was ein aktuelles iPhone schafft. Die fps aus dem
 
 ## Stand und offene Punkte (für die nächste Sitzung)
 
-1. **Werte vom PO bestätigen:** Ab welcher Leiterlänge ist das Gelenk frei (`bendMinL`, heute 10,0 m)? Stimmen die Joystick-Richtungen (z. B. ▲ = Aufrichten)? Wie wird die Grenze zurückgeschaltet?
+1. **Werte vom PO bestätigen:** Ab welcher Leiterlänge ist das Gelenk frei (`bendMinL`, heute 10,0 m)? Stimmt die seitliche Zuordnung für den Gelenkarm am konkreten Modell? Wie wird die Grenze zurückgeschaltet?
 2. **Neubau-Szenario** an die neuen Regeln anpassen: Tipps ändern oder Parken gegenüber reduzieren, damit frontal wieder möglich ist.
 3. **iPhone-Messung** (fps in Umlauf und Korb) steht noch aus.
 4. **„In 3D ansehen“** aus dem Ergebnis von Spieltest 1, mit der eigenen Aufstellung.

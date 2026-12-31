@@ -64,7 +64,7 @@ OTA-Kanal. Einen internen Testbuild nicht für den öffentlichen Store freigeben
 ### Ein kompatibles OTA veröffentlichen
 
 1. Spielquellen ändern, `npm --prefix ios/tools run build` und
-   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-model.cjs && node tools/check-ota.cjs` ausführen.
+   `node tools/check-kinematics.cjs && node tools/check-rescue.cjs && node tools/check-placement.cjs && node tools/check-driving.cjs && node tools/check-model.cjs && node tools/check-audio.cjs && node tools/check-controls.cjs && node tools/check-ota.cjs` ausführen.
 2. Quellen und generierte HTML-Datei auf `codex/ios-testflight` als einen
    Commit veröffentlichen. Die HTML-Datei ist bereits Bestandteil des
    öffentlichen Spiel-Repositories; keine privaten Daten darin speichern.
@@ -246,3 +246,20 @@ in der HTML-Datei eingebettet. Fahrzeug- und Leiterdrehpunkte, Anleiterlogik,
 Rettungs- und Einweisabläufe bleiben erhalten. Die Stützen-Eigenkontur wurde
 an die neue Darstellung angepasst. Die tatsächliche iPhone-Bildrate, Nahansicht
 von vier Stützen und Rollbewegung müssen im Gerätetest geprüft werden.
+
+## Magirus-Leiterbedienung (OTA 12)
+
+- Linker Touch-/Gamepad-Hebel: nach vorne (oben) neigen, nach hinten (unten)
+  aufrichten, seitlich in die jeweilige Richtung drehen.
+- Rechter Hebel: nach vorne ausfahren, nach hinten einfahren. Die bestehende
+  Spielbelegung für den Gelenkarm bleibt seitlich erhalten (links strecken,
+  rechts abwinkeln); die Richtung und Betriebsart am tatsächlichen Gelenkmodell
+  müssen noch vor Ort bestätigt werden.
+- Die funktionsbezogenen Tastaturkürzel bleiben erhalten. Fahr-, Fuß- und
+  Rettungslogik, Modelle, Geschwindigkeiten, Konturschutz und Grenzen bleiben
+  unverändert.
+- Quellen: [Iveco Magirus Vario CS, Bedienungsanleitung 01/2006, S. 97–99](https://lb18-info.de/wp-content/uploads/2022/10/Bedienungsanleitung-Magirus-DLAK-23-12-n.B.-Vario-CS.pdf)
+  (Kombinationsbeispiele auf S. 99); [HLFS, Auszüge DLA(K) 23/12, 01.04.2014,
+  S. 7 und 9](https://hlfs.hessen.de/sites/hlfs.hessen.de/files/2023-11/f_hrf_ma_lernu_kurzbedienungsanleitung_m32_l_as_01.00.00.pdf)
+  (Bedienstand und Korb, Zuordnung des Gelenkarms zum rechten Hebel). Das Spiel
+  ist keine reale Geräteausbildung und ersetzt die fahrzeugspezifische Anleitung nicht.

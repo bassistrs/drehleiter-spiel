@@ -64,7 +64,7 @@ h1,h2{font-family:"Barlow Condensed",system-ui,sans-serif;margin:0;line-height:1
 #bed .stick{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(20,23,27,.55);border:2px solid rgba(255,255,255,.35);touch-action:none}
 #stL{left:calc(14px + env(safe-area-inset-left))}#stR{right:calc(14px + env(safe-area-inset-right))}
 .stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a535d,#1e2329);border:2px solid #8a939c;box-shadow:0 3px 10px rgba(0,0,0,.5);pointer-events:none}
-.cap{position:fixed;bottom:calc(152px + env(safe-area-inset-bottom));width:150px;font:600 12px/1.25 Barlow,sans-serif;color:#eceae3;text-shadow:0 1px 3px #000;pointer-events:none}
+.cap{position:fixed;bottom:calc(176px + env(safe-area-inset-bottom));width:150px;max-width:calc(50vw - 20px);font:600 12px/1.25 Barlow,sans-serif;color:#eceae3;text-shadow:0 1px 3px #000;pointer-events:none}
 #cL{left:calc(10px + env(safe-area-inset-left))}#cR{right:calc(10px + env(safe-area-inset-right));text-align:right}
 #bGrenze{position:fixed;left:calc(122px + env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;padding:0;font-size:12px;line-height:1.1;background:#f2a531;color:#1a1a1a;border:2px solid #ffd27a}
 #bGrenze:active{background:#d98c1a}
@@ -195,12 +195,12 @@ body.driving .top{display:none}
     <canvas id="dFeld" aria-label="Benutzungsfeld: Seitenansicht mit zulässiger Ausladung"></canvas>
     <div class="dmsg" id="dMsg"></div>
   </div>
-  <div class="cap" id="cL">▲ Ausfahren · ▼ Einfahren<br>◀ ▶ Drehen</div>
-  <div class="cap" id="cR">▲ Aufrichten · ▼ Senken<br>◀ Strecken · ▶ Knicken</div>
-  <div class="stick" id="stL" aria-label="Joystick links: Drehen, Aus- und Einfahren"><i></i></div>
+  <div class="cap" id="cL">▲ Neigen · ▼ Aufrichten<br>◀ ▶ Drehen</div>
+  <div class="cap" id="cR">▲ Ausfahren · ▼ Einfahren<br>◀ Strecken · ▶ Abwinkeln</div>
+  <div class="stick" id="stL" aria-label="Linker Steuerhebel: nach vorn neigen, nach hinten aufrichten, links und rechts drehen"><i></i></div>
   <button id="bGrenze" aria-label="Nächste Grenze aktivieren">Nächste<br>Grenze</button>
   <button id="bMotor" aria-label="Motor Stopp">Motor<br>Stopp</button>
-  <div class="stick" id="stR" aria-label="Joystick rechts: Aufrichten, Gelenk"><i></i></div>
+  <div class="stick" id="stR" aria-label="Rechter Steuerhebel: nach vorn ausfahren, nach hinten einfahren, links Gelenk strecken, rechts abwinkeln"><i></i></div>
 </div>
 <div id="walkControls" hidden>
   <div class="walkMove"><span class="walkLabel">Gehen</span><div id="walkStick" role="application" aria-label="Joystick zum Vorwärts-, Rückwärts- und Seitwärtsgehen"><span class="wu" aria-hidden="true">↑</span><span class="wl" aria-hidden="true">←</span><span class="wr" aria-hidden="true">→</span><span class="wd" aria-hidden="true">↓</span><i></i></div></div>
@@ -1018,12 +1018,18 @@ function updateTransfers(dt){
 $('bNext').onclick=()=>loadScenario((G.scen+1)%MENU.length);
 $('bRepeat').onclick=()=>loadScenario(G.scen,G.S.seed);
 $('bRestart').onclick=()=>{resetMission();clearControls();renderPanel();};
+// Magirus Vario CS: links vor = Neigen, zurück = Aufrichten, quer = Drehen;
+// rechts vor = Ausfahren, zurück = Einfahren. Quer bleibt die Spielbelegung
+// für das Gelenk (links strecken/rechts abwinkeln), deren Vorzeichen am realen
+// Gelenkmodell noch zu bestätigen ist. Stick-Y ist hier positiv nach vorne.
+function ladderStickAxes(lx, ly, rx, ry) {
+  return { rot: lx, ext: ry, up: -ly, bend: rx };
+}
 function readInput() {
-  const inp = { rot: 0, ext: 0, up: 0, bend: 0 };
-  if (G.cam === 'korb') { inp.rot = stL.x; inp.ext = stL.y; inp.up = stR.y; inp.bend = stR.x; }
+  const inp = G.cam === 'korb' ? ladderStickAxes(stL.x, stL.y, stR.x, stR.y) : { rot: 0, ext: 0, up: 0, bend: 0 };
   if (G.cam !== 'walk') { if (keys.a) inp.rot -= 1; if (keys.d) inp.rot += 1; if (keys.w) inp.ext += 1; if (keys.s) inp.ext -= 1; if (keys.i) inp.up += 1; if (keys.k) inp.up -= 1; if (keys.l) inp.bend += 1; if (keys.j) inp.bend -= 1; }
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g) : null;
-  if (gp) { const dz = v => Math.abs(v || 0) < 0.15 ? 0 : v; inp.rot += dz(gp.axes[0]); inp.ext -= dz(gp.axes[1]); inp.bend += dz(gp.axes[2]); inp.up -= dz(gp.axes[3]); const b = !!(gp.buttons[0] && gp.buttons[0].pressed); if (b && !G.gpBtn) nextLimit(); G.gpBtn = b; }
+  if (gp) { const dz = v => Math.abs(v || 0) < 0.15 ? 0 : v; const axes = ladderStickAxes(dz(gp.axes[0]), -dz(gp.axes[1]), dz(gp.axes[2]), -dz(gp.axes[3])); for (const k in axes) inp[k] += axes[k]; const b = !!(gp.buttons[0] && gp.buttons[0].pressed); if (b && !G.gpBtn) nextLimit(); G.gpBtn = b; }
   for (const k in inp) { const v = clamp(inp[k], -1, 1); inp[k] = Math.abs(v) < 0.1 ? 0 : v * Math.abs(v); }
   return inp;
 }
@@ -1472,7 +1478,7 @@ function start(d) {
 }
 window.claude?.hot?.snapshot?.(() => ({ scen: G.scen, cam: G.cam, seed: G.S && G.S.seed }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit, setDraft, confirmSetup, beginPlanning, markHere, setSpeed, confirmArrival, stepDriving, setGear, toggleDriveMotor, drivingAdvice, engineAudio };
+window.__spike = { G, THREE, scene, renderer, camera, kin, setCam, loadScenario, occupied, toggleMotor, readInput, driveStep, queueMotion, stepPose, updateTransfers, moveChecked, restPose, nextLimit, setDraft, confirmSetup, beginPlanning, markHere, setSpeed, confirmArrival, stepDriving, setGear, toggleDriveMotor, drivingAdvice, engineAudio };
 }
 </script>
 </body>
