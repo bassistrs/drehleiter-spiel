@@ -9,6 +9,9 @@ import CryptoKit
 final class OTAStore: ObservableObject {
     nonisolated static let runtime = "ios-web-v1"
     nonisolated static let channel = "internal-test"
+    // Build 4 ships the exact, device-confirmed OTA 13 payload. Fallback can
+    // never return the player to the obsolete Build 3 bundle.
+    nonisolated static let bundledSequence = 13
     #if DLSIM_OTA_TEST
     nonisolated static let enabled = true
     #else
@@ -37,6 +40,8 @@ final class OTAStore: ObservableObject {
         var active: Manifest?
         var pending: Manifest?
         var booting: Manifest?
+        var previous: Manifest?
+        var lastFailure: String?
         var blockedThrough = 0
     }
 
@@ -59,8 +64,10 @@ final class OTAStore: ObservableObject {
     }
 
     @Published private(set) var gameURL: URL?
-    @Published private(set) var currentSequence = 0
+    @Published private(set) var currentSequence = OTAStore.bundledSequence
     @Published private(set) var availableSequence: Int?
+    @Published private(set) var retryBlockedSequence: Int?
+    var usingBundled: Bool { selected == nil }
     @Published private(set) var checking = false
     @Published private(set) var status = "Installierter Spielstand ist bereit."
 
@@ -84,6 +91,7 @@ final class OTAStore: ObservableObject {
             .appendingPathComponent("DLSimOTA", isDirectory: true)
             .appendingPathComponent(Self.runtime, isDirectory: true)
         gameURL = bundledURL
+        currentSequence = Self.bundledSequence
         guard Self.enabled else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -94,14 +102,20 @@ final class OTAStore: ObservableObject {
             if let data = try? Data(contentsOf: stateURL), let decoded = try? JSONDecoder().decode(Storage.self, from: data) {
                 storage = decoded
             }
-            // An unconfirmed run was interrupted; do not loop into that version again.
+            // Old Build 3 data is migrated in place: the bundled baseline is
+            // now OTA 13, so obsolete cached versions cannot supersede it.
+            if let active = storage.active, active.sequence <= Self.bundledSequence { storage.active = nil }
+            if let previous = storage.previous, previous.sequence <= Self.bundledSequence { storage.previous = nil }
             if let failed = storage.booting {
-                reject(failed)
+                if failed.sequence > Self.bundledSequence {
+                    reject(failed)
+                    storage.lastFailure = "OTA \(failed.sequence): erster Start wurde unterbrochen."
+                    status = "Letzter Update-Start wurde unterbrochen. Der bestätigte Stand bleibt erhalten."
+                } else { storage.booting = nil }
                 try save()
-                status = "Letzter Update-Start wurde unterbrochen. Verwende den letzten funktionierenden Stand."
             }
             if let candidate = storage.pending, candidate.valid,
-               candidate.sequence > max(storage.active?.sequence ?? 0, storage.blockedThrough),
+               candidate.sequence > max(Self.bundledSequence, storage.active?.sequence ?? 0, storage.blockedThrough),
                let url = checkedURL(candidate) {
                 try begin(candidate, url: url)
             } else {
@@ -114,7 +128,7 @@ final class OTAStore: ObservableObject {
         } catch {
             selected = nil
             gameURL = bundledURL
-            currentSequence = 0
+            currentSequence = Self.bundledSequence
             status = "Lokaler Update-Speicher nicht verfügbar. Verwende die mitgelieferte Version."
         }
     }
@@ -142,17 +156,25 @@ final class OTAStore: ObservableObject {
 
     private func select(_ m: Manifest?, url: URL?) {
         selected = m
-        currentSequence = m?.sequence ?? 0
+        currentSequence = m?.sequence ?? Self.bundledSequence
         gameURL = url
     }
 
     private func restoreActive() {
-        if let m = storage.active, let url = checkedURL(m) {
-            select(m, url: url)
-        } else {
-            if let invalid = storage.active { reject(invalid) }
-            select(nil, url: bundledURL)
+        if let m = storage.active, m.sequence > Self.bundledSequence {
+            if let url = checkedURL(m) { select(m, url: url); return }
+            reject(m)
+            storage.lastFailure = "OTA \(m.sequence): gespeicherte Datei fehlt oder ist beschädigt."
+            if let previous = storage.previous, previous.sequence > Self.bundledSequence,
+               let url = checkedURL(previous) {
+                storage.active = previous
+                storage.previous = nil
+                select(previous, url: url)
+                return
+            }
         }
+        storage.active = nil
+        select(nil, url: bundledURL)
     }
 
     private func reject(_ m: Manifest) {
@@ -179,10 +201,14 @@ final class OTAStore: ObservableObject {
     /// The standard game boot signal is emitted only after its first rendered frame.
     func didStart() {
         if let m = selected, storage.booting == m {
-            // Previous active remains available until this new game succeeds.
+            // Keep the last confirmed downloaded version for recovery even
+            // after the new version has rendered its first frame.
+            if let old = storage.active, old != m { storage.previous = old }
             storage.active = m
             storage.pending = nil
             storage.booting = nil
+            storage.lastFailure = nil
+            retryBlockedSequence = nil
             do {
                 try save()
                 status = "OTA \(m.sequence) erfolgreich gestartet."
@@ -194,15 +220,23 @@ final class OTAStore: ObservableObject {
         syncAvailable()
     }
 
-    /// Return true if a failed OTA can be replaced by a known-good version.
-    func fallbackAfterFailure() -> Bool {
-        guard let m = selected else { return false }
+    /// Only reject an unconfirmed candidate that failed before its first
+    /// frame. WebKit may terminate a running process while iOS backgrounds the
+    /// app; a confirmed OTA must survive that event and later cold starts.
+    func fallbackAfterFailure(_ message: String, wasReady: Bool) -> Bool {
+        let sequence = currentSequence
+        storage.lastFailure = "OTA \(sequence): \(message)"
+        guard !wasReady, let m = selected, storage.booting == m else {
+            try? save()
+            status = "OTA \(sequence) bleibt installiert. \(message)"
+            return false
+        }
         reject(m)
         restoreActive()
         try? save()
         syncAvailable()
         cleanup()
-        status = "OTA \(m.sequence) konnte nicht gestartet werden. Letzter funktionierender Stand geladen."
+        status = "OTA \(m.sequence) konnte nicht gestartet werden. OTA \(currentSequence) geladen. \(message)"
         return true
     }
 
@@ -220,19 +254,21 @@ final class OTAStore: ObservableObject {
 
     /// Manual recovery, also available when networking is offline.
     func useBundled() {
-        if let m = selected { reject(m) }
+        // An intentional switch to the bundled baseline does not permanently
+        // quarantine the confirmed version. It remains cached for recovery.
+        if let m = storage.active { storage.previous = m }
         if let m = storage.pending { reject(m) }
-        if let m = storage.active { reject(m) }
+        storage.active = nil
         storage.booting = nil
         select(nil, url: bundledURL)
         try? save()
         syncAvailable()
         cleanup()
-        status = "Mitgelieferter Spielstand aktiv. Neuere OTA-Versionen bleiben möglich."
+        status = "Mitgelieferter Stand OTA \(Self.bundledSequence) aktiv. Neuere OTA-Versionen bleiben möglich."
     }
 
     private func cleanup() {
-        let keep = Set([storage.active, storage.pending, storage.booting, selected].compactMap { $0 }.map { localURL($0).lastPathComponent })
+        let keep = Set([storage.active, storage.pending, storage.booting, storage.previous, selected].compactMap { $0 }.map { localURL($0).lastPathComponent })
         guard let urls = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
         for url in urls where url.lastPathComponent.hasPrefix("game-") && !keep.contains(url.lastPathComponent) {
             try? FileManager.default.removeItem(at: url)
@@ -254,7 +290,7 @@ final class OTAStore: ObservableObject {
         return try Data(contentsOf: file, options: .mappedIfSafe)
     }
 
-    func check(force: Bool = false) async {
+    func check(force: Bool = false, retryBlocked: Bool = false) async {
         guard Self.enabled, !checking, storage.booting == nil,
               force || Date().timeIntervalSince(lastCheck) > 30 else { return }
         checking = true
@@ -266,10 +302,17 @@ final class OTAStore: ObservableObject {
             let data = try await download(manifestURL, maxBytes: 16_384)
             let m = try JSONDecoder().decode(Manifest.self, from: data)
             guard m.valid else { throw UpdateError.invalidManifest }
-            let newest = [currentSequence, storage.active?.sequence ?? 0, storage.pending?.sequence ?? 0, storage.blockedThrough].max() ?? 0
-            guard m.sequence > newest else {
+            retryBlockedSequence = nil
+            let newestInstalled = [currentSequence, storage.active?.sequence ?? 0, storage.pending?.sequence ?? 0].max() ?? 0
+            if m.sequence <= newestInstalled {
                 syncAvailable()
-                status = availableSequence == nil ? "Du hast den aktuellen kompatiblen Spielstand." : "OTA \(availableSequence!) ist bereit."
+                status = availableSequence.map { "OTA \($0) ist bereit." } ?? "OTA \(currentSequence) ist installiert."
+                return
+            }
+            if m.sequence <= storage.blockedThrough && !retryBlocked {
+                retryBlockedSequence = m.sequence
+                status = "OTA \(m.sequence) wurde nach einem fehlgeschlagenen oder unterbrochenen Start gesperrt. Aktiver Stand: OTA \(currentSequence)."
+                if let failure = storage.lastFailure { status += " \(failure)" }
                 return
             }
             let source = URL(string: "https://raw.githubusercontent.com/bassistrs/drehleiter-spiel/\(m.commit)/ios/DrehleiterSim/Game/DrehleiterGame.html")!
@@ -280,6 +323,9 @@ final class OTAStore: ObservableObject {
                   html.contains("connect-src 'none'") else { throw UpdateError.invalidDownload }
             // A valid update is staged atomically; the running scene is never interrupted.
             try payload.write(to: localURL(m), options: .atomic)
+            // Explicit retry is allowed only after the same full manifest,
+            // immutable commit, SHA-256, size and runtime checks succeeded.
+            if retryBlocked { storage.blockedThrough = min(storage.blockedThrough, m.sequence - 1) }
             storage.pending = m
             try save()
             syncAvailable()

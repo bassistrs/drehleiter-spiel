@@ -8,6 +8,8 @@ struct GameScreen: View {
     @State private var restartID = UUID()
     @State private var error: String?
     @State private var showUpdates = false
+    @State private var needsWebReload = false
+    @State private var automaticRecoveryUsed = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -17,9 +19,15 @@ struct GameScreen: View {
                 GameWebView(gameURL: url, onReady: {
                     ota.didStart()
                     Task { await ota.check() }
-                }, onFailure: { message in
-                    if ota.fallbackAfterFailure() {
+                }, onFailure: { message, wasReady in
+                    if ota.fallbackAfterFailure(message, wasReady: wasReady) {
                         restartID = UUID()
+                    } else if wasReady && !automaticRecoveryUsed {
+                        // A suspended WebKit process can be reclaimed by iOS.
+                        // Reload the SAME installed update, never reject it.
+                        automaticRecoveryUsed = true
+                        if scenePhase == .active { restartID = UUID() }
+                        else { needsWebReload = true }
                     } else {
                         error = message
                     }
@@ -51,9 +59,19 @@ struct GameScreen: View {
                     Text(error).multilineTextAlignment(.center).font(.body)
                     Button("Neu starten") {
                         self.error = nil
+                        automaticRecoveryUsed = false
                         restartID = UUID()
                     }
                     .buttonStyle(.borderedProminent).tint(.red)
+                    if !ota.usingBundled {
+                        Button("Mitgelieferten Stand OTA \(OTAStore.bundledSequence) laden") {
+                            ota.useBundled()
+                            self.error = nil
+                            automaticRecoveryUsed = false
+                            restartID = UUID()
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
                 .padding(24)
                 .frame(maxWidth: 420)
@@ -67,7 +85,14 @@ struct GameScreen: View {
             await ota.check()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await ota.check() } }
+            if phase == .active {
+                if needsWebReload {
+                    needsWebReload = false
+                    error = nil
+                    restartID = UUID()
+                } else { automaticRecoveryUsed = false }
+                Task { await ota.check() }
+            }
         }
         .sheet(isPresented: $showUpdates) {
             VStack(alignment: .leading, spacing: 16) {
@@ -78,7 +103,7 @@ struct GameScreen: View {
                 }
                 Text("App \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–") · Build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–")")
                     .foregroundStyle(.secondary)
-                Text(ota.currentSequence == 0 ? "Mitgelieferte Version" : "OTA \(ota.currentSequence)")
+                Text(ota.usingBundled ? "Mitgelieferte Version · OTA \(ota.currentSequence)" : "OTA \(ota.currentSequence)")
                     .font(.title3.bold())
                 Text(ota.status).font(.callout)
                 Button {
@@ -96,6 +121,8 @@ struct GameScreen: View {
                         if ota.applyPending() {
                             showUpdates = false
                             error = nil
+                            needsWebReload = false
+                            automaticRecoveryUsed = false
                             restartID = UUID()
                         }
                     } label: {
@@ -104,8 +131,14 @@ struct GameScreen: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
-                if ota.currentSequence > 0 || ota.availableSequence != nil {
-                    Button("Mitgelieferte Version laden") {
+                if let sequence = ota.retryBlockedSequence {
+                    Button("OTA \(sequence) erneut herunterladen") {
+                        Task { await ota.check(force: true, retryBlocked: true) }
+                    }
+                    .buttonStyle(.bordered).disabled(ota.checking)
+                }
+                if !ota.usingBundled || ota.availableSequence != nil {
+                    Button("Mitgelieferten Stand OTA \(OTAStore.bundledSequence) laden") {
                         ota.useBundled()
                         showUpdates = false
                         error = nil
@@ -129,7 +162,7 @@ struct GameScreen: View {
 struct GameWebView: UIViewRepresentable {
     let gameURL: URL
     var onReady: () -> Void
-    var onFailure: (String) -> Void
+    var onFailure: (String, Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onReady: onReady, onFailure: onFailure)
@@ -190,7 +223,7 @@ struct GameWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         private let onReady: () -> Void
-        private let onFailure: (String) -> Void
+        private let onFailure: (String, Bool) -> Void
         private var watchdog: DispatchWorkItem?
         private var deadlineTask: DispatchWorkItem?
         private var didFail = false
@@ -198,7 +231,7 @@ struct GameWebView: UIViewRepresentable {
         var active = true
         var gameURL: URL?
 
-        init(onReady: @escaping () -> Void, onFailure: @escaping (String) -> Void) {
+        init(onReady: @escaping () -> Void, onFailure: @escaping (String, Bool) -> Void) {
             self.onReady = onReady
             self.onFailure = onFailure
         }
@@ -209,7 +242,7 @@ struct GameWebView: UIViewRepresentable {
             cancelWatchdog()
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.active else { return }
-                self.onFailure(message)
+                self.onFailure(message, self.didStart)
             }
         }
 

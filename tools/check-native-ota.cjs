@@ -1,0 +1,28 @@
+// Static packaging/recovery guards; lifecycle verification still requires iOS.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
+const store = read('ios/DrehleiterSim/OTAStore.swift');
+const screen = read('ios/DrehleiterSim/GameScreen.swift');
+const pbx = read('ios/DrehleiterSim.xcodeproj/project.pbxproj');
+const app = JSON.parse(read('app.json')).expo;
+assert.equal(app.version,'0.1.3');
+assert.equal(app.ios.buildNumber,'4');
+assert.ok([...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].every(m=>m[1]==='4'));
+assert.ok([...pbx.matchAll(/MARKETING_VERSION = ([\d.]+);/g)].every(m=>m[1]==='0.1.3'));
+assert.match(store,/static let bundledSequence = 13\b/);
+const html = fs.readFileSync(path.join(root,'ios/DrehleiterSim/Game/DrehleiterGame.html'));
+assert.equal(html.length,1837453);
+assert.equal(crypto.createHash('sha256').update(html).digest('hex'),'644e0f68365fe38c31b3150bb5534b46accf1272c4dcf52594563efb7df79ea9');
+assert.match(store,/currentSequence = m\?\.sequence \?\? Self\.bundledSequence/);
+assert.match(store,/guard !wasReady, let m = selected, storage\.booting == m else \{[\s\S]*?return false\s*\}\s*reject\(m\)/);
+assert.match(store,/if let old = storage\.active, old != m \{ storage\.previous = old \}/);
+assert.match(store,/storage\.active, storage\.pending, storage\.booting, storage\.previous, selected/);
+assert.match(store,/m\.sequence <= storage\.blockedThrough && !retryBlocked/);
+assert.match(screen,/self\.onFailure\(message, self\.didStart\)/);
+assert.match(screen,/wasReady && !automaticRecoveryUsed/);
+assert.match(screen,/ota\.check\(force: true, retryBlocked: true\)/);
+console.log('Native OTA packaging and recovery source guards: OK (not an iOS runtime test)');

@@ -1,4 +1,4 @@
-# Drehleiter.Sim – iPhone-Spieltest (0.1.2, Build 3)
+# Drehleiter.Sim – iPhone-Spieltest (0.1.3, Build 4)
 
 Ein minimales iOS-Testprojekt für den bestehenden **3D-Spike v2**. SwiftUI öffnet die lokal mitgelieferte HTML-Datei über eine native WKWebView mit aktiviertem JavaScript. Three.js r187, OrbitControls und Simulationskern sind eingebettet; für das Spiel ist kein Internetzugang nötig. Die Spielphysik und die Szenarien bleiben identisch zur 3D-Quelle. Zusätzlich wurden Fehlerdiagnose, eingebettete Gamepad-Kompatibilität und iPhone-Bedienflächen aus dem vorherigen Preview-Export übernommen.
 
@@ -263,3 +263,23 @@ von vier Stützen und Rollbewegung müssen im Gerätetest geprüft werden.
   S. 7 und 9](https://hlfs.hessen.de/sites/hlfs.hessen.de/files/2023-11/f_hrf_ma_lernu_kurzbedienungsanleitung_m32_l_as_01.00.00.pdf)
   (Bedienstand und Korb, Zuordnung des Gelenkarms zum rechten Hebel). Das Spiel
   ist keine reale Geräteausbildung und ersetzt die fahrzeugspezifische Anleitung nicht.
+
+## Native OTA-Wiederherstellung (Build 4, 0.1.3)
+
+- Der mitgelieferte HTML-Spielstand entspricht dem vom Spieler bestätigten
+  OTA 13 (inhaltlich OTA 12): SHA-256
+  `644e0f68365fe38c31b3150bb5534b46accf1272c4dcf52594563efb7df79ea9`.
+  OTA 13 ist die Mindestversion des neuen Builds, auch offline.
+- Der alte OTA-Speicher wird weiterverwendet; veraltete Versionen werden nicht
+  bevorzugt. Ein bestätigter Spielstand wird bei einem später beendeten
+  WebKit-Prozess nicht verworfen. Wiederherstellung startet dieselbe Version.
+- Eine gescheiterte unbestätigte Version bleibt gesperrt, aber der Nutzer sieht
+  den Grund und kann ausdrücklich einen erneuten Download anstoßen. Die
+  Prüfungen für Runtime, Größe, Prüfsumme und festgelegte Quelle bleiben aktiv.
+- Neben dem aktiven Stand wird die vorherige bestätigte Version aufbewahrt.
+  Bei beschädigter Datei oder bewusstem Zurückwechseln bleibt mindestens
+  der mitgelieferte aktuelle Stand verfügbar.
+- Regression auf dem iPhone: OTA laden, ersten Frame abwarten, App verlassen,
+  aus App-Umschalter entfernen, erneut öffnen; ohne Internet wiederholen.
+  Späteren WebKit-Neustart testen und im Fehlerfall den angezeigten Grund
+  prüfen. Kein Wechsel in den alten Unity-Grafiktest.
